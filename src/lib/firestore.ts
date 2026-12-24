@@ -332,8 +332,8 @@ export async function createPost(input: CreatePostInput, author: AppUser): Promi
 export async function setPostStatus(id: string, status: PostStatus): Promise<void> {
   const snap = await get(ref(db, `posts/${id}`))
   if (!snap.exists()) return
-  const value: Row = { ...(snap.val() as Row), status }
-  delete value.going
+  const { going: _going, ...rest } = snap.val() as Row & { going?: unknown }
+  const value: Row = { ...rest, status }
   await update(ref(db), {
     [`posts/${id}/status`]: status,
     [`feed/${id}`]: status === 'approved' ? value : null
