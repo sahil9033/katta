@@ -1,0 +1,94 @@
+/* Katta design tokens.
+   Rules from the PRD: one accent colour, large type, 8px spacing steps,
+   16px card corners, 50px buttons, 44px minimum touch targets. */
+
+:root {
+  color-scheme: light dark;
+
+  /* Light */
+  --bg: #f2f2f7;
+  --surface: #ffffff;
+  --text: #1c1c1e;
+  --muted: #636366;
+  --line: #d1d1d6;
+  --accent: #0066cc;
+  --accent-fg: #ffffff; /* filled buttons use white text in light mode */
+  --urgent: #b93815;
+  --danger: #b93815;
+
+  /* Spacing — steps of 8px */
+  --sp-1: 0.5rem; /* 8 */
+  --sp-2: 1rem; /* 16 */
+  --sp-3: 1.5rem; /* 24 */
+  --sp-4: 2rem; /* 32 */
+  --sp-5: 2.5rem; /* 40 */
+  --margin: 1rem; /* screen side margin */
+
+  /* Shape */
+  --radius-card: 1rem; /* 16 */
+  --radius-field: 0.75rem;
+  --radius-pill: 999px;
+  --tap: 2.75rem; /* 44px minimum touch target */
+  --btn-h: 3.125rem; /* 50px main button */
+
+  /* Type — rem so text scales with the reader's settings */
+  --t-large-title: 2.125rem; /* 34 */
+  --t-section: 1.375rem; /* 22 */
+  --t-card-title: 1.0625rem; /* 17 semibold */
+  --t-body: 1.0625rem; /* 17 */
+  --t-small: 0.8125rem; /* 13 */
+
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Noto Sans Devanagari", "Marathi", sans-serif;
+
+  /* Motion */
+  --motion: 240ms;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --bar-blur: saturate(180%) blur(20px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --text: #ffffff;
+    --muted: #aeaeb2;
+    --line: #38383a;
+    --accent: #409cff;
+    --accent-fg: #000000; /* filled buttons use black text in dark mode */
+    --urgent: #ff9f0a;
+    --danger: #ff9f0a;
+  }
+}
+
+/* Manual appearance switch from Settings */
+:root[data-theme='light'] {
+  --bg: #f2f2f7;
+  --surface: #ffffff;
+  --text: #1c1c1e;
+  --muted: #636366;
+  --line: #d1d1d6;
+  --accent: #0066cc;
+  --accent-fg: #ffffff;
+  --urgent: #b93815;
+  --danger: #b93815;
+}
+
+:root[data-theme='dark'] {
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --text: #ffffff;
+  --muted: #aeaeb2;
+  --line: #38383a;
+  --accent: #409cff;
+  --accent-fg: #000000;
+  --urgent: #ff9f0a;
+  --danger: #ff9f0a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 1ms;
+  }
+}

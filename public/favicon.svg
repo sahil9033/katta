@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Katta">
+  <rect width="512" height="512" rx="112" fill="#1C1C1E"/>
+  <path d="M150 128v256M150 256l112-128M150 256l120 128" fill="none" stroke="#409CFF" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="372" cy="150" r="26" fill="#409CFF"/>
+</svg>

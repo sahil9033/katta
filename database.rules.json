@@ -1,0 +1,66 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.token.email_verified == true && (auth.uid == $uid || root.child('users').child(auth.uid).child('isModerator').val() == true)",
+        ".write": "auth != null && auth.uid == $uid && auth.token.email_verified == true && auth.token.email.matches(/.*@pvppcoe\\.ac\\.in$/) && (!newData.exists() || !data.exists() || (newData.child('email').val() == data.child('email').val() && newData.child('isModerator').val() == data.child('isModerator').val()))"
+      }
+    },
+
+    "userPosts": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        "$postId": {
+          ".write": "auth != null && auth.uid == $uid && auth.token.email_verified == true"
+        }
+      }
+    },
+
+    "departments": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email_verified == true && root.child('users').child(auth.uid).child('isModerator').val() == true"
+    },
+
+    "posts": {
+      ".read": "auth != null && auth.token.email_verified == true && root.child('users').child(auth.uid).child('isModerator').val() == true",
+      ".indexOn": ["status", "createdAt", "organiserId"],
+      "$postId": {
+        ".read": "auth != null && auth.token.email_verified == true && (data.child('status').val() == 'approved' || data.child('organiserId').val() == auth.uid || root.child('users').child(auth.uid).child('isModerator').val() == true)",
+        ".write": "auth != null && auth.token.email_verified == true && auth.token.email.matches(/.*@pvppcoe\\.ac\\.in$/) && (root.child('users').child(auth.uid).child('isModerator').val() == true || (!data.exists() && newData.child('organiserId').val() == auth.uid && newData.child('status').val() == 'pending') || (data.child('organiserId').val() == auth.uid && data.child('status').val() == 'pending' && newData.child('organiserId').val() == auth.uid))",
+        "going": {
+          "$uid": {
+            ".read": "auth != null && auth.token.email_verified == true",
+            ".write": "auth != null && auth.uid == $uid && auth.token.email_verified == true && auth.token.email.matches(/.*@pvppcoe\\.ac\\.in$/)"
+          }
+        }
+      }
+    },
+
+    "feed": {
+      ".read": "auth != null && auth.token.email_verified == true && auth.token.email.matches(/.*@pvppcoe\\.ac\\.in$/)",
+      ".indexOn": ["createdAt", "eventDate", "status", "type"],
+      "$postId": {
+        ".write": "auth != null && auth.token.email_verified == true && root.child('users').child(auth.uid).child('isModerator').val() == true"
+      }
+    },
+
+    "notes": {
+      ".read": "auth != null && auth.token.email_verified == true && auth.token.email.matches(/.*@pvppcoe\\.ac\\.in$/)",
+      ".indexOn": ["department", "year"],
+      "$noteId": {
+        ".write": "auth != null && auth.token.email_verified == true && auth.token.email.matches(/.*@pvppcoe\\.ac\\.in$/) && ((!data.exists() && newData.child('uploadedBy').val() == auth.uid) || data.child('uploadedBy').val() == auth.uid || root.child('users').child(auth.uid).child('isModerator').val() == true)"
+      }
+    },
+
+    "reports": {
+      ".read": "auth != null && auth.token.email_verified == true && root.child('users').child(auth.uid).child('isModerator').val() == true",
+      ".indexOn": ["resolved", "createdAt"],
+      "$reportId": {
+        ".write": "auth != null && auth.token.email_verified == true && (root.child('users').child(auth.uid).child('isModerator').val() == true || (!data.exists() && newData.child('reporterId').val() == auth.uid && auth.token.email.matches(/.*@pvppcoe\\.ac\\.in$/)))"
+      }
+    }
+  }
+}
