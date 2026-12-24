@@ -15,7 +15,7 @@ import {
   type DataSnapshot,
   type Unsubscribe
 } from 'firebase/database'
-import { db, MODERATOR_EMAILS } from '../firebase'
+import { db, isModeratorEmail } from '../firebase'
 import { DEPARTMENTS } from '../data/constants'
 import type { AppUser, Audience, Note, Post, PostStatus, Report } from '../data/types'
 
@@ -163,7 +163,7 @@ export async function ensureUserProfile(
     year: input.year ?? '',
     skills: [] as string[],
     photoURL: null,
-    isModerator: MODERATOR_EMAILS.includes(input.email.toLowerCase()),
+    isModerator: isModeratorEmail(input.email),
     onboardingComplete: Boolean(input.name && input.department && input.year),
     createdAt: serverTimestamp()
   }

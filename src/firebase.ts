@@ -47,3 +47,9 @@ export const MODERATOR_EMAILS = (import.meta.env.VITE_MODERATOR_EMAILS ?? '')
   .split(',')
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean)
+
+/** Returns true if the email belongs to an auto-moderator domain (@pvppcoe.ac.in). */
+export function isModeratorEmail(email: string): boolean {
+  const lower = email.trim().toLowerCase()
+  return lower.endsWith('@pvppcoe.ac.in') || MODERATOR_EMAILS.includes(lower)
+}
