@@ -62,10 +62,28 @@ function Shell() {
 }
 
 export function App() {
-  const { status, configured } = useAuth()
+  const { status, configured, error, retryProfile, logOut } = useAuth()
 
   if (!configured) return <SetupNotice />
   if (status === 'loading') return <Splash />
+  if (status === 'error') {
+    return (
+      <div className="app">
+        <div className="screen stack stack--3">
+          <h1 className="large-title">Could not load profile</h1>
+          <p className="error-text" role="alert">
+            {error ?? 'Something went wrong while loading your account.'}
+          </p>
+          <button className="btn" onClick={retryProfile}>
+            Retry
+          </button>
+          <button className="btn btn--ghost" onClick={logOut}>
+            Log out
+          </button>
+        </div>
+      </div>
+    )
+  }
   if (status === 'unverified') return <VerifyEmail />
   if (status === 'onboarding') return <Onboarding />
 

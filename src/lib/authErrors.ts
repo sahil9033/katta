@@ -32,6 +32,9 @@ export function authErrorMessage(code: string): string {
       return 'No connection. Check your internet and try again.'
     case 'auth/operation-not-allowed':
       return 'Email sign-in is not enabled in Firebase yet.'
+    case 'auth/invalid-action-code':
+    case 'auth/expired-action-code':
+      return 'This link has expired or was already used. Request a new one.'
     default:
       return 'Something went wrong. Please try again.'
   }
