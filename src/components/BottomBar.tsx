@@ -13,15 +13,7 @@ export function BottomBar() {
       {TABS.map(({ to, label, Icon }) => (
         <NavLink key={to} to={to} className="tab" aria-label={label}>
           {({ isActive }) => (
-            <>
-              <Icon
-                size={22}
-                strokeWidth={isActive ? 2.5 : 2}
-                aria-hidden="true"
-              />
-              <span>{label}</span>
-              <span className="tab__dot" aria-hidden="true" />
-            </>
+            <Icon size={26} strokeWidth={isActive ? 2.5 : 2} aria-hidden="true" />
           )}
         </NavLink>
       ))}

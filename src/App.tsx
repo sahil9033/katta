@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import { BottomBar } from './components/BottomBar'
+import { Sidebar } from './components/Sidebar'
 import { InstallPopup } from './components/InstallPopup'
 import { Spinner } from './components/EmptyState'
 import { Welcome } from './screens/Welcome'
@@ -45,6 +46,7 @@ function Splash() {
 function Shell() {
   return (
     <div className="app">
+      <Sidebar />
       <Routes>
         <Route path="/today" element={<Today />} />
         <Route path="/post/:id" element={<PostDetail />} />
