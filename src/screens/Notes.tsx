@@ -3,6 +3,7 @@ import { Download, Eye, Plus, Upload } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { TopBar } from '../components/TopBar'
 import { Sheet } from '../components/Sheet'
+import { DepartmentPicker, YearPicker } from '../components/Pickers'
 import { EmptyState, Spinner } from '../components/EmptyState'
 import { createNote, fetchNotes } from '../lib/firestore'
 import { uploadNoteFile } from '../lib/storage'
@@ -16,24 +17,46 @@ export function Notes() {
   const [loading, setLoading] = useState(true)
   const [showUpload, setShowUpload] = useState(false)
 
-  const year = yearById(profile?.year)
+  // Browse mode — allows exploring other depts/years
+  const [browseMode, setBrowseMode] = useState(false)
+  const [browseDept, setBrowseDept] = useState(profile?.department ?? '')
+  const [browseYear, setBrowseYear] = useState(profile?.year ?? '')
+
+  // Reset browse picks when profile loads
+  useEffect(() => {
+    if (profile && !browseMode) {
+      setBrowseDept(profile.department)
+      setBrowseYear(profile.year)
+    }
+  }, [profile?.department, profile?.year])
+
+  const activeDept = browseMode ? browseDept : (profile?.department ?? '')
+  const activeYear = browseMode ? browseYear : (profile?.year ?? '')
+
+  const year = yearById(activeYear)
   const semesterOptions = year?.semesters ?? []
+
+  // Reset semester when year changes
+  useEffect(() => {
+    setSemester('all')
+  }, [activeYear])
 
   const load = useCallback(async () => {
     if (!profile) return
+    if (!activeDept || !activeYear) return
     setLoading(true)
     try {
       setNotes(
         await fetchNotes({
-          department: profile.department,
-          year: profile.year,
+          department: activeDept,
+          year: activeYear,
           semester: semester === 'all' ? null : semester
         })
       )
     } finally {
       setLoading(false)
     }
-  }, [profile?.department, profile?.year, semester])
+  }, [profile?.uid, activeDept, activeYear, semester])
 
   useEffect(() => {
     void load()
@@ -52,7 +75,7 @@ export function Notes() {
   return (
     <>
       <TopBar
-        eyebrow={profile ? `${profile.department} · ${profile.year}` : undefined}
+        eyebrow={`${activeDept} · ${activeYear}`}
         title="Notes"
         actions={
           <button className="iconbtn" aria-label="Upload notes" onClick={() => setShowUpload(true)}>
@@ -63,6 +86,59 @@ export function Notes() {
 
       <div className="screen" style={{ paddingTop: 0 }}>
         <div className="stack stack--3">
+          {/* Browse toggle chip */}
+          <div className="stack" style={{ gap: 'var(--sp-1)' }}>
+            <button
+              className="chip"
+              aria-pressed={browseMode}
+              style={{ alignSelf: 'flex-start' }}
+              onClick={() => {
+                if (browseMode) {
+                  setBrowseMode(false)
+                  setBrowseDept(profile?.department ?? '')
+                  setBrowseYear(profile?.year ?? '')
+                } else {
+                  setBrowseDept(profile?.department ?? '')
+                  setBrowseYear(profile?.year ?? '')
+                  setBrowseMode(true)
+                }
+              }}
+            >
+              {browseMode ? 'Browsing all departments' : `${profile?.department ?? ''} · ${profile?.year ?? ''}`}
+            </button>
+
+            {browseMode ? (
+              <div className="card stack stack--3">
+                <div className="stack">
+                  <p className="label">Department</p>
+                  <DepartmentPicker
+                    value={browseDept}
+                    onChange={(id) => setBrowseDept(id)}
+                  />
+                </div>
+                <div className="stack">
+                  <p className="label">Year</p>
+                  <YearPicker
+                    value={browseYear}
+                    onChange={(id) => setBrowseYear(id)}
+                  />
+                </div>
+                <button
+                  className="btn btn--ghost"
+                  style={{ alignSelf: 'flex-start' }}
+                  onClick={() => {
+                    setBrowseMode(false)
+                    setBrowseDept(profile?.department ?? '')
+                    setBrowseYear(profile?.year ?? '')
+                  }}
+                >
+                  ← Back to my notes
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Semester filter chips */}
           <div className="chip-row" role="tablist" aria-label="Semester">
             <button
               className="chip"
@@ -218,9 +294,7 @@ function UploadNoteSheet({
         </div>
 
         <div className="stack">
-          <label className="label" htmlFor="note-title">
-            Title
-          </label>
+          <label className="label" htmlFor="note-title">Title</label>
           <input
             id="note-title"
             className="field"
@@ -231,9 +305,7 @@ function UploadNoteSheet({
         </div>
 
         <div className="stack">
-          <label className="label" htmlFor="note-subject">
-            Subject
-          </label>
+          <label className="label" htmlFor="note-subject">Subject</label>
           <input
             id="note-subject"
             className="field"
@@ -244,9 +316,7 @@ function UploadNoteSheet({
         </div>
 
         <div className="stack">
-          <label className="label" htmlFor="note-sem">
-            Semester
-          </label>
+          <label className="label" htmlFor="note-sem">Semester</label>
           <select
             id="note-sem"
             className="field"
@@ -254,9 +324,7 @@ function UploadNoteSheet({
             onChange={(e) => setSemester(Number(e.target.value))}
           >
             {semesterOptions.map((s) => (
-              <option key={s} value={s}>
-                Semester {s}
-              </option>
+              <option key={s} value={s}>Semester {s}</option>
             ))}
           </select>
         </div>
@@ -275,9 +343,7 @@ function UploadNoteSheet({
         </label>
 
         {error ? (
-          <p className="error-text" role="alert">
-            {error}
-          </p>
+          <p className="error-text" role="alert">{error}</p>
         ) : null}
 
         <button className="btn" onClick={submit} disabled={busy}>

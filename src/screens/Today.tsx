@@ -6,9 +6,20 @@ import { TopBar } from '../components/TopBar'
 import { Avatar } from '../components/Avatar'
 import { PostCard } from '../components/PostCard'
 import { EmptyState, Spinner } from '../components/EmptyState'
-import { fetchFeedPage, isGoing, setGoing, type FeedCursor } from '../lib/firestore'
+import { Sheet } from '../components/Sheet'
+import {
+  fetchFeedPage,
+  getSavedIds,
+  isGoing,
+  reportContent,
+  setGoing,
+  toggleSaved,
+  type FeedCursor
+} from '../lib/firestore'
 import { daysLeftLabel, formatShort, todayLong, isUrgent, toDate } from '../lib/date'
 import type { Post } from '../data/types'
+
+const REPORT_REASONS = ['Spam', 'Not relevant', 'Offensive', 'Fake information', 'Other']
 
 export function Today() {
   const { profile } = useAuth()
@@ -20,9 +31,17 @@ export function Today() {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [goingIds, setGoingIds] = useState<Set<string>>(new Set())
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
   const [showAllPast, setShowAllPast] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const [reportTarget, setReportTarget] = useState<string | null>(null)
 
   const viewer = { department: profile?.department ?? '', year: profile?.year ?? '' }
+
+  const showToast = (msg: string) => {
+    setToast(msg)
+    setTimeout(() => setToast(null), 2500)
+  }
 
   const load = useCallback(async () => {
     if (!profile) return
@@ -33,12 +52,16 @@ export function Today() {
       setCursor(page.cursor)
       setHasMore(page.hasMore)
       if (profile.uid) {
-        const entries = await Promise.all(
-          page.posts
-            .filter((p) => p.type === 'event')
-            .map(async (p) => [p.id, await isGoing(p.id, profile.uid)] as const)
-        )
-        setGoingIds(new Set(entries.filter(([, v]) => v).map(([id]) => id)))
+        const [goingEntries, savedList] = await Promise.all([
+          Promise.all(
+            page.posts
+              .filter((p) => p.type === 'event')
+              .map(async (p) => [p.id, await isGoing(p.id, profile.uid)] as const)
+          ),
+          getSavedIds(profile.uid)
+        ])
+        setGoingIds(new Set(goingEntries.filter(([, v]) => v).map(([id]) => id)))
+        setSavedIds(new Set(savedList))
       }
     } finally {
       setLoading(false)
@@ -85,6 +108,38 @@ export function Today() {
       else next.add(post.id)
       return next
     })
+  }
+
+  const handleSave = async (post: Post) => {
+    if (!profile) return
+    const isSaved = savedIds.has(post.id)
+    await toggleSaved(profile.uid, post.id, !isSaved)
+    setSavedIds((prev) => {
+      const next = new Set(prev)
+      if (isSaved) next.delete(post.id)
+      else next.add(post.id)
+      return next
+    })
+    showToast(isSaved ? 'Removed from saved' : 'Saved')
+  }
+
+  const handleShare = async (post: Post) => {
+    const url = `${window.location.origin}/post/${post.id}`
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: post.title, url })
+      } catch { /* user cancelled */ }
+    } else {
+      await navigator.clipboard.writeText(url)
+      showToast('Link copied')
+    }
+  }
+
+  const handleReport = async (reason: string) => {
+    if (!profile || !reportTarget) return
+    await reportContent('post', reportTarget, reason, profile.uid)
+    setReportTarget(null)
+    showToast('Reported. A moderator will review it.')
   }
 
   const visible = showAllPast
@@ -149,7 +204,7 @@ export function Today() {
               <Spinner label="Loading your feed…" />
             ) : visible.length === 0 ? (
               <EmptyState
-                title="You’re all caught up."
+                title="You're all caught up."
                 action={
                   hasMore || posts.length > 0 ? (
                     <button className="btn btn--ghost" onClick={() => setShowAllPast(true)}>
@@ -168,12 +223,16 @@ export function Today() {
                       post.type === 'event'
                         ? goingIds.has(post.id)
                           ? 'Going ✓'
-                          : 'I’m going'
+                          : 'I\'m going'
                         : 'Read more'
                     }
                     onMain={() =>
                       post.type === 'event' ? toggleGoing(post) : navigate(`/post/${post.id}`)
                     }
+                    saved={savedIds.has(post.id)}
+                    onSave={() => handleSave(post)}
+                    onShare={() => handleShare(post)}
+                    onReport={() => setReportTarget(post.id)}
                   />
                 ))}
                 {hasMore ? (
@@ -186,6 +245,46 @@ export function Today() {
           </div>
         ) : null}
       </div>
+
+      {/* Toast */}
+      {toast ? (
+        <div
+          role="status"
+          className="notice"
+          style={{
+            position: 'fixed',
+            left: 'var(--margin)',
+            right: 'var(--margin)',
+            bottom: '5.5rem',
+            maxWidth: 600,
+            margin: '0 auto',
+            zIndex: 60,
+            textAlign: 'center'
+          }}
+        >
+          {toast}
+        </div>
+      ) : null}
+
+      {/* Report sheet */}
+      <Sheet
+        open={Boolean(reportTarget)}
+        onClose={() => setReportTarget(null)}
+        title="Report this post"
+      >
+        <div className="stack">
+          {REPORT_REASONS.map((reason) => (
+            <button
+              key={reason}
+              className="list-row"
+              style={{ borderRadius: 'var(--radius-field)' }}
+              onClick={() => handleReport(reason)}
+            >
+              {reason}
+            </button>
+          ))}
+        </div>
+      </Sheet>
     </>
   )
 }

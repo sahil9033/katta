@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import { BottomBar } from './components/BottomBar'
+import { InstallPopup } from './components/InstallPopup'
 import { Spinner } from './components/EmptyState'
 import { Welcome } from './screens/Welcome'
 import { Login } from './screens/Login'
@@ -57,6 +58,7 @@ function Shell() {
         <Route path="*" element={<Navigate to="/today" replace />} />
       </Routes>
       <BottomBar />
+      <InstallPopup />
     </div>
   )
 }
@@ -96,6 +98,7 @@ export function App() {
           <Route path="/signup" element={<SignUp />} />
           <Route path="*" element={<Navigate to={pendingEmailLink ? '/login' : '/'} replace />} />
         </Routes>
+        <InstallPopup />
       </div>
     )
   }

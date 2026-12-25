@@ -35,6 +35,21 @@ export function authErrorMessage(code: string): string {
     case 'auth/invalid-action-code':
     case 'auth/expired-action-code':
       return 'This link has expired or was already used. Request a new one.'
+    case 'auth/unauthorized-continue-uri':
+    case 'auth/invalid-continue-uri':
+    case 'auth/missing-continue-uri':
+      return 'This site’s address is not authorized in Firebase. Add it under Firebase → Authentication → Settings → Authorized domains.'
+    case 'auth/quota-exceeded':
+      return 'Too many emails requested. Wait a few minutes and try again.'
+    case 'auth/user-disabled':
+      return 'This account has been disabled. Contact a moderator.'
+    case 'auth/requires-recent-login':
+      return 'Please log in again to continue.'
+    case 'auth/operation-not-supported-in-this-environment':
+      return 'This sign-in method is not supported in this browser. Open the site in Chrome or Safari.'
+    case 'auth/internal-error':
+    case 'auth/argument-error':
+      return 'Sign-in could not start. Reload the page and try again.'
     default:
       return 'Something went wrong. Please try again.'
   }

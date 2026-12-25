@@ -4,7 +4,10 @@ import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { Sheet } from '../components/Sheet'
 import { InstallButtons } from '../components/InstallButtons'
+import { DepartmentPicker } from '../components/Pickers'
+import { YearPicker } from '../components/Pickers'
 import { applyTheme, getTheme, type ThemeChoice } from '../lib/theme'
+import { updateUserProfile } from '../lib/firestore'
 import { yearById } from '../data/constants'
 
 const NOTIFY_KEY = 'katta-notifications'
@@ -17,6 +20,14 @@ export function Settings() {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Edit profile sheet state
+  const [editOpen, setEditOpen] = useState(false)
+  const [editName, setEditName] = useState('')
+  const [editDept, setEditDept] = useState('')
+  const [editYear, setEditYear] = useState('')
+  const [editError, setEditError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
 
   const year = yearById(profile?.year)
 
@@ -48,6 +59,35 @@ export function Settings() {
     } catch {
       setError('Please log in again, then delete your account.')
       setBusy(false)
+    }
+  }
+
+  const openEdit = () => {
+    setEditName(profile?.name ?? '')
+    setEditDept(profile?.department ?? '')
+    setEditYear(profile?.year ?? '')
+    setEditError(null)
+    setEditOpen(true)
+  }
+
+  const saveProfile = async () => {
+    if (!profile) return
+    if (!editName.trim()) { setEditError('Name cannot be empty.'); return }
+    if (!editDept) { setEditError('Please select a department.'); return }
+    if (!editYear) { setEditError('Please select a year.'); return }
+    setSaving(true)
+    setEditError(null)
+    try {
+      await updateUserProfile(profile.uid, {
+        name: editName.trim(),
+        department: editDept,
+        year: editYear
+      })
+      setEditOpen(false)
+    } catch (err) {
+      setEditError((err as Error).message)
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -86,6 +126,10 @@ export function Settings() {
                   </span>
                 </span>
               </div>
+              <button className="list-row" onClick={openEdit}>
+                <span className="grow body" style={{ color: 'var(--accent)' }}>Edit profile</span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
             </div>
           </section>
 
@@ -154,6 +198,45 @@ export function Settings() {
         </div>
       </div>
 
+      {/* Edit profile sheet */}
+      <Sheet open={editOpen} onClose={() => setEditOpen(false)} title="Edit profile">
+        <div className="stack stack--3">
+          <div className="stack">
+            <label className="label" htmlFor="edit-name">Name</label>
+            <input
+              id="edit-name"
+              className="field"
+              value={editName}
+              onChange={(e) => { setEditName(e.target.value); setEditError(null) }}
+              placeholder="Your name"
+              maxLength={60}
+            />
+          </div>
+
+          <div className="stack">
+            <p className="label">Department</p>
+            <DepartmentPicker value={editDept} onChange={(id) => { setEditDept(id); setEditError(null) }} />
+          </div>
+
+          <div className="stack">
+            <p className="label">Year</p>
+            <YearPicker value={editYear} onChange={(id) => { setEditYear(id); setEditError(null) }} />
+          </div>
+
+          {editError ? (
+            <p className="error-text" role="alert">{editError}</p>
+          ) : null}
+
+          <button className="btn" onClick={saveProfile} disabled={saving}>
+            {saving ? 'Saving…' : 'Save changes'}
+          </button>
+          <button className="btn btn--ghost" onClick={() => setEditOpen(false)}>
+            Cancel
+          </button>
+        </div>
+      </Sheet>
+
+      {/* Delete account confirmation sheet */}
       <Sheet
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}

@@ -127,14 +127,28 @@ select {
   background: var(--surface);
   border-radius: var(--radius-card);
   border: none;
-  box-shadow: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07), 0 0 0 1px rgba(0, 0, 0, 0.04);
   padding: var(--sp-2);
   text-align: left;
   color: inherit;
+  transition: box-shadow var(--motion) var(--ease), transform var(--motion) var(--ease);
+}
+
+@media (prefers-color-scheme: dark) {
+  .card {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  }
+}
+[data-theme='dark'] .card {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+[data-theme='light'] .card {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07), 0 0 0 1px rgba(0, 0, 0, 0.04);
 }
 
 .card:active {
-  transform: scale(0.99);
+  transform: scale(0.985);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 .btn {
@@ -302,7 +316,7 @@ select {
 
 .poster {
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 4 / 3;
   object-fit: cover;
   border-radius: var(--radius-card);
   background: var(--line);
@@ -364,6 +378,7 @@ select {
 
 .tab[aria-current='page'] {
   color: var(--accent);
+  font-weight: 700;
 }
 
 .iconbtn {
@@ -502,4 +517,113 @@ select {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   margin: var(--sp-2) 0 var(--sp-1);
+}
+
+/* --- Tab active dot indicator ------------------------------------------- */
+
+.tab__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: transparent;
+  transition: background var(--motion) var(--ease);
+  margin-top: 1px;
+}
+
+.tab[aria-current='page'] .tab__dot {
+  background: var(--accent);
+}
+
+/* --- Welcome screen gradient + app icon --------------------------------- */
+
+.welcome-gradient {
+  background: linear-gradient(160deg, #eef2ff 0%, #f2f2f7 100%);
+}
+
+@media (prefers-color-scheme: dark) {
+  .welcome-gradient {
+    background: linear-gradient(160deg, #1a1a2e 0%, #000000 100%);
+  }
+}
+
+[data-theme='dark'] .welcome-gradient {
+  background: linear-gradient(160deg, #1a1a2e 0%, #000000 100%);
+}
+
+[data-theme='light'] .welcome-gradient {
+  background: linear-gradient(160deg, #eef2ff 0%, #f2f2f7 100%);
+}
+
+.app-icon {
+  width: 80px;
+  height: 80px;
+  border-radius: 20px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  display: grid;
+  place-items: center;
+  font-size: 2.25rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.app-icon--sm {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  font-size: 1.375rem;
+}
+
+/* --- PostCard overflow menu button -------------------------------------- */
+
+.card-menu-btn {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: none;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  color: var(--text);
+  border-radius: 999px;
+  flex-shrink: 0;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* --- Skills chip with remove button ------------------------------------- */
+
+.skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.625rem 0.25rem 0.75rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--t-small);
+  font-weight: 500;
+}
+
+.skill-chip__remove {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: none;
+  background: var(--line);
+  color: var(--muted);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* --- Events action row -------------------------------------------------- */
+
+.event-actions {
+  display: flex;
+  gap: var(--sp-1);
+  margin-top: calc(-1 * var(--sp-1));
+  padding: 0 var(--sp-2) var(--sp-2);
 }
