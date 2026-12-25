@@ -1,94 +1,144 @@
-/* Katta design tokens — Instagram-style */
+/* Katta — Apple HIG design tokens
+   Sources: developer.apple.com/design/human-interface-guidelines
+   Color: HIG › Foundations › Color
+   Type: HIG › Foundations › Typography (SF Pro scale)
+   Layout: HIG › Foundations › Layout (margins, safe areas)
+   Materials: HIG › Foundations › Materials (ultra-thin, regular, thick)
+*/
 
 :root {
   color-scheme: light dark;
 
-  /* Light */
-  --bg: #fafafa;
-  --surface: #ffffff;
-  --text: #000000;
-  --muted: #737373;
-  --line: #dbdbdb;
-  --accent: #0095f6;
-  --accent-fg: #ffffff;
-  --urgent: #ed4956;
-  --danger: #ed4956;
-  --field: #efefef;
+  /* ── Color (iOS semantic palette) ─────────────────────────────────────── */
+  --bg:         #f2f2f7;   /* systemGroupedBackground */
+  --surface:    #ffffff;   /* secondarySystemGroupedBackground */
+  --surface-2:  #f2f2f7;   /* tertiarySystemGroupedBackground */
+  --text:       #000000;   /* label */
+  --text-2:     #3c3c43cc; /* secondaryLabel */
+  --muted:      #3c3c4399; /* tertiaryLabel */
+  --line:       #c6c6c8;   /* separator */
+  --line-2:     #e5e5ea;   /* opaqueSeparator */
+  --accent:     #007aff;   /* systemBlue */
+  --accent-fg:  #ffffff;
+  --urgent:     #ff3b30;   /* systemRed */
+  --danger:     #ff3b30;
+  --success:    #34c759;   /* systemGreen */
+  --field:      #767680;   /* systemFill */
+  --field-bg:   #f2f2f7;
+
+  /* Instagram gradient — used only on app icon */
   --grad-ig: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
 
-  /* Spacing */
-  --sp-1: 0.5rem;
-  --sp-2: 1rem;
-  --sp-3: 1.5rem;
-  --sp-4: 2rem;
-  --sp-5: 2.5rem;
-  --margin: 1rem;
+  /* ── Spacing — 4-pt grid (Apple uses 4/8/12/16/20/24…) ──────────────── */
+  --sp-1:  0.5rem;   /* 8pt  */
+  --sp-2:  1rem;     /* 16pt */
+  --sp-3:  1.5rem;   /* 24pt */
+  --sp-4:  2rem;     /* 32pt */
+  --sp-5:  2.5rem;   /* 40pt */
+  --margin: 1rem;    /* 16pt side margin (iPhone standard) */
 
-  /* Shape */
-  --radius-card: 0.75rem;
-  --radius-field: 0.5rem;
-  --radius-pill: 999px;
-  --tap: 2.75rem;
-  --btn-h: 2rem;
+  /* ── Shape ───────────────────────────────────────────────────────────── */
+  --radius-card:   0.6875rem;  /* 11pt — iOS grouped list cell radius */
+  --radius-inset:  0.6875rem;
+  --radius-field:  0.625rem;   /* 10pt — iOS text field */
+  --radius-pill:   999px;
+  --radius-sheet:  1rem;       /* 16pt — iOS sheet corner */
 
-  /* Type */
-  --t-large-title: 1.5rem;
-  --t-section: 1.0625rem;
-  --t-card-title: 0.9375rem;
-  --t-body: 0.875rem;
-  --t-small: 0.75rem;
+  /* ── Touch targets ───────────────────────────────────────────────────── */
+  --tap:    2.75rem;   /* 44pt minimum — HIG Accessibility */
+  --btn-h:  2.75rem;   /* 44pt */
 
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+  /* ── Typography (SF Pro scale) ───────────────────────────────────────── */
+  /* HIG: Large Title 34, Title 1 28, Title 2 22, Title 3 20,
+          Headline 17 semibold, Body 17, Callout 16, Subhead 15,
+          Footnote 13, Caption 12/11 */
+  --t-largetitle: 2.125rem;  /* 34pt */
+  --t-title1:     1.75rem;   /* 28pt */
+  --t-title2:     1.375rem;  /* 22pt */
+  --t-title3:     1.25rem;   /* 20pt */
+  --t-headline:   1.0625rem; /* 17pt semibold */
+  --t-body:       1.0625rem; /* 17pt */
+  --t-callout:    1rem;      /* 16pt */
+  --t-subhead:    0.9375rem; /* 15pt */
+  --t-footnote:   0.8125rem; /* 13pt */
+  --t-caption1:   0.75rem;   /* 12pt */
+  --t-caption2:   0.6875rem; /* 11pt */
 
-  /* Motion */
-  --motion: 200ms;
-  --ease: cubic-bezier(0.32, 0.72, 0, 1);
-  --bar-blur: saturate(180%) blur(20px);
+  /* Aliases for existing code */
+  --t-large-title: var(--t-largetitle);
+  --t-section:     var(--t-title2);
+  --t-card-title:  var(--t-headline);
+  --t-small:       var(--t-footnote);
 
-  /* Desktop sidebar width */
-  --sidebar-w: 244px;
-  --content-w: 630px;
+  /* ── Font ────────────────────────────────────────────────────────────── */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+          "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+
+  /* ── Motion — HIG: prefer spring animations, 0.25–0.35s ─────────────── */
+  --motion:  250ms;
+  --ease:    cubic-bezier(0.32, 0.72, 0, 1);  /* iOS spring approximation */
+
+  /* ── Material blur ───────────────────────────────────────────────────── */
+  --blur-thin:    saturate(180%) blur(16px);
+  --blur-regular: saturate(180%) blur(24px);
+  --bar-blur:     var(--blur-thin);
+
+  /* Desktop sidebar */
+  --sidebar-w: 260px;
 }
 
+/* ── Dark mode ──────────────────────────────────────────────────────────── */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #000000;
-    --surface: #1c1c1c;
-    --text: #ffffff;
-    --muted: #a8a8a8;
-    --line: #262626;
-    --accent: #0095f6;
-    --accent-fg: #ffffff;
-    --urgent: #ed4956;
-    --danger: #ed4956;
-    --field: #262626;
+    --bg:        #000000;
+    --surface:   #1c1c1e;
+    --surface-2: #2c2c2e;
+    --text:      #ffffff;
+    --text-2:    #ebebf599;
+    --muted:     #ebebf54c;
+    --line:      #38383a;
+    --line-2:    #38383a;
+    --accent:    #0a84ff;
+    --urgent:    #ff453a;
+    --danger:    #ff453a;
+    --success:   #32d74b;
+    --field:     #787880;
+    --field-bg:  #1c1c1e;
   }
 }
 
 :root[data-theme='light'] {
-  --bg: #fafafa;
-  --surface: #ffffff;
-  --text: #000000;
-  --muted: #737373;
-  --line: #dbdbdb;
-  --accent: #0095f6;
-  --accent-fg: #ffffff;
-  --urgent: #ed4956;
-  --danger: #ed4956;
-  --field: #efefef;
+  --bg:        #f2f2f7;
+  --surface:   #ffffff;
+  --surface-2: #f2f2f7;
+  --text:      #000000;
+  --text-2:    #3c3c43cc;
+  --muted:     #3c3c4399;
+  --line:      #c6c6c8;
+  --line-2:    #e5e5ea;
+  --accent:    #007aff;
+  --urgent:    #ff3b30;
+  --danger:    #ff3b30;
+  --success:   #34c759;
+  --field:     #767680;
+  --field-bg:  #f2f2f7;
 }
 
 :root[data-theme='dark'] {
-  --bg: #000000;
-  --surface: #1c1c1c;
-  --text: #ffffff;
-  --muted: #a8a8a8;
-  --line: #262626;
-  --accent: #0095f6;
-  --accent-fg: #ffffff;
-  --urgent: #ed4956;
-  --danger: #ed4956;
-  --field: #262626;
+  --bg:        #000000;
+  --surface:   #1c1c1e;
+  --surface-2: #2c2c2e;
+  --text:      #ffffff;
+  --text-2:    #ebebf599;
+  --muted:     #ebebf54c;
+  --line:      #38383a;
+  --line-2:    #38383a;
+  --accent:    #0a84ff;
+  --urgent:    #ff453a;
+  --danger:    #ff453a;
+  --success:   #32d74b;
+  --field:     #787880;
+  --field-bg:  #1c1c1e;
 }
 
 @media (prefers-reduced-motion: reduce) {

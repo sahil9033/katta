@@ -1,7 +1,17 @@
+/* Katta global styles — Apple Human Interface Guidelines
+   References:
+   - HIG › Foundations › Layout
+   - HIG › Foundations › Typography
+   - HIG › Components › Tab Bars
+   - HIG › Components › Navigation Bars
+   - HIG › Components › Lists and Tables
+   - HIG › Components › Buttons
+   - HIG › Foundations › Materials
+*/
+
 @import './tokens.css';
 
 *, *::before, *::after { box-sizing: border-box; }
-
 html, body, #root { height: 100%; }
 
 body {
@@ -10,8 +20,9 @@ body {
   color: var(--text);
   font-family: var(--font);
   font-size: var(--t-body);
-  line-height: 1.4;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   overscroll-behavior-y: none;
 }
@@ -23,21 +34,20 @@ body {
   }
 }
 
-h1, h2, h3, h4, p { margin: 0; }
-
+h1, h2, h3, h4, h5, h6, p { margin: 0; }
 a { color: var(--accent); text-decoration: none; }
-
 button { font-family: inherit; font-size: inherit; cursor: pointer; }
-
 input, textarea, select { font-family: inherit; font-size: var(--t-body); }
+img { display: block; }
 
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 
-/* =========================================================================
-   LAYOUT — Instagram-style: sidebar on desktop, bottom nav on mobile
-   ========================================================================= */
+/* ── App shell ─────────────────────────────────────────────────────────── */
 
-/* Root app shell */
 .app {
   min-height: 100%;
   display: flex;
@@ -45,95 +55,144 @@ input, textarea, select { font-family: inherit; font-size: var(--t-body); }
   background: var(--bg);
 }
 
-/* Desktop: 3-column layout  [sidebar | feed | spacer] */
+/* Desktop: sidebar + content */
 @media (min-width: 768px) {
   .app {
     flex-direction: row;
     align-items: flex-start;
-    max-width: 975px;
+    max-width: 1080px;
     margin: 0 auto;
   }
 }
 
-/* Main content area */
+/* ── Screen padding ──────────────────────────────────────────────────────
+   HIG: 16pt side margin on iPhone, 20pt+ on iPad/desktop
+   Bottom padding accounts for tab bar (49pt) + safe area
+*/
 .screen {
   flex: 1;
-  padding: var(--sp-2) var(--margin) calc(4rem + env(safe-area-inset-bottom));
-  max-width: 100%;
+  padding: var(--sp-2) var(--margin) calc(5rem + env(safe-area-inset-bottom));
+  min-width: 0;
 }
 
 @media (min-width: 768px) {
   .screen {
-    padding: var(--sp-3) var(--sp-3) var(--sp-3);
-    max-width: var(--content-w);
+    padding: var(--sp-3) var(--sp-3) var(--sp-5);
+    max-width: 680px;
   }
 }
 
-.screen--flush {
-  padding-left: 0;
-  padding-right: 0;
-}
-
-/* =========================================================================
-   TYPOGRAPHY
-   ========================================================================= */
-
+/* ── Typography ──────────────────────────────────────────────────────────
+   HIG: Use Dynamic Type, emphasize hierarchy with weight not just size
+*/
 .large-title {
-  font-size: var(--t-large-title);
+  font-size: var(--t-largetitle);
   font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
 }
 
 .section-title {
-  font-size: var(--t-section);
-  font-weight: 600;
-  letter-spacing: -0.005em;
+  font-size: var(--t-title2);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
 }
 
 .card-title {
-  font-size: var(--t-card-title);
+  font-size: var(--t-headline);
   font-weight: 600;
+  line-height: 1.3;
 }
 
-.body { font-size: var(--t-body); }
+.body {
+  font-size: var(--t-body);
+  line-height: 1.5;
+}
 
-.small { font-size: var(--t-small); color: var(--muted); }
+.small {
+  font-size: var(--t-footnote);
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.caption {
+  font-size: var(--t-caption1);
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
 
 .muted { color: var(--muted); }
 
-/* =========================================================================
-   COMPONENTS
-   ========================================================================= */
+/* ── Layout helpers ───────────────────────────────────────────────────── */
+.stack { display: flex; flex-direction: column; gap: var(--sp-2); }
+.stack--1 { gap: 0.25rem; }
+.stack--3 { gap: var(--sp-3); }
+.row { display: flex; align-items: center; gap: var(--sp-1); }
+.between { justify-content: space-between; }
+.grow { flex: 1; min-width: 0; }
+.center { text-align: center; }
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 
-/* --- Card (Instagram post-card style) ----------------------------------- */
+/* ── Grouped inset list (iOS Settings style) ────────────────────────────
+   HIG: Components › Lists and Tables
+   Inset grouped: rounded corners, 16pt margin from edges
+*/
+.list-group {
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.list-group .list-row + .list-row {
+  border-top: 1px solid var(--line-2);
+}
+
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);    /* 44pt HIG minimum */
+  padding: 0.6875rem var(--sp-2);
+  background: var(--surface);
+  color: var(--text);
+  border: none;
+  width: 100%;
+  text-align: left;
+  font-size: var(--t-body);
+  transition: background var(--motion);
+}
+
+.list-row:active { background: var(--surface-2); }
+
+/* ── Card ────────────────────────────────────────────────────────────────
+   HIG: Use grouped inset appearance for content cards
+*/
 .card {
   display: block;
   width: 100%;
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 0;              /* Mobile: edge-to-edge like IG */
-  padding: 0;
-  text-align: left;
-  color: inherit;
-  transition: opacity var(--motion);
+  border-radius: var(--radius-card);
   overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  transition: opacity var(--motion);
 }
 
-@media (min-width: 768px) {
-  .card {
-    border-radius: var(--radius-card);  /* Desktop: rounded */
-    margin-bottom: var(--sp-3);
-  }
-}
+.card:active { opacity: 0.7; }
 
-.card:active { opacity: 0.85; }
-
-.card__inner {
-  padding: var(--sp-2);
-}
-
-/* --- Button ------------------------------------------------------------- */
+/* ── Buttons ─────────────────────────────────────────────────────────────
+   HIG: Components › Buttons
+   Filled: prominent action — rounded rect, 44pt height
+   Text: de-emphasized action
+   Bordered/outlined: secondary
+*/
 .btn {
   display: inline-flex;
   align-items: center;
@@ -141,29 +200,36 @@ input, textarea, select { font-family: inherit; font-size: var(--t-body); }
   gap: 0.375rem;
   width: 100%;
   min-height: var(--btn-h);
-  padding: 0.3rem var(--sp-2);
+  padding: 0 var(--sp-3);
   border: none;
-  border-radius: var(--radius-field);
-  font-size: var(--t-small);
-  font-weight: 700;
+  border-radius: var(--radius-pill);  /* Filled buttons = fully rounded */
+  font-size: var(--t-body);
+  font-weight: 600;
   background: var(--accent);
   color: var(--accent-fg);
   transition: opacity var(--motion);
-  letter-spacing: 0.01em;
+  letter-spacing: -0.01em;
 }
 
-.btn:active { opacity: 0.8; }
-.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn:active { opacity: 0.75; }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
 .btn--ghost {
   background: transparent;
   color: var(--accent);
+  font-weight: 400;
 }
 
 .btn--outline {
   background: transparent;
-  color: var(--text);
-  border: 1px solid var(--line);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  opacity: 0.9;
+}
+
+.btn--tinted {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
 }
 
 .btn--danger {
@@ -171,168 +237,137 @@ input, textarea, select { font-family: inherit; font-size: var(--t-body); }
   color: var(--danger);
 }
 
-/* --- Field -------------------------------------------------------------- */
+/* ── Text fields ─────────────────────────────────────────────────────────
+   HIG: Components › Text Fields
+   iOS: rounded rect, fill with systemFill color
+*/
 .field {
   width: 100%;
-  min-height: 2.25rem;
-  padding: 0.4rem var(--sp-2);
-  background: var(--field);
+  min-height: var(--tap);
+  padding: 0 var(--sp-2);
+  background: var(--field-bg);
   color: var(--text);
-  border: 1px solid transparent;
+  border: 1px solid var(--line-2);
   border-radius: var(--radius-field);
+  font-size: var(--t-body);
   transition: border-color var(--motion);
+  -webkit-appearance: none;
+  appearance: none;
 }
 
-.field::placeholder { color: var(--muted); }
+.field::placeholder { color: var(--muted); opacity: 1; }
 
 .field:focus {
   outline: none;
-  border-color: var(--muted);
-  background: var(--field);
+  border-color: var(--accent);
 }
 
-/* --- Label -------------------------------------------------------------- */
+textarea.field {
+  min-height: 6rem;
+  padding: var(--sp-1) var(--sp-2);
+  resize: vertical;
+  line-height: 1.5;
+}
+
 .label {
   display: block;
-  font-size: var(--t-small);
+  font-size: var(--t-footnote);
+  font-weight: 500;
   color: var(--muted);
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.375rem;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
 }
 
-/* --- Layout helpers ----------------------------------------------------- */
-.stack { display: flex; flex-direction: column; gap: var(--sp-2); }
-.stack--3 { gap: var(--sp-3); }
-.row { display: flex; align-items: center; gap: var(--sp-1); }
-.between { justify-content: space-between; }
-.grow { flex: 1; min-width: 0; }
-.center { text-align: center; }
-
-.divider {
-  height: 1px;
-  background: var(--line);
-  border: none;
-  margin: var(--sp-1) 0;
+/* ── Section header (like iOS grouped list section title) ─────────────── */
+.section-header {
+  font-size: var(--t-footnote);
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: var(--sp-2) var(--sp-2) 0.375rem;
 }
 
-/* --- Tags & Chips ------------------------------------------------------- */
-.tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.1rem 0.4rem;
-  border-radius: var(--radius-pill);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  color: #fff;
-  background: var(--muted);
-}
-
+/* ── Chips / Filters ─────────────────────────────────────────────────────
+   HIG: Use segmented controls or pills for compact filter options
+*/
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  min-height: 1.75rem;
-  padding: 0 0.75rem;
+  min-height: 2rem;
+  padding: 0 0.875rem;
   border-radius: var(--radius-pill);
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--text);
-  font-size: var(--t-small);
-  font-weight: 600;
+  font-size: var(--t-footnote);
+  font-weight: 500;
   white-space: nowrap;
-  transition: background var(--motion), color var(--motion), border-color var(--motion);
+  transition: all var(--motion);
 }
 
 .chip[aria-pressed='true'], .chip--active {
-  background: var(--text);
-  color: var(--bg);
-  border-color: var(--text);
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
 }
 
 .chip-row {
   display: flex;
-  gap: 0.375rem;
+  gap: 0.5rem;
   overflow-x: auto;
-  padding-bottom: 0.125rem;
+  padding-bottom: 2px;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
 .chip-row::-webkit-scrollbar { display: none; }
 
-/* --- Avatar ------------------------------------------------------------- */
-.avatar {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 999px;
-  object-fit: cover;
-  display: grid;
-  place-items: center;
+/* ── Department tag ───────────────────────────────────────────────────── */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--t-caption2);
   font-weight: 700;
-  font-size: 0.75rem;
-  color: var(--muted);
-  flex: none;
-  background: var(--field);
-  border: 2px solid transparent;
-  background-clip: padding-box;
-  position: relative;
+  color: #fff;
+  letter-spacing: 0.02em;
 }
 
-/* Instagram gradient ring on avatar */
-.avatar::before {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 999px;
-  background: var(--grad-ig);
-  z-index: -1;
-  opacity: 0;
-  transition: opacity var(--motion);
-}
-
-.avatar:hover::before { opacity: 1; }
-
-.avatar--lg {
-  width: 4.75rem;
-  height: 4.75rem;
-  font-size: 1.5rem;
-}
-
-.avatar--lg::before { opacity: 1; }
-
-/* --- Poster image ------------------------------------------------------- */
+/* ── Poster image ─────────────────────────────────────────────────────── */
 .poster {
   width: 100%;
-  aspect-ratio: 1 / 1;        /* Square like Instagram */
+  aspect-ratio: 4 / 3;
   object-fit: cover;
   display: block;
-  background: var(--field);
+  background: var(--surface-2);
 }
 
-@media (min-width: 768px) {
-  .poster {
-    aspect-ratio: 4 / 3;      /* Wider on desktop */
-    border-radius: var(--radius-field) var(--radius-field) 0 0;
-  }
-}
-
-/* =========================================================================
-   TOP BAR (Instagram-style: logo left, icons right)
-   ========================================================================= */
-
+/* ── Navigation Bar ──────────────────────────────────────────────────────
+   HIG: Components › Navigation Bars
+   Large title on scroll-top, inline title on scroll
+   Material: regular (blur + tint)
+*/
 .topbar {
   position: sticky;
   top: 0;
   z-index: 20;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--sp-2);
-  padding: calc(env(safe-area-inset-top) + 0.625rem) var(--margin) 0.625rem;
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  backdrop-filter: var(--bar-blur);
-  -webkit-backdrop-filter: var(--bar-blur);
-  border-bottom: 1px solid var(--line);
+  padding:
+    calc(env(safe-area-inset-top) + 0.5rem)
+    var(--margin)
+    0.5rem;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: var(--blur-regular);
+  -webkit-backdrop-filter: var(--blur-regular);
+  border-bottom: 0.5px solid var(--line);
 }
 
-/* On desktop the topbar scrolls with content (not sticky sidebar) */
 @media (min-width: 768px) {
   .topbar {
     position: relative;
@@ -340,56 +375,58 @@ input, textarea, select { font-family: inherit; font-size: var(--t-body); }
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background: var(--bg);
-    padding: var(--sp-2) var(--sp-2) var(--sp-2);
-    border-bottom: 1px solid var(--line);
-    border-radius: var(--radius-card) var(--radius-card) 0 0;
   }
 }
 
 .topbar__date {
-  font-size: var(--t-small);
+  font-size: var(--t-caption1);
   color: var(--muted);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  margin-bottom: 0.0625rem;
 }
 
+/* Large title style in top bar */
 .topbar .large-title {
-  font-size: 1.375rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  font-style: italic;           /* Instagram logo style */
+  font-size: 1.0625rem;  /* Inline nav title = Headline */
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
-/* =========================================================================
-   BOTTOM BAR — mobile only
-   ========================================================================= */
-
+/* ── Tab Bar ─────────────────────────────────────────────────────────────
+   HIG: Components › Tab Bars
+   Always at the bottom. 49pt height. Icon + label. Blur material.
+*/
 .bottombar {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 0; right: 0; bottom: 0;
   z-index: 30;
   display: flex;
   justify-content: space-around;
-  align-items: center;
-  padding: 0.5rem var(--sp-2) calc(env(safe-area-inset-bottom) + 0.5rem);
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter: var(--bar-blur);
-  -webkit-backdrop-filter: var(--bar-blur);
-  border-top: 1px solid var(--line);
+  align-items: flex-start;
+  padding:
+    0.3125rem
+    var(--sp-2)
+    calc(env(safe-area-inset-bottom) + 0.3125rem);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: var(--blur-regular);
+  -webkit-backdrop-filter: var(--blur-regular);
+  border-top: 0.5px solid var(--line);
 }
 
-/* Hide bottom bar on desktop — sidebar takes over */
 @media (min-width: 768px) {
   .bottombar { display: none; }
 }
 
+/* Tab item — HIG: icon 25×25pt, label 10pt, 44pt minimum tap area */
 .tab {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  min-width: var(--tap);
+  gap: 0.1875rem;
+  min-width: 3.125rem;  /* at least 50pt */
   min-height: var(--tap);
+  justify-content: center;
   background: none;
   border: none;
   color: var(--muted);
@@ -397,15 +434,22 @@ input, textarea, select { font-family: inherit; font-size: var(--t-body); }
   padding: 0;
 }
 
-.tab > span { display: none; }   /* Icon-only on mobile */
+.tab > .tab__label {
+  font-size: 0.625rem;   /* 10pt — HIG tab bar label */
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
 .tab__dot { display: none; }
 
-.tab[aria-current='page'] { color: var(--text); }
+/* Hide label span added by old code */
+.tab > span:not(.tab__label):not(.tab__dot) { display: none; }
 
-/* =========================================================================
-   SIDEBAR NAV — desktop only (Instagram left sidebar)
-   ========================================================================= */
+.tab[aria-current='page'] { color: var(--accent); }
 
+/* ── Sidebar (desktop) ───────────────────────────────────────────────────
+   HIG: Components › Sidebars (macOS / iPadOS)
+*/
 .sidebar {
   display: none;
 }
@@ -416,33 +460,34 @@ input, textarea, select { font-family: inherit; font-size: var(--t-body); }
     flex-direction: column;
     width: var(--sidebar-w);
     min-height: 100vh;
-    padding: var(--sp-3) var(--sp-2);
+    padding: var(--sp-4) var(--sp-2) var(--sp-3);
     position: sticky;
     top: 0;
-    gap: 0.25rem;
-    border-right: 1px solid var(--line);
-    background: var(--bg);
+    gap: 0.125rem;
+    border-right: 0.5px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: var(--blur-thin);
+    -webkit-backdrop-filter: var(--blur-thin);
     flex-shrink: 0;
   }
 }
 
 .sidebar__logo {
-  font-size: 1.5rem;
+  font-size: var(--t-title1);
   font-weight: 800;
-  font-style: italic;
-  letter-spacing: -0.02em;
-  padding: 0.75rem var(--sp-2);
-  margin-bottom: var(--sp-2);
+  letter-spacing: -0.025em;
+  padding: 0.5rem var(--sp-2) var(--sp-3);
   color: var(--text);
   text-decoration: none;
   display: block;
+  line-height: 1;
 }
 
 .sidebar__item {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
-  padding: 0.75rem var(--sp-2);
+  gap: 0.875rem;
+  padding: 0.5625rem var(--sp-2);
   border-radius: var(--radius-card);
   color: var(--text);
   font-size: var(--t-body);
@@ -454,19 +499,27 @@ input, textarea, select { font-family: inherit; font-size: var(--t-body); }
   text-align: left;
   transition: background var(--motion);
   cursor: pointer;
+  min-height: var(--tap);
 }
 
-.sidebar__item:hover { background: var(--field); }
+.sidebar__item:hover, .sidebar__item:focus-visible {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
 
-.sidebar__item[aria-current='page'] { font-weight: 700; }
+.sidebar__item[aria-current='page'] {
+  font-weight: 700;
+  color: var(--accent);
+}
 
-.sidebar__item svg { flex-shrink: 0; }
+.sidebar__item[aria-current='page'] svg {
+  color: var(--accent);
+}
 
 .sidebar__avatar {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: 0.75rem var(--sp-2);
+  padding: 0.5rem var(--sp-2);
   border-radius: var(--radius-card);
   color: var(--text);
   text-decoration: none;
@@ -474,12 +527,11 @@ input, textarea, select { font-family: inherit; font-size: var(--t-body); }
   margin-top: auto;
 }
 
-.sidebar__avatar:hover { background: var(--field); }
+.sidebar__avatar:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
 
-/* =========================================================================
-   ICON BUTTON
-   ========================================================================= */
-
+/* ── Icon button ─────────────────────────────────────────────────────────
+   HIG: 44×44pt minimum touch target
+*/
 .iconbtn {
   display: grid;
   place-items: center;
@@ -487,128 +539,95 @@ input, textarea, select { font-family: inherit; font-size: var(--t-body); }
   height: var(--tap);
   border: none;
   background: none;
-  color: var(--text);
+  color: var(--accent);
   border-radius: 999px;
   transition: opacity var(--motion);
   flex-shrink: 0;
 }
 
-.iconbtn:active { opacity: 0.6; }
+.iconbtn:active { opacity: 0.5; }
 
-/* =========================================================================
-   SHEET (bottom drawer)
-   ========================================================================= */
-
+/* ── Sheet (bottom) ──────────────────────────────────────────────────────
+   HIG: Components › Sheets
+   Rounded top corners 16pt, handle grip, blocks interaction behind
+*/
 .scrim {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.45);
   z-index: 40;
-  animation: fade var(--motion) var(--ease);
+  animation: fade var(--motion) ease;
 }
 
 .sheet {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 0; right: 0; bottom: 0;
   z-index: 50;
   max-width: 640px;
   margin: 0 auto;
-  max-height: 90vh;
+  max-height: 92dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--surface);
-  border-radius: 1rem 1rem 0 0;
-  padding: var(--sp-2) var(--margin) calc(env(safe-area-inset-bottom) + var(--sp-3));
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  padding: var(--sp-1) var(--margin) calc(env(safe-area-inset-bottom) + var(--sp-4));
   animation: slideup var(--motion) var(--ease);
+  -webkit-overflow-scrolling: touch;
 }
 
 .sheet__grip {
-  width: 2rem;
-  height: 0.25rem;
+  width: 2.25rem;
+  height: 0.3125rem;
   border-radius: 999px;
   background: var(--line);
-  margin: 0 auto var(--sp-2);
+  margin: 0.5rem auto var(--sp-2);
+  flex-shrink: 0;
 }
 
 @keyframes fade { from { opacity: 0; } }
 @keyframes slideup { from { transform: translateY(100%); } }
 
-/* =========================================================================
-   LIST / SETTINGS rows
-   ========================================================================= */
+/* ── Misc ─────────────────────────────────────────────────────────────── */
 
-.list-row {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-height: 2.75rem;
-  padding: 0.5rem var(--sp-2);
-  background: var(--surface);
-  color: var(--text);
+.divider {
+  height: 0.5px;
+  background: var(--line);
   border: none;
-  width: 100%;
-  text-align: left;
-  font-size: var(--t-body);
+  margin: 0;
 }
-
-.list-group {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  overflow: hidden;
-  background: var(--surface);
-}
-
-.list-group .list-row + .list-row {
-  border-top: 1px solid var(--line);
-}
-
-/* =========================================================================
-   SPINNER
-   ========================================================================= */
 
 .spinner {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.5rem; height: 1.5rem;
   border: 2px solid var(--line);
   border-top-color: var(--accent);
   border-radius: 999px;
-  animation: spin 0.8s linear infinite;
+  animation: spin 0.7s linear infinite;
   margin: var(--sp-5) auto;
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* =========================================================================
-   MISC
-   ========================================================================= */
-
-.error-text { color: var(--danger); font-size: var(--t-small); }
-
-.notice {
-  background: var(--field);
-  border-radius: var(--radius-card);
-  padding: var(--sp-2);
-  font-size: var(--t-small);
-  color: var(--muted);
+.error-text {
+  color: var(--danger);
+  font-size: var(--t-footnote);
 }
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+.notice {
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  padding: var(--sp-2);
+  font-size: var(--t-footnote);
+  color: var(--muted);
+  border: 1px solid var(--line-2);
 }
 
 .week-label {
-  font-size: 0.6875rem;
-  font-weight: 700;
+  font-size: var(--t-caption1);
+  font-weight: 600;
   color: var(--muted);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin: var(--sp-2) 0 var(--sp-1);
+  padding: var(--sp-2) 0 0.375rem;
 }
 
 .empty {
@@ -621,63 +640,40 @@ input, textarea, select { font-family: inherit; font-size: var(--t-body); }
   color: var(--muted);
 }
 
-/* =========================================================================
-   WELCOME SCREEN
-   ========================================================================= */
-
-.welcome-gradient {
-  background: var(--bg);
-}
-
+/* ── App icon ─────────────────────────────────────────────────────────── */
 .app-icon {
-  width: 72px;
-  height: 72px;
-  border-radius: 18px;
+  width: 72px; height: 72px;
+  border-radius: 18px;   /* iOS icon squircle ≈ 22.4% of size */
   background: var(--grad-ig);
   color: #ffffff;
   display: grid;
   place-items: center;
-  font-size: 2rem;
+  font-size: 2.125rem;
   font-weight: 800;
-  font-style: italic;
   flex-shrink: 0;
 }
 
 .app-icon--sm {
-  width: 44px;
-  height: 44px;
+  width: 44px; height: 44px;
   border-radius: 11px;
-  font-size: 1.25rem;
+  font-size: 1.375rem;
 }
 
-/* =========================================================================
-   POST CARD — Instagram style
-   ========================================================================= */
-
+/* ── Post card ─────────────────────────────────────────────────────────── */
 .postcard {
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 0;
-  margin-bottom: var(--sp-2);
+  border-radius: var(--radius-card);
   overflow: hidden;
+  margin-bottom: var(--sp-2);
 }
 
-@media (min-width: 768px) {
-  .postcard {
-    border-radius: var(--radius-card);
-    margin-bottom: var(--sp-3);
-  }
-}
-
-/* Header row inside postcard */
 .postcard__header {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  padding: 0.625rem var(--sp-2);
+  padding: 0.75rem var(--sp-2);
 }
 
-/* Action row (like / bookmark / share) */
 .postcard__actions {
   display: flex;
   align-items: center;
@@ -685,55 +681,44 @@ input, textarea, select { font-family: inherit; font-size: var(--t-body); }
   gap: 0.75rem;
 }
 
-.postcard__actions .iconbtn {
-  width: 2rem;
-  height: 2rem;
-}
-
 .postcard__meta {
-  padding: 0 var(--sp-2) 0.625rem;
+  padding: 0.25rem var(--sp-2) 0.75rem;
 }
 
-/* =========================================================================
-   CARD MENU BUTTON (3-dot overlay)
-   ========================================================================= */
-
+/* ── Card overflow button ─────────────────────────────────────────────── */
 .card-menu-btn {
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2rem; height: 2rem;
   border: none;
   background: transparent;
   color: var(--text);
   border-radius: 999px;
   flex-shrink: 0;
+  transition: opacity var(--motion);
 }
+.card-menu-btn:active { opacity: 0.5; }
 
-/* =========================================================================
-   SKILLS CHIP
-   ========================================================================= */
-
+/* ── Skills ───────────────────────────────────────────────────────────── */
 .skill-chip {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.2rem 0.5rem 0.2rem 0.625rem;
+  padding: 0.25rem 0.625rem 0.25rem 0.75rem;
   border-radius: var(--radius-pill);
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--text);
-  font-size: var(--t-small);
+  font-size: var(--t-footnote);
   font-weight: 500;
 }
 
 .skill-chip__remove {
   display: grid;
   place-items: center;
-  width: 1.125rem;
-  height: 1.125rem;
+  width: 1.125rem; height: 1.125rem;
   border: none;
-  background: var(--field);
+  background: var(--surface-2);
   color: var(--muted);
   border-radius: 999px;
   font-size: 0.7rem;
@@ -741,24 +726,23 @@ input, textarea, select { font-family: inherit; font-size: var(--t-body); }
   flex-shrink: 0;
 }
 
-/* =========================================================================
-   EVENTS ACTION ROW
-   ========================================================================= */
-
+/* ── Events action row ────────────────────────────────────────────────── */
 .event-actions {
   display: flex;
   gap: var(--sp-1);
-  padding: 0.375rem var(--sp-2) 0.625rem;
+  padding: 0.375rem var(--sp-2) 0.75rem;
   background: var(--surface);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
 }
 
-/* =========================================================================
-   INSTALL POPUP
-   ========================================================================= */
+/* ── Welcome screen ───────────────────────────────────────────────────── */
+.welcome-gradient {
+  background: var(--bg);
+}
 
+/* ── Install popup icon ────────────────────────────────────────────────── */
 .install-popup-icon {
-  width: 56px;
-  height: 56px;
+  width: 56px; height: 56px;
   border-radius: 14px;
   background: var(--grad-ig);
   color: #fff;
@@ -766,6 +750,5 @@ input, textarea, select { font-family: inherit; font-size: var(--t-body); }
   place-items: center;
   font-size: 1.5rem;
   font-weight: 800;
-  font-style: italic;
   flex-shrink: 0;
 }

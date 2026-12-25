@@ -51,19 +51,28 @@ export function Profile() {
     }
   }, [profile])
 
+  const [localPhotoURL, setLocalPhotoURL] = useState<string | null>(null)
+
   const changePhoto = async (file?: File) => {
     if (!file || !profile) return
+    // Show preview immediately using object URL
+    const preview = URL.createObjectURL(file)
+    setLocalPhotoURL(preview)
     setPhotoBusy(true)
     setPhotoError(null)
     try {
       const url = await uploadAvatar(profile.uid, file)
       await updateUserProfile(profile.uid, { photoURL: url })
+      setLocalPhotoURL(url)   // replace blob URL with permanent URL
     } catch (err) {
+      setLocalPhotoURL(null)  // revert preview on error
       setPhotoError((err as Error).message)
     } finally {
       setPhotoBusy(false)
     }
   }
+
+  const displayPhotoURL = localPhotoURL ?? profile?.photoURL ?? null
 
   const openSkillsSheet = () => {
     setEditSkills(profile?.skills ?? [])
@@ -122,7 +131,7 @@ export function Profile() {
           {/* Avatar + info row */}
           <div className="row" style={{ gap: 'var(--sp-2)' }}>
             <label aria-label="Change photo" style={{ cursor: 'pointer' }}>
-              <Avatar name={profile?.name} src={profile?.photoURL} large alt="Your photo" />
+              <Avatar name={profile?.name} src={displayPhotoURL} large alt="Your photo" />
               <input
                 type="file"
                 accept="image/*"

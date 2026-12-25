@@ -3,40 +3,49 @@ interface AvatarProps {
   src?: string | null
   large?: boolean
   alt?: string
-  ring?: boolean  // show Instagram gradient ring
 }
 
-/** Photo, or the person's first initial when there is no photo. */
-export function Avatar({ name, src, large, alt, ring }: AvatarProps) {
+/** Circular avatar — photo if available, else first initial. */
+export function Avatar({ name, src, large, alt }: AvatarProps) {
   const initial = (name ?? '').trim().charAt(0).toUpperCase()
-  const cls = ['avatar', large ? 'avatar--lg' : '', ring ? 'avatar--ring' : ''].filter(Boolean).join(' ')
+  const size = large ? '76px' : '32px'
+  const fontSize = large ? '1.75rem' : '0.875rem'
+
+  const base: React.CSSProperties = {
+    width: size,
+    height: size,
+    minWidth: size,
+    borderRadius: '50%',
+    overflow: 'hidden',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontWeight: 700,
+    fontSize,
+    flexShrink: 0,
+    background: src ? 'transparent' : 'var(--field)',
+    color: 'var(--muted)',
+    // Instagram-style gradient ring
+    outline: '2px solid transparent',
+    outlineOffset: '2px',
+  }
 
   if (src) {
     return (
-      <span
-        className={cls}
-        style={{ padding: ring ? 2 : 0 }}
-        aria-label={alt}
-        role="img"
-      >
-        <img
-          src={src}
-          alt={alt ?? `${name ?? 'Student'} photo`}
-          style={{
-            width: '100%',
-            height: '100%',
-            borderRadius: '999px',
-            objectFit: 'cover',
-            display: 'block',
-            border: ring ? '2px solid var(--bg)' : 'none'
-          }}
-        />
-      </span>
+      <img
+        style={{ ...base, objectFit: 'cover' }}
+        src={src}
+        alt={alt ?? `${name ?? 'Student'} photo`}
+      />
     )
   }
 
   return (
-    <span className={cls} aria-hidden={alt ? undefined : true} role="img" aria-label={alt}>
+    <span
+      style={base}
+      role="img"
+      aria-label={alt ?? `${name ?? 'Student'}'s avatar`}
+    >
       {initial || '?'}
     </span>
   )
