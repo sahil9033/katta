@@ -5,16 +5,25 @@
 :root {
   color-scheme: light dark;
 
-  /* Light */
-  --bg: #f2f2f7;
+  /* Light — Instagram palette */
+  --bg: #ffffff;
   --surface: #ffffff;
-  --text: #1c1c1e;
-  --muted: #636366;
-  --line: #d1d1d6;
-  --accent: #0066cc;
-  --accent-fg: #ffffff; /* filled buttons use white text in light mode */
-  --urgent: #b93815;
-  --danger: #b93815;
+  --text: #000000;
+  --muted: #737373;
+  --line: #dbdbdb;
+  --accent: #0095f6;
+  --accent-fg: #ffffff; /* filled buttons use white text */
+  --urgent: #ed4956;
+  --danger: #ed4956;
+  --field: #efefef; /* Instagram grey input / surface */
+  --grad-ig: linear-gradient(
+    45deg,
+    #f09433 0%,
+    #e6683c 25%,
+    #dc2743 50%,
+    #cc2366 75%,
+    #bc1888 100%
+  );
 
   /* Spacing — steps of 8px */
   --sp-1: 0.5rem; /* 8 */
@@ -25,11 +34,11 @@
   --margin: 1rem; /* screen side margin */
 
   /* Shape */
-  --radius-card: 1rem; /* 16 */
-  --radius-field: 0.75rem;
+  --radius-card: 0.75rem; /* 12 */
+  --radius-field: 0.5rem; /* 8 */
   --radius-pill: 999px;
   --tap: 2.75rem; /* 44px minimum touch target */
-  --btn-h: 3.125rem; /* 50px main button */
+  --btn-h: 2.75rem; /* 44px Instagram-style button */
 
   /* Type — rem so text scales with the reader's settings */
   --t-large-title: 2.125rem; /* 34 */
@@ -51,40 +60,43 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #000000;
-    --surface: #1c1c1e;
+    --surface: #000000;
     --text: #ffffff;
-    --muted: #aeaeb2;
-    --line: #38383a;
-    --accent: #409cff;
-    --accent-fg: #000000; /* filled buttons use black text in dark mode */
-    --urgent: #ff9f0a;
-    --danger: #ff9f0a;
+    --muted: #a8a8a8;
+    --line: #262626;
+    --accent: #0095f6;
+    --accent-fg: #ffffff;
+    --urgent: #ed4956;
+    --danger: #ed4956;
+    --field: #262626;
   }
 }
 
 /* Manual appearance switch from Settings */
 :root[data-theme='light'] {
-  --bg: #f2f2f7;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --text: #1c1c1e;
-  --muted: #636366;
-  --line: #d1d1d6;
-  --accent: #0066cc;
+  --text: #000000;
+  --muted: #737373;
+  --line: #dbdbdb;
+  --accent: #0095f6;
   --accent-fg: #ffffff;
-  --urgent: #b93815;
-  --danger: #b93815;
+  --urgent: #ed4956;
+  --danger: #ed4956;
+  --field: #efefef;
 }
 
 :root[data-theme='dark'] {
   --bg: #000000;
-  --surface: #1c1c1e;
+  --surface: #000000;
   --text: #ffffff;
-  --muted: #aeaeb2;
-  --line: #38383a;
-  --accent: #409cff;
-  --accent-fg: #000000;
-  --urgent: #ff9f0a;
-  --danger: #ff9f0a;
+  --muted: #a8a8a8;
+  --line: #262626;
+  --accent: #0095f6;
+  --accent-fg: #ffffff;
+  --urgent: #ed4956;
+  --danger: #ed4956;
+  --field: #262626;
 }
 
 @media (prefers-reduced-motion: reduce) {
