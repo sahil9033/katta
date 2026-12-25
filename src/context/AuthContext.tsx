@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -46,7 +47,7 @@ interface AuthContextValue {
   completeEmailLink: (email: string) => Promise<void>
   sendPasswordReset: (email: string) => Promise<void>
   resendVerification: () => Promise<void>
-  reloadUser: () => Promise<void>
+  reloadUser: () => Promise<boolean>
   retryProfile: () => void
   saveOnboarding: (patch: Partial<AppUser>) => Promise<void>
   logOut: () => Promise<void>
@@ -57,8 +58,10 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null)
+  const [emailVerified, setEmailVerified] = useState(false)
   const [profile, setProfile] = useState<AppUser | null>(null)
   const [authResolved, setAuthResolved] = useState(false)
+  const [emailLinkBusy, setEmailLinkBusy] = useState(false)
   const [profileLoading, setProfileLoading] = useState(false)
   const [profileNonce, setProfileNonce] = useState(0)
   const [pendingEmailLink, setPendingEmailLink] = useState(false)
@@ -74,28 +77,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isSignInWithEmailLink(auth, window.location.href)) {
       const savedEmail = window.localStorage.getItem(EMAIL_LINK_STORAGE_KEY)
       if (savedEmail) {
+        setEmailLinkBusy(true)
         signInWithEmailLink(auth, savedEmail, window.location.href)
-          .then(() => {
+          .then(async (cred) => {
             window.localStorage.removeItem(EMAIL_LINK_STORAGE_KEY)
+            await cred.user.getIdToken(true)
+            setFirebaseUser(cred.user)
+            setEmailVerified(cred.user.emailVerified)
             window.history.replaceState({}, document.title, window.location.pathname)
           })
           .catch((err) => {
             setError(authErrorMessage(codeFromError(err)))
+          })
+          .finally(() => {
+            setEmailLinkBusy(false)
           })
       } else {
         setPendingEmailLink(true)
       }
     }
 
-    return onAuthStateChanged(auth, (user) => {
-      setFirebaseUser(user)
+    return onAuthStateChanged(auth, async (user) => {
+      if (user && !user.emailVerified) {
+        // Reload once on mount/auth change in case the user just verified in another tab.
+        try {
+          await user.reload()
+          if (user.emailVerified) {
+            await user.getIdToken(true)
+          }
+        } catch {
+          // Ignore transient reload errors.
+        }
+      }
+      const current = auth.currentUser ?? user
+      setFirebaseUser(current)
+      setEmailVerified(Boolean(current?.emailVerified))
       setAuthResolved(true)
     })
   }, [])
 
   // Subscribe to the profile document once the email is verified.
   useEffect(() => {
-    if (!firebaseUser || !firebaseUser.emailVerified) {
+    if (!firebaseUser || !emailVerified) {
       setProfile(null)
       setProfileLoading(false)
       return
@@ -106,6 +129,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setError(null)
     ;(async () => {
       try {
+        // Ensure the ID token reflects email_verified: true before hitting RTDB rules.
+        await firebaseUser.getIdToken(true)
         const { user } = await ensureUserProfile(firebaseUser.uid, {
           email: firebaseUser.email ?? ''
         })
@@ -124,16 +149,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true
       unsub()
     }
-  }, [firebaseUser, profileNonce])
+  }, [firebaseUser, emailVerified, profileNonce])
 
   const status: Status = useMemo(() => {
-    if (!authResolved || profileLoading) return 'loading'
+    if (!authResolved || emailLinkBusy || profileLoading) return 'loading'
     if (!firebaseUser) return 'signed-out'
-    if (!firebaseUser.emailVerified) return 'unverified'
+    if (!emailVerified) return 'unverified'
     if (profile && !profile.onboardingComplete) return 'onboarding'
     if (!profile) return error ? 'error' : 'loading'
     return 'ready'
-  }, [authResolved, profileLoading, firebaseUser, profile, error])
+  }, [authResolved, emailLinkBusy, profileLoading, firebaseUser, emailVerified, profile, error])
 
   const signUp = async (email: string, password: string) => {
     setError(null)
@@ -188,9 +213,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const domainError = validateCollegeEmail(email)
     if (domainError) throw new Error(domainError)
     try {
-      await signInWithEmailLink(auth, email.trim().toLowerCase(), window.location.href)
+      const cred = await signInWithEmailLink(auth, email.trim().toLowerCase(), window.location.href)
       window.localStorage.removeItem(EMAIL_LINK_STORAGE_KEY)
       setPendingEmailLink(false)
+      await cred.user.getIdToken(true)
+      setFirebaseUser(cred.user)
+      setEmailVerified(cred.user.emailVerified)
       window.history.replaceState({}, document.title, window.location.pathname)
     } catch (err) {
       const message = authErrorMessage(codeFromError(err))
@@ -221,11 +249,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
   }
 
-  const reloadUser = async () => {
-    if (!firebaseUser) return
-    await firebaseUser.reload()
-    setFirebaseUser(auth.currentUser)
-  }
+  const reloadUser = useCallback(async (): Promise<boolean> => {
+    const user = auth.currentUser ?? firebaseUser
+    if (!user) return false
+    await user.reload()
+    const verified = Boolean(auth.currentUser?.emailVerified)
+    if (verified) {
+      await user.getIdToken(true)
+      setFirebaseUser(auth.currentUser)
+      setEmailVerified(true)
+    }
+    return verified
+  }, [firebaseUser])
 
   const retryProfile = () => {
     setError(null)
@@ -243,6 +278,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logOut = async () => {
     await signOut(auth)
     setProfile(null)
+    setEmailVerified(false)
     setError(null)
   }
 
@@ -251,6 +287,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await deleteUserData(firebaseUser.uid)
     await deleteUser(firebaseUser)
     setProfile(null)
+    setEmailVerified(false)
   }
 
   const value: AuthContextValue = {

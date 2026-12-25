@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { MailCheck } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
@@ -8,12 +8,49 @@ export function VerifyEmail() {
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
+  // Automatically log the user in as soon as they click the verification link in their mail.
+  useEffect(() => {
+    let active = true
+    const checkNow = async () => {
+      if (!active) return
+      try {
+        await reloadUser()
+      } catch {
+        // Ignore transient network errors while polling.
+      }
+    }
+
+    const timer = window.setInterval(checkNow, 3000)
+    const onFocus = () => {
+      void checkNow()
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void checkNow()
+    }
+
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [reloadUser])
+
   const check = async () => {
     setBusy(true)
     setMessage(null)
-    await reloadUser()
-    setBusy(false)
-    setMessage('Still not verified. Open the link in your inbox, then try again.')
+    try {
+      const verified = await reloadUser()
+      if (!verified) {
+        setMessage('Still not verified. Open the link in your inbox, then try again.')
+      }
+    } catch {
+      setMessage('Could not check status. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const resend = async () => {
@@ -34,8 +71,8 @@ export function VerifyEmail() {
         <MailCheck size={40} aria-hidden="true" style={{ color: 'var(--accent)' }} />
         <h1 className="large-title">Check your email</h1>
         <p className="body">
-          We sent a verification link to <strong>{firebaseUser?.email}</strong>. Your account stays
-          locked until you open it.
+          We sent a verification link to <strong>{firebaseUser?.email}</strong>. Open the link in
+          your inbox and you will be logged in automatically.
         </p>
         {message ? <p className="notice">{message}</p> : null}
 

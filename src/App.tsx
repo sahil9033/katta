@@ -62,7 +62,7 @@ function Shell() {
 }
 
 export function App() {
-  const { status, configured, error, retryProfile, logOut } = useAuth()
+  const { status, configured, error, pendingEmailLink, retryProfile, logOut } = useAuth()
 
   if (!configured) return <SetupNotice />
   if (status === 'loading') return <Splash />
@@ -91,10 +91,10 @@ export function App() {
     return (
       <div className="app">
         <Routes>
-          <Route path="/" element={<Welcome />} />
+          <Route path="/" element={pendingEmailLink ? <Navigate to="/login" replace /> : <Welcome />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<SignUp />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Navigate to={pendingEmailLink ? '/login' : '/'} replace />} />
         </Routes>
       </div>
     )
