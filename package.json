@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
-    "deploy": "npm run build && cf deploy ./dist"
+    "deploy": "npm run build && cf deploy ./dist --force"
   },
   "dependencies": {
     "firebase": "^10.13.2",
