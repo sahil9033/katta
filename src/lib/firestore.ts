@@ -154,7 +154,14 @@ export async function ensureUserProfile(
   input: Partial<ProfileInput> & { email: string }
 ): Promise<{ user: AppUser; created: boolean }> {
   const existing = await getUserProfile(uid)
-  if (existing) return { user: existing, created: false }
+  const shouldBeMod = isModeratorEmail(input.email)
+  if (existing) {
+    if (shouldBeMod && !existing.isModerator) {
+      await updateUserProfile(uid, { isModerator: true })
+      return { user: { ...existing, isModerator: true }, created: false }
+    }
+    return { user: existing, created: false }
+  }
 
   const data = {
     name: input.name ?? '',
@@ -163,7 +170,7 @@ export async function ensureUserProfile(
     year: input.year ?? '',
     skills: [] as string[],
     photoURL: null,
-    isModerator: isModeratorEmail(input.email),
+    isModerator: shouldBeMod,
     onboardingComplete: Boolean(input.name && input.department && input.year),
     createdAt: serverTimestamp()
   }

@@ -1,70 +1,73 @@
-/* Katta — Apple HIG design tokens
-   Sources: developer.apple.com/design/human-interface-guidelines
-   Color: HIG › Foundations › Color
-   Type: HIG › Foundations › Typography (SF Pro scale)
-   Layout: HIG › Foundations › Layout (margins, safe areas)
-   Materials: HIG › Foundations › Materials (ultra-thin, regular, thick)
-*/
+/* Katta — Apple HIG + Soft Apple Gradients design tokens */
 
 :root {
   color-scheme: light dark;
 
-  /* ── Color (iOS semantic palette) ─────────────────────────────────────── */
-  --bg:         #f2f2f7;   /* systemGroupedBackground */
-  --surface:    #ffffff;   /* secondarySystemGroupedBackground */
-  --surface-2:  #f2f2f7;   /* tertiarySystemGroupedBackground */
-  --text:       #000000;   /* label */
-  --text-2:     #3c3c43cc; /* secondaryLabel */
-  --muted:      #3c3c4399; /* tertiaryLabel */
-  --line:       #c6c6c8;   /* separator */
-  --line-2:     #e5e5ea;   /* opaqueSeparator */
-  --accent:     #007aff;   /* systemBlue */
+  /* ── Color (iOS semantic palette + Soft Apple Gradients) ──────────────── */
+  --bg:         #f4f6fb;
+  --bg-gradient:
+    radial-gradient(at 10% 10%, rgba(125, 195, 255, 0.28) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, rgba(206, 168, 255, 0.24) 0px, transparent 48%),
+    radial-gradient(at 78% 88%, rgba(134, 239, 172, 0.20) 0px, transparent 50%),
+    radial-gradient(at 15% 85%, rgba(255, 200, 170, 0.22) 0px, transparent 48%),
+    #f4f6fb;
+  --surface:      rgba(255, 255, 255, 0.80);
+  --surface-solid:#ffffff;
+  --surface-2:    rgba(242, 244, 249, 0.85);
+  --glass-border: rgba(255, 255, 255, 0.72);
+  --shadow-soft:  0 10px 32px rgba(15, 23, 42, 0.06);
+  --shadow-card:  0 4px 16px rgba(15, 23, 42, 0.04);
+
+  --text:       #111827;
+  --text-2:     #3c3c43cc;
+  --muted:      #5c6270;
+  --line:       rgba(60, 60, 67, 0.14);
+  --line-2:     rgba(60, 60, 67, 0.09);
+  --accent:     #007aff;
+  --accent-grad:linear-gradient(135deg, #007aff 0%, #5856d6 100%);
+  --accent-soft:rgba(0, 122, 255, 0.12);
   --accent-fg:  #ffffff;
-  --urgent:     #ff3b30;   /* systemRed */
+  --urgent:     #ff3b30;
   --danger:     #ff3b30;
-  --success:    #34c759;   /* systemGreen */
-  --field:      #767680;   /* systemFill */
-  --field-bg:   #f2f2f7;
+  --success:    #25d366;
+  --field:      #767680;
+  --field-bg:   rgba(255, 255, 255, 0.72);
 
-  /* Instagram gradient — used only on app icon */
-  --grad-ig: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+  /* Soft Apple + Instagram squircle gradient */
+  --grad-ig: linear-gradient(135deg, #ff9a9e 0%, #fecfef 35%, #a1c4fd 75%, #8fd3f4 100%);
 
-  /* ── Spacing — 4-pt grid (Apple uses 4/8/12/16/20/24…) ──────────────── */
-  --sp-1:  0.5rem;   /* 8pt  */
-  --sp-2:  1rem;     /* 16pt */
-  --sp-3:  1.5rem;   /* 24pt */
-  --sp-4:  2rem;     /* 32pt */
-  --sp-5:  2.5rem;   /* 40pt */
-  --margin: 1rem;    /* 16pt side margin (iPhone standard) */
+  /* ── Spacing — 4-pt grid ──────────────────────────────────────────────── */
+  --sp-1:  0.5rem;
+  --sp-2:  1rem;
+  --sp-3:  1.5rem;
+  --sp-4:  2rem;
+  --sp-5:  2.5rem;
+  --margin: 1rem;
 
   /* ── Shape ───────────────────────────────────────────────────────────── */
-  --radius-card:   0.6875rem;  /* 11pt — iOS grouped list cell radius */
-  --radius-inset:  0.6875rem;
-  --radius-field:  0.625rem;   /* 10pt — iOS text field */
+  --radius-card:   1rem;
+  --radius-inset:  1rem;
+  --radius-field:  0.75rem;
   --radius-pill:   999px;
-  --radius-sheet:  1rem;       /* 16pt — iOS sheet corner */
+  --radius-sheet:  1.25rem;
 
   /* ── Touch targets ───────────────────────────────────────────────────── */
-  --tap:    2.75rem;   /* 44pt minimum — HIG Accessibility */
-  --btn-h:  2.75rem;   /* 44pt */
+  --tap:    2.75rem;
+  --btn-h:  2.75rem;
 
   /* ── Typography (SF Pro scale) ───────────────────────────────────────── */
-  /* HIG: Large Title 34, Title 1 28, Title 2 22, Title 3 20,
-          Headline 17 semibold, Body 17, Callout 16, Subhead 15,
-          Footnote 13, Caption 12/11 */
-  --t-largetitle: 2.125rem;  /* 34pt */
-  --t-title1:     1.75rem;   /* 28pt */
-  --t-title2:     1.375rem;  /* 22pt */
-  --t-title3:     1.25rem;   /* 20pt */
-  --t-headline:   1.0625rem; /* 17pt semibold */
-  --t-body:       1.0625rem; /* 17pt */
-  --t-callout:    1rem;      /* 16pt */
-  --t-subhead:    0.9375rem; /* 15pt */
-  --t-footnote:   0.8125rem; /* 13pt */
-  --t-caption1:   0.75rem;   /* 12pt */
-  --t-caption2:   0.6875rem; /* 11pt */
+  --t-largetitle: 2rem;
+  --t-title1:     1.625rem;
+  --t-title2:     1.3125rem;
+  --t-title3:     1.1875rem;
+  --t-headline:   1.0625rem;
+  --t-body:       1rem;
+  --t-callout:    0.9375rem;
+  --t-subhead:    0.875rem;
+  --t-footnote:   0.8125rem;
+  --t-caption1:   0.75rem;
+  --t-caption2:   0.6875rem;
 
-  /* Aliases for existing code */
   --t-large-title: var(--t-largetitle);
   --t-section:     var(--t-title2);
   --t-card-title:  var(--t-headline);
@@ -74,71 +77,106 @@
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
           "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
 
-  /* ── Motion — HIG: prefer spring animations, 0.25–0.35s ─────────────── */
+  /* ── Motion ──────────────────────────────────────────────────────────── */
   --motion:  250ms;
-  --ease:    cubic-bezier(0.32, 0.72, 0, 1);  /* iOS spring approximation */
+  --ease:    cubic-bezier(0.32, 0.72, 0, 1);
 
   /* ── Material blur ───────────────────────────────────────────────────── */
-  --blur-thin:    saturate(180%) blur(16px);
-  --blur-regular: saturate(180%) blur(24px);
+  --blur-thin:    saturate(180%) blur(18px);
+  --blur-regular: saturate(190%) blur(26px);
   --bar-blur:     var(--blur-thin);
 
   /* Desktop sidebar */
-  --sidebar-w: 260px;
+  --sidebar-w: 290px;
 }
 
 /* ── Dark mode ──────────────────────────────────────────────────────────── */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg:        #000000;
-    --surface:   #1c1c1e;
-    --surface-2: #2c2c2e;
-    --text:      #ffffff;
-    --text-2:    #ebebf599;
-    --muted:     #ebebf54c;
-    --line:      #38383a;
-    --line-2:    #38383a;
-    --accent:    #0a84ff;
-    --urgent:    #ff453a;
-    --danger:    #ff453a;
-    --success:   #32d74b;
-    --field:     #787880;
-    --field-bg:  #1c1c1e;
+    --bg:         #0b0d14;
+    --bg-gradient:
+      radial-gradient(at 12% 12%, rgba(10, 132, 255, 0.22) 0px, transparent 50%),
+      radial-gradient(at 88% 15%, rgba(175, 82, 222, 0.18) 0px, transparent 48%),
+      radial-gradient(at 80% 85%, rgba(48, 209, 88, 0.14) 0px, transparent 50%),
+      #0b0d14;
+    --surface:      rgba(28, 30, 38, 0.78);
+    --surface-solid:#1c1e26;
+    --surface-2:    rgba(42, 44, 56, 0.84);
+    --glass-border: rgba(255, 255, 255, 0.10);
+    --shadow-soft:  0 14px 40px rgba(0, 0, 0, 0.45);
+    --shadow-card:  0 4px 18px rgba(0, 0, 0, 0.28);
+
+    --text:       #f9fafb;
+    --text-2:     #ebebf5b3;
+    --muted:      #9ca3af;
+    --line:       rgba(255, 255, 255, 0.12);
+    --line-2:     rgba(255, 255, 255, 0.08);
+    --accent:     #0a84ff;
+    --accent-grad:linear-gradient(135deg, #0a84ff 0%, #5e5ce6 100%);
+    --accent-soft:rgba(10, 132, 255, 0.18);
+    --urgent:     #ff453a;
+    --danger:     #ff453a;
+    --success:    #30d158;
+    --field:      #787880;
+    --field-bg:   rgba(38, 40, 50, 0.78);
   }
 }
 
 :root[data-theme='light'] {
-  --bg:        #f2f2f7;
-  --surface:   #ffffff;
-  --surface-2: #f2f2f7;
-  --text:      #000000;
-  --text-2:    #3c3c43cc;
-  --muted:     #3c3c4399;
-  --line:      #c6c6c8;
-  --line-2:    #e5e5ea;
-  --accent:    #007aff;
-  --urgent:    #ff3b30;
-  --danger:    #ff3b30;
-  --success:   #34c759;
-  --field:     #767680;
-  --field-bg:  #f2f2f7;
+  --bg:         #f4f6fb;
+  --bg-gradient:
+    radial-gradient(at 10% 10%, rgba(125, 195, 255, 0.28) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, rgba(206, 168, 255, 0.24) 0px, transparent 48%),
+    radial-gradient(at 78% 88%, rgba(134, 239, 172, 0.20) 0px, transparent 50%),
+    radial-gradient(at 15% 85%, rgba(255, 200, 170, 0.22) 0px, transparent 48%),
+    #f4f6fb;
+  --surface:      rgba(255, 255, 255, 0.80);
+  --surface-solid:#ffffff;
+  --surface-2:    rgba(242, 244, 249, 0.85);
+  --glass-border: rgba(255, 255, 255, 0.72);
+  --shadow-soft:  0 10px 32px rgba(15, 23, 42, 0.06);
+  --shadow-card:  0 4px 16px rgba(15, 23, 42, 0.04);
+  --text:       #111827;
+  --text-2:     #3c3c43cc;
+  --muted:      #5c6270;
+  --line:       rgba(60, 60, 67, 0.14);
+  --line-2:     rgba(60, 60, 67, 0.09);
+  --accent:     #007aff;
+  --accent-grad:linear-gradient(135deg, #007aff 0%, #5856d6 100%);
+  --accent-soft:rgba(0, 122, 255, 0.12);
+  --urgent:     #ff3b30;
+  --danger:     #ff3b30;
+  --success:    #25d366;
+  --field:      #767680;
+  --field-bg:   rgba(255, 255, 255, 0.72);
 }
 
 :root[data-theme='dark'] {
-  --bg:        #000000;
-  --surface:   #1c1c1e;
-  --surface-2: #2c2c2e;
-  --text:      #ffffff;
-  --text-2:    #ebebf599;
-  --muted:     #ebebf54c;
-  --line:      #38383a;
-  --line-2:    #38383a;
-  --accent:    #0a84ff;
-  --urgent:    #ff453a;
-  --danger:    #ff453a;
-  --success:   #32d74b;
-  --field:     #787880;
-  --field-bg:  #1c1c1e;
+  --bg:         #0b0d14;
+  --bg-gradient:
+    radial-gradient(at 12% 12%, rgba(10, 132, 255, 0.22) 0px, transparent 50%),
+    radial-gradient(at 88% 15%, rgba(175, 82, 222, 0.18) 0px, transparent 48%),
+    radial-gradient(at 80% 85%, rgba(48, 209, 88, 0.14) 0px, transparent 50%),
+    #0b0d14;
+  --surface:      rgba(28, 30, 38, 0.78);
+  --surface-solid:#1c1e26;
+  --surface-2:    rgba(42, 44, 56, 0.84);
+  --glass-border: rgba(255, 255, 255, 0.10);
+  --shadow-soft:  0 14px 40px rgba(0, 0, 0, 0.45);
+  --shadow-card:  0 4px 18px rgba(0, 0, 0, 0.28);
+  --text:       #f9fafb;
+  --text-2:     #ebebf5b3;
+  --muted:      #9ca3af;
+  --line:       rgba(255, 255, 255, 0.12);
+  --line-2:     rgba(255, 255, 255, 0.08);
+  --accent:     #0a84ff;
+  --accent-grad:linear-gradient(135deg, #0a84ff 0%, #5e5ce6 100%);
+  --accent-soft:rgba(10, 132, 255, 0.18);
+  --urgent:     #ff453a;
+  --danger:     #ff453a;
+  --success:    #30d158;
+  --field:      #787880;
+  --field-bg:   rgba(38, 40, 50, 0.78);
 }
 
 @media (prefers-reduced-motion: reduce) {

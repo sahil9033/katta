@@ -47,18 +47,20 @@ function Shell() {
   return (
     <div className="app">
       <Sidebar />
-      <Routes>
-        <Route path="/today" element={<Today />} />
-        <Route path="/post/:id" element={<PostDetail />} />
-        <Route path="/events" element={<Events />} />
-        <Route path="/create" element={<CreatePost />} />
-        <Route path="/notes" element={<Notes />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/settings" element={<Settings />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/moderation" element={<Moderation />} />
-        <Route path="*" element={<Navigate to="/today" replace />} />
-      </Routes>
+      <main className="main-pane">
+        <Routes>
+          <Route path="/today" element={<Today />} />
+          <Route path="/post/:id" element={<PostDetail />} />
+          <Route path="/events" element={<Events />} />
+          <Route path="/create" element={<CreatePost />} />
+          <Route path="/notes" element={<Notes />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/moderation" element={<Moderation />} />
+          <Route path="*" element={<Navigate to="/today" replace />} />
+        </Routes>
+      </main>
       <BottomBar />
       <InstallPopup />
     </div>
