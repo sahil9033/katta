@@ -22,6 +22,7 @@ export function Profile() {
   const [saved, setSaved] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [photoBusy, setPhotoBusy] = useState(false)
+  const [photoError, setPhotoError] = useState<string | null>(null)
 
   // Skills sheet state
   const [skillsSheetOpen, setSkillsSheetOpen] = useState(false)
@@ -53,9 +54,12 @@ export function Profile() {
   const changePhoto = async (file?: File) => {
     if (!file || !profile) return
     setPhotoBusy(true)
+    setPhotoError(null)
     try {
       const url = await uploadAvatar(profile.uid, file)
       await updateUserProfile(profile.uid, { photoURL: url })
+    } catch (err) {
+      setPhotoError((err as Error).message)
     } finally {
       setPhotoBusy(false)
     }
@@ -135,6 +139,7 @@ export function Profile() {
                 </span>
               </div>
               <span className="small">{photoBusy ? 'Uploading photo…' : 'Tap photo to change'}</span>
+              {photoError ? <span className="error-text">{photoError}</span> : null}
             </div>
           </div>
 
