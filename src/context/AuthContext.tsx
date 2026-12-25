@@ -20,7 +20,8 @@ import {
   signOut,
   type User
 } from 'firebase/auth'
-import { auth, isFirebaseConfigured } from '../firebase'
+import { goOffline, goOnline } from 'firebase/database'
+import { auth, db, isFirebaseConfigured } from '../firebase'
 import { validateCollegeEmail, codeFromError, authErrorMessage } from '../lib/authErrors'
 import {
   deleteUserData,
@@ -55,6 +56,35 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
+
+function isPermissionError(err: unknown): boolean {
+  const code = codeFromError(err).toLowerCase()
+  const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase()
+  return (
+    code.includes('permission') ||
+    msg.includes('permission_denied') ||
+    msg.includes('permission denied')
+  )
+}
+
+function profileErrorMessage(err: unknown): string {
+  const code = codeFromError(err)
+  if (code.startsWith('auth/')) return authErrorMessage(code)
+  if (isPermissionError(err)) {
+    return 'Permission denied while loading your profile. Make sure your @pvppcoe.ac.in email is verified, then tap Retry.'
+  }
+  const detail = err instanceof Error && err.message ? ` (${err.message})` : ''
+  return `Could not load your profile${detail}. Please try again.`
+}
+
+/** Forces RTDB to pick up a freshly-verified ID token immediately. */
+async function refreshVerifiedToken(user: User): Promise<void> {
+  await user.getIdToken(true)
+  if (db) {
+    goOffline(db)
+    goOnline(db)
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null)
@@ -130,17 +160,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ;(async () => {
       try {
         // Ensure the ID token reflects email_verified: true before hitting RTDB rules.
-        await firebaseUser.getIdToken(true)
-        const { user } = await ensureUserProfile(firebaseUser.uid, {
-          email: firebaseUser.email ?? ''
-        })
+        const tokenResult = await firebaseUser.getIdTokenResult()
+        if (!tokenResult.claims.email_verified || profileNonce > 0) {
+          await refreshVerifiedToken(firebaseUser)
+        }
+        let result
+        try {
+          result = await ensureUserProfile(firebaseUser.uid, {
+            email: firebaseUser.email ?? ''
+          })
+        } catch (firstErr) {
+          if (!isPermissionError(firstErr)) throw firstErr
+          // RTDB socket may still hold the pre-verification token; refresh & retry once.
+          await refreshVerifiedToken(firebaseUser)
+          await new Promise((r) => setTimeout(r, 350))
+          result = await ensureUserProfile(firebaseUser.uid, {
+            email: firebaseUser.email ?? ''
+          })
+        }
         if (cancelled) return
-        setProfile(user)
+        setProfile(result.user)
         setProfileLoading(false)
-        unsub = subscribeUserProfile(firebaseUser.uid, (u) => setProfile(u))
+        unsub = subscribeUserProfile(firebaseUser.uid, (u) => {
+          if (u) setProfile(u)
+        })
       } catch (err) {
         if (!cancelled) {
-          setError(authErrorMessage(codeFromError(err)))
+          console.error('[Katta] Failed to load profile:', err)
+          setError(profileErrorMessage(err))
           setProfileLoading(false)
         }
       }
@@ -253,10 +300,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const user = auth.currentUser ?? firebaseUser
     if (!user) return false
     await user.reload()
-    const verified = Boolean(auth.currentUser?.emailVerified)
+    const current = auth.currentUser ?? user
+    const verified = Boolean(current.emailVerified)
     if (verified) {
-      await user.getIdToken(true)
-      setFirebaseUser(auth.currentUser)
+      await refreshVerifiedToken(current)
+      setFirebaseUser(current)
       setEmailVerified(true)
     }
     return verified
@@ -269,10 +317,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const saveOnboarding = async (patch: Partial<AppUser>) => {
     if (!firebaseUser) return
-    await updateUserProfile(firebaseUser.uid, patch)
-    setProfile((prev) =>
-      prev ? { ...prev, ...patch, onboardingComplete: true } : prev
-    )
+    const fullPatch = { ...patch, onboardingComplete: true }
+    await updateUserProfile(firebaseUser.uid, fullPatch)
+    setProfile((prev) => (prev ? { ...prev, ...fullPatch } : prev))
   }
 
   const logOut = async () => {

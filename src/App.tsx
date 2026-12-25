@@ -72,7 +72,7 @@ export function App() {
         <div className="screen stack stack--3">
           <h1 className="large-title">Could not load profile</h1>
           <p className="error-text" role="alert">
-            {error ?? 'Something went wrong while loading your account.'}
+            {error ?? 'Could not load your profile. Please try again.'}
           </p>
           <button className="btn" onClick={retryProfile}>
             Retry
