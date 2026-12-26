@@ -39,17 +39,21 @@ const clean = (n: unknown) => (typeof n === "number" && Number.isFinite(n) && n 
 export function ReactionBar({ reactions = {}, onReact, actions: actionsProp = ["like", "comment", "repost", "share"], className }: ReactionBarProps) {
   // Only known actions, each once
   const actions = (Array.isArray(actionsProp) ? actionsProp : []).filter((k, i, all) => k in labels && all.indexOf(k) === i);
-  const [state, setState] = useState(() =>
+  const [localState, setState] = useState(() =>
     Object.fromEntries(
       (Object.keys(labels) as ReactionKey[]).map((k) => [k, { count: clean(reactions?.[k]?.count), active: reactions?.[k]?.active === true }]),
     ) as Record<ReactionKey, Required<ReactionState>>,
   );
   const [popped, setPopped] = useState<Record<string, number>>({});
+  const state = { ...localState };
+  for (const key of Object.keys(labels) as ReactionKey[]) {
+    if (reactions[key]) state[key] = { count: clean(reactions[key]?.count), active: reactions[key]?.active === true };
+  }
 
   const toggle = (key: ReactionKey) => {
     const cur = state[key];
     const next = { active: !cur.active, count: Math.max(0, cur.count + (cur.active ? -1 : 1)) };
-    setState((s) => ({ ...s, [key]: next }));
+    if (key === "like" || key === "repost") setState((s) => ({ ...s, [key]: next }));
     // A new key restarts the pop animation on every tap
     setPopped((p) => ({ ...p, [key]: (p[key] ?? 0) + 1 }));
     onReact?.(key, next);
@@ -72,7 +76,7 @@ export function ReactionBar({ reactions = {}, onReact, actions: actionsProp = ["
               type="button"
               className="ui-rb__btn"
               data-kind={key}
-              aria-pressed={active}
+              aria-pressed={key === "like" || key === "repost" ? active : undefined}
               aria-label={`${verb}${count ? `, ${exact.format(count)} ${count === 1 ? noun.slice(0, -1) : noun}` : ""}`}
               title={count >= 1000 ? `${exact.format(count)} ${noun}` : undefined}
               onClick={() => toggle(key)}
