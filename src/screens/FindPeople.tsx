@@ -48,6 +48,7 @@ function FindAndTeams() {
   const [skillFilter, setSkillFilter] = useState('')
 
   const [users, setUsers] = useState<UserProfile[]>([])
+  const [dismissedUids, setDismissedUids] = useState<Set<string>>(new Set())
   const [friendships, setFriendships] = useState<Friendship[]>([])
   const [openTeams, setOpenTeams] = useState<Team[]>([])
   const [myTeams, setMyTeams] = useState<Team[]>([])
@@ -108,6 +109,27 @@ function FindAndTeams() {
     }
     return u.skills[0] ? `Knows ${u.skills[0]}` : 'PVPPCOE'
   }
+
+  const shuffledUsers = useMemo(() => {
+    const arr = [...users]
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[arr[i], arr[j]] = [arr[j], arr[i]]
+    }
+    return arr
+  }, [users])
+
+  const suggestedUsers = useMemo(() => {
+    return shuffledUsers
+      .filter((u) => {
+        if (dismissedUids.has(u.uid)) return false
+        if (u.requestPolicy === 'nobody') return false
+        const rel = friendships.find((f) => f.uids.includes(u.uid))
+        if (rel?.status === 'accepted') return false
+        return true
+      })
+      .slice(0, 10)
+  }, [shuffledUsers, dismissedUids, friendships])
 
   const filteredUsers = useMemo(() => {
     const q = queryText.trim().toLowerCase()
@@ -296,7 +318,61 @@ function FindAndTeams() {
           onAction={() => setRetry((value) => value + 1)}
         />
       ) : tab === 'people' ? (
-        filteredUsers.length === 0 ? (
+        <>
+          {!queryText && !deptFilter && !yearFilter && !skillFilter && suggestedUsers.length > 0 ? (
+            <section className="suggest-section" aria-label="Suggested for you">
+              <div className="suggest-header">
+                <h2 className="heading" style={{ fontSize: 15 }}>
+                  Suggested for you
+                </h2>
+                <span className="small">{suggestedUsers.length} people</span>
+              </div>
+              <div className="suggest-row">
+                {suggestedUsers.map((u) => {
+                  const existing = friendships.find((f) => f.uids.includes(u.uid))
+                  return (
+                    <Card key={u.uid} className="suggest-card">
+                      <IconButton
+                        className="suggest-card__dismiss"
+                        icon={<X size={14} strokeWidth={2} aria-hidden="true" />}
+                        label={`Dismiss ${u.name}`}
+                        size="sm"
+                        onClick={() =>
+                          setDismissedUids((prev) => new Set(prev).add(u.uid))
+                        }
+                      />
+                      <Link to={`/user/${u.uid}`} className="suggest-card__avatar">
+                        <Avatar name={u.name} src={u.photoUrl} dept={u.dept} large />
+                      </Link>
+                      <div className="suggest-card__info">
+                        <Link to={`/user/${u.uid}`} className="suggest-card__name">
+                          {u.name}
+                        </Link>
+                        <p className="small suggest-card__reason">{reasonFor(u)}</p>
+                      </div>
+                      <div className="suggest-card__action">
+                        {existing?.status === 'pending' ? (
+                          <Button variant="secondary" size="sm" disabled>
+                            Pending
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            icon={<UserPlus size={14} strokeWidth={2} aria-hidden="true" />}
+                            onClick={() => profile && void sendFriendRequest(profile, u)}
+                          >
+                            Add
+                          </Button>
+                        )}
+                      </div>
+                    </Card>
+                  )
+                })}
+              </div>
+            </section>
+          ) : null}
+
+          {filteredUsers.length === 0 ? (
           <EmptyState
             title="No students match your filters."
             actionLabel="Clear filters"
@@ -356,7 +432,8 @@ function FindAndTeams() {
             )
           })}
           </div>
-        )
+        )}
+        </>
       ) : filteredTeams.length === 0 ? (
         <EmptyState
           title="No teams yet. Create one right here."

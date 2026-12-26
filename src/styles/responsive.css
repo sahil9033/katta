@@ -436,6 +436,80 @@
   margin: 12px 16px 0;
 }
 
+.suggest-section {
+  margin-top: 16px;
+}
+
+.suggest-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px 8px;
+}
+
+.suggest-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 2px 16px 8px;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+
+.suggest-row::-webkit-scrollbar {
+  display: none;
+}
+
+.suggest-card {
+  position: relative;
+  flex: 0 0 168px;
+  scroll-snap-align: start;
+  align-items: center;
+  text-align: center;
+  padding: 16px 12px 12px;
+  gap: 8px;
+}
+
+.suggest-card__dismiss {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.suggest-card__avatar {
+  display: inline-flex;
+  margin-top: 4px;
+}
+
+.suggest-card__info {
+  width: 100%;
+  min-width: 0;
+}
+
+.suggest-card__name {
+  display: block;
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggest-card__reason {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggest-card__action {
+  width: 100%;
+  margin-top: auto;
+}
+
+.suggest-card__action .ui-btnc {
+  width: 100%;
+}
+
 .people-filter-controls {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.1fr) minmax(180px, 0.9fr);
