@@ -25,14 +25,15 @@ export function InstallSheet() {
   const isPhone = isIOSDevice || isAndroid || isInApp
   const snoozed = () => Date.now() < Number(localStorage.getItem(SNOOZE_KEY) ?? '0')
 
-  // Automatically pop up when a phone device is detected (iOS or Android).
+  // Automatically pop up on iPhone, or on Android once native install is ready.
   useEffect(() => {
     if (installed || !isPhone) return
+    if (!isIOSDevice && !isInApp && !canInstall) return
     if (snoozed()) return
     openedByTap.current = false
     setForcedPlatform(null)
     setOpen(true)
-  }, [installed, isPhone])
+  }, [installed, isPhone, isIOSDevice, isInApp, canInstall])
 
   // Open on explicit tap (e.g. Landing page download button).
   useEffect(() => {
