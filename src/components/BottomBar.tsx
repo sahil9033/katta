@@ -1,4 +1,4 @@
-import { CalendarDays, FileText, House, MessageSquare, Search } from 'lucide-react'
+import { CalendarDays, House, MessageSquare, Search } from 'lucide-react'
 import type { PostType } from '../data/types'
 
 type FeedFilter = PostType | 'all'
@@ -27,29 +27,11 @@ export function BottomBar({
       <button
         type="button"
         className="bottombar__tab"
-        aria-current={onHome && value !== 'event' && value !== 'notes' ? 'page' : undefined}
+        aria-current={onHome && value !== 'event' ? 'page' : undefined}
         onClick={() => onChange('all')}
       >
         <House size={18} aria-hidden="true" />
-        <span>Today</span>
-      </button>
-      <button
-        type="button"
-        className="bottombar__tab"
-        aria-current={onHome && value === 'event' ? 'page' : undefined}
-        onClick={() => onChange('event')}
-      >
-        <CalendarDays size={18} aria-hidden="true" />
-        <span>Events</span>
-      </button>
-      <button
-        type="button"
-        className="bottombar__tab"
-        aria-current={onHome && value === 'notes' ? 'page' : undefined}
-        onClick={() => onChange('notes')}
-      >
-        <FileText size={18} aria-hidden="true" />
-        <span>Notes</span>
+        <span>Home</span>
       </button>
       <button
         type="button"
@@ -68,6 +50,15 @@ export function BottomBar({
       >
         <MessageSquare size={18} aria-hidden="true" />
         <span>Chat</span>
+      </button>
+      <button
+        type="button"
+        className="bottombar__tab"
+        aria-current={onHome && value === 'event' ? 'page' : undefined}
+        onClick={() => onChange('event')}
+      >
+        <CalendarDays size={18} aria-hidden="true" />
+        <span>Event</span>
       </button>
     </nav>
   )

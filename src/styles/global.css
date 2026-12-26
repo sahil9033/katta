@@ -171,7 +171,7 @@ img { display: block; max-width: 100%; }
   flex-shrink: 0;
 }
 
-/* ── Mobile bottom bar (4 clean tabs: Home, Find, Chat, Me) ────────────── */
+/* ── Mobile bottom bar (Home, Find, Chat, Event) ───────────────────────── */
 .bottombar {
   position: fixed;
   left: 0; right: 0; bottom: 0;
