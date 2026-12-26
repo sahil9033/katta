@@ -7,13 +7,25 @@ export function getTheme(): ThemeChoice {
   return saved === 'light' || saved === 'dark' ? saved : 'system'
 }
 
+function resolvedTheme(choice: ThemeChoice): 'light' | 'dark' {
+  if (choice !== 'system') return choice
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
 export function applyTheme(choice: ThemeChoice): void {
   const root = document.documentElement
-  if (choice === 'system') root.removeAttribute('data-theme')
-  else root.setAttribute('data-theme', choice)
+  const theme = resolvedTheme(choice)
+  root.setAttribute('data-theme', theme)
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+    meta.content = theme === 'dark' ? '#111113' : '#FAFAFA'
+  })
   localStorage.setItem(KEY, choice)
 }
 
 export function initTheme(): void {
+  const media = window.matchMedia('(prefers-color-scheme: dark)')
   applyTheme(getTheme())
+  media.addEventListener('change', () => {
+    if (getTheme() === 'system') applyTheme('system')
+  })
 }

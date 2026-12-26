@@ -1,11 +1,14 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { Bookmark, ExternalLink, Flag } from 'lucide-react'
-import { Card, CardContent, CardFooter, CardHeader } from './ui/card'
-import { IconButton } from './ui/icon-button'
-import { ReactionBar, type ReactionKey } from './ui/reaction-bar'
+import { Bookmark, Download, ExternalLink, Flag, Heart, MessageCircle, MoreHorizontal, Share2 } from 'lucide-react'
+import { Card, CardContent, CardFooter, CardHeader } from './ui/card-clean'
+import { IconButton } from './ui/icon-button-clean'
+import { Button } from './ui/button-clean'
+import { Badge } from './ui/badge-clean'
+import { DropdownMenu } from './ui/dropdown-menu-clean'
 import { Avatar } from './Avatar'
 import { DepartmentTag } from './DepartmentTag'
 import { formatShort } from '../lib/date'
+import { notesDownloadUrl } from '../lib/notesDownload'
 import type { Post } from '../data/types'
 
 interface PostRowProps {
@@ -37,15 +40,25 @@ export function PostRow({
   onReport
 }: PostRowProps) {
   const navigate = useNavigate()
-
-  const handleReact = (key: ReactionKey) => {
-    if (key === 'like') onLike?.()
-    else if (key === 'share') onShare?.()
-    else if (key === 'comment') navigate(`/post/${post.id}`)
-  }
+  const downloadUrl = post.type === 'notes' ? notesDownloadUrl(post.link) : null
+  const moreMenu = onReport ? (
+    <DropdownMenu
+      align="end"
+      title="Post actions"
+      items={[{ label: 'Report post', icon: <Flag size={16} aria-hidden="true" />, onSelect: onReport }]}
+      trigger={({ triggerProps }) => (
+        <IconButton
+          icon={<MoreHorizontal size={17} aria-hidden="true" />}
+          label="More post actions"
+          size="sm"
+          {...triggerProps}
+        />
+      )}
+    />
+  ) : null
 
   return (
-    <Card as="article" className="feed-card">
+    <Card as="article">
       <CardHeader
         icon={
           <Link to={`/user/${post.authorUid}`} aria-label={`Open ${post.authorName || 'student'} profile`}>
@@ -55,16 +68,13 @@ export function PostRow({
         title={<Link to={`/user/${post.authorUid}`}>{post.authorName || 'Student'}</Link>}
         description={
           <span className="feed-meta">
-            {TYPE_LABEL[post.type]} · {formatShort(post.createdAt)}
+            <Badge tone="neutral">{TYPE_LABEL[post.type]}</Badge>
+            <span>{formatShort(post.createdAt)}</span>
             {post.audience === 'katta' ? ' · Katta only' : ''}
             {post.authorDept ? <DepartmentTag id={post.authorDept} /> : null}
           </span>
         }
-        action={
-          onReport ? (
-            <IconButton icon={<Flag size={16} strokeWidth={2} />} label="Report post" size="sm" onClick={onReport} />
-          ) : undefined
-        }
+        action={moreMenu}
       />
 
       <CardContent>
@@ -93,35 +103,55 @@ export function PostRow({
         ) : null}
 
         {post.link ? (
-          <a
-            href={post.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn--secondary btn--sm"
-            style={{ alignSelf: 'flex-start' }}
-          >
-            <ExternalLink size={15} strokeWidth={2} aria-hidden="true" />
-            <span>{post.type === 'notes' ? 'Open notes link' : 'Open link'}</span>
-          </a>
+          <div className="feed-link-actions">
+            <a href={post.link} target="_blank" rel="noopener noreferrer" className="feed-link">
+              <ExternalLink size={15} aria-hidden="true" />
+              {post.type === 'notes' ? 'View notes' : 'Open link'}
+            </a>
+            {downloadUrl ? (
+              <a href={downloadUrl} target="_blank" rel="noopener noreferrer" className="feed-link">
+                <Download size={15} aria-hidden="true" />
+                Download
+              </a>
+            ) : null}
+          </div>
         ) : null}
       </CardContent>
 
       <CardFooter className="feed-foot">
-        <ReactionBar
-          actions={['like', 'comment', 'share']}
-          reactions={{
-            like: { count: post.likeCount, active: Boolean(liked) },
-            comment: { count: post.replyCount }
-          }}
-          onReact={handleReact}
-        />
-        <IconButton
-          className="feed-save"
-          icon={<Bookmark size={17} strokeWidth={2} />}
-          label={saved ? 'Saved' : 'Save post'}
-          pressed={Boolean(saved)}
-          onClick={onSave}
-        />
+        <div className="post-actions">
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Heart size={16} aria-hidden="true" />}
+            aria-pressed={Boolean(liked)}
+            onClick={onLike}
+          >
+            {post.likeCount || 'Like'}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<MessageCircle size={16} aria-hidden="true" />}
+            onClick={() => navigate(`/post/${post.id}`)}
+          >
+            {post.replyCount || 'Comment'}
+          </Button>
+          <IconButton
+            icon={<Share2 size={16} aria-hidden="true" />}
+            label="Share post"
+            size="sm"
+            onClick={onShare}
+          />
+          <IconButton
+            className="feed-save"
+            icon={<Bookmark size={16} aria-hidden="true" />}
+            label={saved ? 'Saved' : 'Save post'}
+            pressed={Boolean(saved)}
+            size="sm"
+            onClick={onSave}
+          />
+        </div>
       </CardFooter>
     </Card>
   )

@@ -4,11 +4,11 @@ import { ArrowLeft } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { validateCollegeEmail } from '../lib/authErrors'
 import { EMAIL_DOMAIN } from '../data/constants'
-import { Button } from '../components/ui/button'
-import { IconButton } from '../components/ui/icon-button'
-import { TextField } from '../components/ui/text-field'
-import { Switch } from '../components/ui/switch'
-import { Card, CardContent, CardHeader } from '../components/ui/card'
+import { Button } from '../components/ui/button-clean'
+import { IconButton } from '../components/ui/icon-button-clean'
+import { TextField } from '../components/ui/text-field-clean'
+import { Checkbox } from '../components/ui/checkbox-clean'
+import { Card, CardContent, CardHeader } from '../components/ui/card-clean'
 
 export function SignUp() {
   const { signUp } = useAuth()
@@ -36,8 +36,8 @@ export function SignUp() {
   }
 
   return (
-    <div className="shell">
-      <div className="shell__center" style={{ margin: '0 auto', borderLeft: '1px solid var(--line)' }}>
+    <div className="shell auth-shell">
+      <div className="shell__center auth-center">
         <div className="pad stack">
           <div style={{ alignSelf: 'flex-start' }}>
             <IconButton
@@ -47,12 +47,12 @@ export function SignUp() {
             />
           </div>
 
-          <h1 className="heading" style={{ fontSize: 26 }}>
-            Create your account
-          </h1>
-          <p className="small">Only verified @{EMAIL_DOMAIN} students can join.</p>
-
           <Card>
+            <CardHeader
+              title="Create your account"
+              titleAs="h2"
+              description={`Only verified @${EMAIL_DOMAIN} students can join.`}
+            />
             <CardContent>
               <div className="stack">
                 <TextField
@@ -75,37 +75,30 @@ export function SignUp() {
                   onChange={(e) => setPassword(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && submit()}
                 />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader title="Community rules" titleAs="p" />
-            <CardContent>
-              <div className="stack--1">
+                <div className="auth-rule-list">
+                  <p className="label">Community rules</p>
                 <ul style={{ margin: 0, paddingLeft: 18 }} className="small">
                   <li>Be respectful to classmates, seniors, and faculty.</li>
                   <li>No spam, harassment, or fake event links.</li>
                   <li>Your email is private; chats are not end-to-end encrypted.</li>
                 </ul>
-                <Switch
+                </div>
+                <Checkbox
                   checked={agreed}
                   onChange={(e) => setAgreed(e.target.checked)}
                   label="I agree to the community rules"
                 />
+                {error ? (
+                  <p className="error-text" role="alert">
+                    {error}
+                  </p>
+                ) : null}
+                <Button loading={busy} onClick={submit}>
+                  {busy ? 'Creating account…' : 'Create account'}
+                </Button>
               </div>
             </CardContent>
           </Card>
-
-          {error ? (
-            <p className="error-text" role="alert">
-              {error}
-            </p>
-          ) : null}
-
-          <Button loading={busy} onClick={submit}>
-            {busy ? 'Creating account…' : 'Create account'}
-          </Button>
 
           <p className="small" style={{ textAlign: 'center' }}>
             Already have an account? <Link to="/login" style={{ fontWeight: 700 }}>Log in</Link>

@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { Download, PlusSquare, Share } from 'lucide-react'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { Sheet } from './Sheet'
-import { Button } from './ui/button'
-import { Card, CardContent } from './ui/card'
+import { Button } from './ui/button-clean'
+import { Card, CardContent } from './ui/card-clean'
 
 const SNOOZE_KEY = 'katta_install_snooze_until'
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000

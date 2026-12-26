@@ -7,12 +7,13 @@ import { TopBar } from '../components/TopBar'
 import { Avatar } from '../components/Avatar'
 import { EmptyState, Spinner } from '../components/EmptyState'
 import { Sheet } from '../components/Sheet'
-import { Button } from '../components/ui/button'
-import { IconButton } from '../components/ui/icon-button'
-import { TextField } from '../components/ui/text-field'
-import { Card, CardHeader } from '../components/ui/card'
-import { Badge } from '../components/ui/badge'
-import { SegmentedControl } from '../components/ui/segmented-control'
+import { Button } from '../components/ui/button-clean'
+import { IconButton } from '../components/ui/icon-button-clean'
+import { TextField } from '../components/ui/text-field-clean'
+import { Select } from '../components/ui/select-clean'
+import { Card, CardHeader } from '../components/ui/card-clean'
+import { Badge } from '../components/ui/badge-clean'
+import { SegmentedControl } from '../components/ui/segmented-control-clean'
 import {
   blockUser,
   ensurePublicRoom,
@@ -37,11 +38,14 @@ export function Chats() {
   const [campusRoom, setCampusRoom] = useState<Chat | null>(null)
   const [deptRoom, setDeptRoom] = useState<Chat | null>(null)
   const [loading, setLoading] = useState(true)
+  const [roomError, setRoomError] = useState<string | null>(null)
+  const [roomRetry, setRoomRetry] = useState(0)
 
   useEffect(() => {
     if (!profile) return
     let active = true
     setLoading(true)
+    setRoomError(null)
 
     const dept = departmentById(profile.dept)
     const deptRoomId = `dept_${profile.dept || 'COMP'}`
@@ -54,6 +58,10 @@ export function Chats() {
       if (!active) return
       setCampusRoom(cRoom)
       setDeptRoom(dRoom)
+    }).catch((err: unknown) => {
+      if (!active) return
+      console.error('[Katta] Public chat rooms load failed:', err)
+      setRoomError(err instanceof Error ? err.message : 'Could not open campus chats.')
     })
 
     const unsub = subscribeChats(profile.uid, (list) => {
@@ -64,7 +72,7 @@ export function Chats() {
       active = false
       unsub()
     }
-  }, [profile])
+  }, [profile, roomRetry])
 
   const chatTitle = (chat: Chat): string => {
     if (chat.type === 'team' || chat.type === 'campus' || chat.type === 'dept') {
@@ -84,7 +92,7 @@ export function Chats() {
   const directActive = chatId ? chats.find((c) => c.id === chatId) ?? null : null
 
   return (
-    <div>
+    <div className="chat-page">
       <TopBar
         title="Chat"
         left={
@@ -98,6 +106,25 @@ export function Chats() {
         }
       />
 
+      <div className="chat-workspace">
+      <aside className="chat-workspace__sidebar" aria-label="Conversations">
+        <h2>Conversations</h2>
+        <button className={!directActive && tab === 'campus' ? 'is-selected' : ''} onClick={() => { navigate('/chats'); setTab('campus') }}>
+          <Avatar name="Campus" /> <span>All campus</span>
+        </button>
+        <button className={!directActive && tab === 'dept' ? 'is-selected' : ''} onClick={() => { navigate('/chats'); setTab('dept') }}>
+          <Avatar name="Department" dept={profile?.dept} /> <span>Department</span>
+        </button>
+        <p className="chat-workspace__label">People &amp; teams</p>
+        {chats.map((c) => (
+          <Link key={c.id} className={directActive?.id === c.id ? 'is-selected' : ''} to={`/chats/${c.id}`}>
+            <Avatar name={chatTitle(c)} dept={chatDept(c)} />
+            <span className="chat-workspace__name">{chatTitle(c)}<small>{c.lastMessage || 'Open conversation'}</small></span>
+          </Link>
+        ))}
+        {!loading && chats.length === 0 ? <p className="small">No direct conversations yet.</p> : null}
+      </aside>
+      <div className="chat-workspace__main">
       {!directActive ? (
         <SegmentedControl
           variant="underline"
@@ -117,6 +144,12 @@ export function Chats() {
         <div style={{ height: 'calc(100dvh - 118px)', display: 'flex', flexDirection: 'column' }}>
           <ChatThread chat={directActive} title={chatTitle(directActive)} />
         </div>
+      ) : roomError && (tab === 'campus' || tab === 'dept') ? (
+        <EmptyState
+          title={roomError}
+          actionLabel="Retry"
+          onAction={() => setRoomRetry((value) => value + 1)}
+        />
       ) : tab === 'campus' ? (
         campusRoom ? (
           <div style={{ height: 'calc(100dvh - 160px)', display: 'flex', flexDirection: 'column' }}>
@@ -142,40 +175,37 @@ export function Chats() {
           onAction={() => navigate('/find')}
         />
       ) : (
-        chats.map((c) => {
-          const unread = (profile && c.unread?.[profile.uid]) || 0
-          return (
-            <Card key={c.id} interactive>
-              <CardHeader
-                icon={<Avatar name={chatTitle(c)} dept={chatDept(c)} />}
-                title={
-                  <Link to={`/chats/${c.id}`} style={{ fontWeight: unread > 0 ? 700 : 600 }}>
-                    {chatTitle(c)}
-                  </Link>
-                }
-                description={
-                  <span
-                    style={{
-                      display: 'block',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap'
-                    }}
-                  >
-                    {c.lastMessage}
-                  </span>
-                }
-                action={
-                  <div className="stack--1" style={{ alignItems: 'flex-end' }}>
-                    <span className="small">{formatShort(c.lastAt)}</span>
-                    {unread > 0 ? <Badge tone="warning" count={unread} /> : null}
-                  </div>
-                }
-              />
-            </Card>
-          )
-        })
+        <div className="card-stack">
+          {chats.map((c) => {
+            const unread = (profile && c.unread?.[profile.uid]) || 0
+            return (
+              <Card key={c.id} interactive>
+                <CardHeader
+                  icon={<Avatar name={chatTitle(c)} dept={chatDept(c)} />}
+                  title={
+                    <Link to={`/chats/${c.id}`} style={{ fontWeight: unread > 0 ? 700 : 600 }}>
+                      {chatTitle(c)}
+                    </Link>
+                  }
+                  description={
+                    <span className="chat-list-preview">
+                      {c.lastMessage}
+                    </span>
+                  }
+                  action={
+                    <div className="stack--1" style={{ alignItems: 'flex-end' }}>
+                      <span className="small">{formatShort(c.lastAt)}</span>
+                      {unread > 0 ? <Badge tone="neutral" count={unread} /> : null}
+                    </div>
+                  }
+                />
+              </Card>
+            )
+          })}
+        </div>
       )}
+      </div>
+      </div>
     </div>
   )
 }
@@ -192,11 +222,14 @@ function ChatThread({
   const { profile } = useAuth()
   const navigate = useNavigate()
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [messagesLoading, setMessagesLoading] = useState(true)
   const [text, setText] = useState('')
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null)
   const [reportOpen, setReportOpen] = useState(false)
   const [reportReason, setReportReason] = useState('Harassment')
   const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
+  const [reportError, setReportError] = useState<string | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -204,8 +237,10 @@ function ChatThread({
     if (profile && (chat.type === 'dm' || chat.type === 'team')) {
       void markChatRead(chat.id, profile.uid)
     }
+    setMessagesLoading(true)
     return subscribeChatMessages(chat.id, (list) => {
       setMessages(list)
+      setMessagesLoading(false)
       setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth' }), 60)
     })
   }, [chat.id, chat.type, profile])
@@ -213,6 +248,7 @@ function ChatThread({
   const send = async (imageUrl?: string) => {
     if (!profile || (!text.trim() && !imageUrl)) return
     setSending(true)
+    setSendError(null)
     try {
       await sendChatMessage(chat, profile, text, {
         imageUrl: imageUrl ?? null,
@@ -221,6 +257,9 @@ function ChatThread({
       })
       setText('')
       setReplyTo(null)
+    } catch (err) {
+      console.error('[Katta] Chat message send failed:', err)
+      setSendError(err instanceof Error ? err.message : 'Could not send your message.')
     } finally {
       setSending(false)
     }
@@ -228,8 +267,14 @@ function ChatThread({
 
   const pickImage = async (file?: File) => {
     if (!file || !profile) return
-    const url = await uploadPoster(profile.uid, file)
-    await send(url)
+    setSendError(null)
+    try {
+      const url = await uploadPoster(profile.uid, file)
+      await send(url)
+    } catch (err) {
+      console.error('[Katta] Chat image upload failed:', err)
+      setSendError(err instanceof Error ? err.message : 'Could not upload this image.')
+    }
   }
 
   const otherUid =
@@ -242,10 +287,16 @@ function ChatThread({
       text: m.text,
       at: m.at
     }))
-    await submitReport(chat.id, `chats/${chat.id}`, 'chat', profile.uid, reportReason, {
-      last10Messages: last10
-    })
-    setReportOpen(false)
+    setReportError(null)
+    try {
+      await submitReport(chat.id, `chats/${chat.id}`, 'chat', profile.uid, reportReason, {
+        last10Messages: last10
+      })
+      setReportOpen(false)
+    } catch (err) {
+      console.error('[Katta] Chat report failed:', err)
+      setReportError(err instanceof Error ? err.message : 'Could not report this chat.')
+    }
   }
 
   return (
@@ -282,7 +333,9 @@ function ChatThread({
       ) : null}
 
       <div style={{ flex: 1, overflowY: 'auto', padding: '12px 14px' }} className="stack--1">
-        {messages.length === 0 ? (
+        {messagesLoading ? (
+          <Spinner label="Loading messages…" />
+        ) : messages.length === 0 ? (
           <div className="empty">
             <p className="small">No messages yet in {title}. Say hello!</p>
           </div>
@@ -331,14 +384,12 @@ function ChatThread({
                   <span className="small" style={{ fontSize: 11 }}>
                     {formatShort(m.at)}
                   </span>
-                  <button
-                    className="action-btn"
-                    style={{ minHeight: 24, padding: '0 4px' }}
+                  <IconButton
+                    icon={<Reply size={14} aria-hidden="true" />}
+                    label="Reply to message"
+                    size="sm"
                     onClick={() => setReplyTo(m)}
-                    aria-label="Reply to message"
-                  >
-                    <Reply size={13} strokeWidth={2} aria-hidden="true" />
-                  </button>
+                  />
                 </div>
               </div>
             )
@@ -402,6 +453,7 @@ function ChatThread({
           disabled={sending || !text.trim()}
         />
       </div>
+      {sendError ? <p className="error-text chat-error" role="alert">{sendError}</p> : null}
 
       <Sheet open={reportOpen} onClose={() => setReportOpen(false)} title="Report chat">
         <div className="stack">
@@ -409,16 +461,19 @@ function ChatThread({
             Reporting this chat attaches the last 10 messages so a moderator can review what
             happened.
           </p>
-          <select
-            className="field"
+          <Select
+            label="Reason"
             value={reportReason}
-            onChange={(e) => setReportReason(e.target.value)}
-          >
-            <option value="Harassment">Harassment</option>
-            <option value="Spam">Spam</option>
-            <option value="Fake information">Fake information</option>
-            <option value="Other">Other</option>
-          </select>
+            onChange={setReportReason}
+            options={[
+              { value: 'Harassment', label: 'Harassment' },
+              { value: 'Spam', label: 'Spam' },
+              { value: 'Fake information', label: 'Fake information' },
+              { value: 'Other', label: 'Other' }
+            ]}
+            size="lg"
+          />
+          {reportError ? <p className="error-text" role="alert">{reportError}</p> : null}
           <Button variant="destructive" onClick={() => void submitChatReport()}>
             Send report with last 10 messages
           </Button>

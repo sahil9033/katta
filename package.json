@@ -15,6 +15,7 @@
     "migrate:rtdb": "npx tsx scripts/migrate-rtdb-to-firestore.ts"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
     "firebase": "^10.13.2",
     "lucide-react": "^0.451.0",
     "react": "^19.3.1",

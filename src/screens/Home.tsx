@@ -1,15 +1,28 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Calendar, Plus } from 'lucide-react'
+import {
+  Bookmark,
+  CalendarDays,
+  Download,
+  ExternalLink,
+  Flag,
+  Heart,
+  MessageCircle,
+  Share2
+} from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { DEPARTMENTS, POST_TYPES } from '../data/constants'
 import { TopBar } from '../components/TopBar'
 import { PostRow } from '../components/PostRow'
-import { EmptyState, Spinner } from '../components/EmptyState'
+import { EmptyState, FeedSkeleton, Spinner } from '../components/EmptyState'
 import { Sheet } from '../components/Sheet'
-import { Button } from '../components/ui/button'
-import { Card, CardContent, CardHeader } from '../components/ui/card'
-import { SegmentedControl } from '../components/ui/segmented-control'
+import { Button } from '../components/ui/button-clean'
+import { Card, CardContent, CardHeader } from '../components/ui/card-clean'
+import { SegmentedControl } from '../components/ui/segmented-control-clean'
+import { Select } from '../components/ui/select-clean'
+import { Badge } from '../components/ui/badge-clean'
+import { IconButton } from '../components/ui/icon-button-clean'
+import { FilterMenu, type FilterValue } from '../components/ui/filter-menu-clean'
 import {
   fetchFeedPage,
   fetchLiveEvents,
@@ -21,17 +34,28 @@ import {
   togglePostLike,
   toggleSavedPost
 } from '../lib/firestore'
-import { formatShort } from '../lib/date'
+import { formatShort, weekBucket } from '../lib/date'
+import { notesDownloadUrl } from '../lib/notesDownload'
 import type { Post, PostType } from '../data/types'
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore'
 
 const REPORT_REASONS = ['Spam', 'Not relevant', 'Harassment', 'Fake information', 'Other']
 
-export function Home({ onDeptChange }: { onDeptChange?: (dept: string | null) => void }) {
+type FeedFilter = PostType | 'all'
+
+export function Home({
+  feedFilter,
+  onFeedFilterChange,
+  onDeptChange
+}: {
+  feedFilter: FeedFilter
+  onFeedFilterChange: (filter: FeedFilter) => void
+  onDeptChange?: (dept: string | null) => void
+}) {
   const { profile } = useAuth()
   const navigate = useNavigate()
   const [deptTab, setDeptTab] = useState<string | null>(null)
-  const [typeFilter, setTypeFilter] = useState<PostType | 'all'>('all')
+  const [noteDepartments, setNoteDepartments] = useState<string[]>([])
   const [posts, setPosts] = useState<Post[]>([])
   const [weekPosts, setWeekPosts] = useState<Post[]>([])
   const [cursor, setCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null)
@@ -39,6 +63,7 @@ export function Home({ onDeptChange }: { onDeptChange?: (dept: string | null) =>
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set())
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
   const [reportTarget, setReportTarget] = useState<Post | null>(null)
@@ -60,19 +85,19 @@ export function Home({ onDeptChange }: { onDeptChange?: (dept: string | null) =>
     setError(null)
     try {
       const [page, eventsList, week, blocked, saved] = await Promise.all([
-        fetchFeedPage(deptTab),
-        typeFilter === 'event' ? fetchLiveEvents() : Promise.resolve([]),
+        fetchFeedPage(feedFilter === 'notes' ? null : deptTab),
+        feedFilter === 'event' ? fetchLiveEvents() : Promise.resolve([]),
         fetchThisWeek(deptTab),
         getBlockedIds(profile.uid),
         getSavedPostIds(profile.uid)
       ])
       const blockedSet = new Set(blocked)
-      const source = typeFilter === 'event' && !deptTab ? eventsList : page.posts
+      const source = feedFilter === 'event' && !deptTab ? eventsList : page.posts
       const visible = source.filter((p) => !blockedSet.has(p.authorUid))
       setPosts(visible)
       setWeekPosts(week.filter((p) => !blockedSet.has(p.authorUid)))
       setCursor(page.cursor)
-      setHasMore(typeFilter === 'event' && !deptTab ? false : page.hasMore)
+      setHasMore(feedFilter === 'event' && !deptTab ? false : page.hasMore)
       setSavedIds(new Set(saved))
 
       const likeChecks = await Promise.all(
@@ -80,29 +105,40 @@ export function Home({ onDeptChange }: { onDeptChange?: (dept: string | null) =>
       )
       setLikedIds(new Set(likeChecks.filter(([, v]) => v).map(([id]) => id)))
     } catch (err) {
+      console.error('[Katta] Feed load failed:', err)
       setError(err instanceof Error ? err.message : 'Could not load feed.')
     } finally {
       setLoading(false)
     }
-  }, [profile, deptTab, typeFilter])
+  }, [profile, deptTab, feedFilter])
 
   useEffect(() => {
     void load()
   }, [load])
 
-  const filteredPosts = useMemo(() => {
-    if (typeFilter === 'all') return posts
-    return posts.filter((p) => p.type === typeFilter)
-  }, [posts, typeFilter])
+  const filteredPosts = useMemo(
+    () => {
+      const typeFiltered =
+        feedFilter === 'all' ? posts : posts.filter((post) => post.type === feedFilter)
+      if (feedFilter !== 'notes' || noteDepartments.length === 0) return typeFiltered
+      const selectedDepartments = new Set(noteDepartments)
+      return typeFiltered.filter((post) => selectedDepartments.has(post.authorDept))
+    },
+    [posts, feedFilter, noteDepartments]
+  )
 
   const loadMore = async () => {
-    if (!cursor || !profile) return
+    if (!cursor || !profile || loadingMore) return
     setLoadingMore(true)
+    setLoadMoreError(null)
     try {
-      const page = await fetchFeedPage(deptTab, cursor)
+      const page = await fetchFeedPage(feedFilter === 'notes' ? null : deptTab, cursor)
       setPosts((prev) => [...prev, ...page.posts])
       setCursor(page.cursor)
       setHasMore(page.hasMore)
+    } catch (err) {
+      console.error('[Katta] Loading more feed posts failed:', err)
+      setLoadMoreError(err instanceof Error ? err.message : 'Could not load more posts.')
     } finally {
       setLoadingMore(false)
     }
@@ -170,76 +206,115 @@ export function Home({ onDeptChange }: { onDeptChange?: (dept: string | null) =>
     }
   }
 
-  const TYPE_LABEL: Record<string, string> = {
-    event: 'Events',
-    post: 'Posts',
-    doubt: 'Doubts',
-    team: 'Teams'
-  }
-
   const deptOptions = useMemo(
     () => [
-      { value: 'all', label: 'All campus' },
-      ...DEPARTMENTS.map((d) => ({
-        value: d.id,
-        label: d.short,
-        icon: (
-          <span className="dept-dot" style={{ background: d.cssVar }} aria-hidden="true" />
-        )
+      { value: 'all', label: 'All departments' },
+      ...DEPARTMENTS.map((department) => ({
+        value: department.id,
+        label: department.short
       }))
     ],
     []
   )
-
   const typeOptions = useMemo(
     () => [
-      { value: 'all', label: 'All' },
-      ...POST_TYPES.filter((t) => t.id !== 'notice').map((t) => ({
-        value: t.id,
-        label: TYPE_LABEL[t.id] ?? t.label
+      { value: 'all', label: 'All types' },
+      ...POST_TYPES.filter((type) => type.id !== 'notice').map((type) => ({
+        value: type.id,
+        label: type.label
       }))
     ],
     []
   )
+  const feedTabs: { value: FeedFilter; label: string }[] = [
+    { value: 'all', label: 'Today' },
+    { value: 'event', label: 'Events' },
+    { value: 'notes', label: 'Notes' }
+  ]
+  const eventGroups = useMemo(() => {
+    const groups = new Map<string, Post[]>()
+    for (const post of filteredPosts) {
+      if (post.type !== 'event') continue
+      const date = post.eventDate ?? post.lastDate ?? post.createdAt
+      const bucket = weekBucket(date)
+      groups.set(bucket, [...(groups.get(bucket) ?? []), post])
+    }
+    return ['This week', 'Next week', 'Later', 'Earlier'].flatMap((title) => {
+      const items = groups.get(title)
+      if (!items) return []
+      return [{
+        title,
+        items: items.sort(
+          (a, b) =>
+            (a.eventDate ?? a.lastDate ?? a.createdAt) -
+            (b.eventDate ?? b.lastDate ?? b.createdAt)
+        )
+      }]
+    })
+  }, [filteredPosts])
+  const pageTitle =
+    feedFilter === 'event' ? 'Events' : feedFilter === 'notes' ? 'Notes' : 'Today'
 
   return (
-    <div>
-      <TopBar
-        title="Home"
-        actions={
-          <Button size="sm" icon={<Plus size={16} strokeWidth={2} />} onClick={() => navigate('/create')}>
-            Post
-          </Button>
-        }
-      />
+    <div className="home-view">
+      <TopBar title={pageTitle} />
 
       <div className="feed-filters">
-        <SegmentedControl<string>
-          aria-label="Department filter"
-          options={deptOptions}
-          value={deptTab ?? 'all'}
-          onChange={(v) => selectTab(v === 'all' ? null : v)}
-          variant="underline"
-          kind="tabs"
-          size="sm"
-        />
-
-        <SegmentedControl<string>
-          aria-label="Post type filter"
-          options={typeOptions}
-          value={typeFilter}
-          onChange={(v) => setTypeFilter(v as PostType | 'all')}
+        <SegmentedControl<FeedFilter>
+          aria-label="Feed view"
+          className="feed-view-toggle"
+          options={feedTabs}
+          value={feedFilter === 'event' || feedFilter === 'notes' ? feedFilter : 'all'}
+          onChange={(value) => onFeedFilterChange(value)}
           variant="tray"
-          size="sm"
+          fullWidth
         />
+        {feedFilter === 'notes' ? (
+          <FilterMenu
+            title="Filter notes"
+            groups={[
+              {
+                id: 'department',
+                label: 'Department',
+                options: DEPARTMENTS.map((department) => ({
+                  id: department.id,
+                  label: department.short
+                }))
+              }
+            ]}
+            value={{ department: noteDepartments }}
+            onChange={(value: FilterValue) => setNoteDepartments(value.department ?? [])}
+            defaultOpen={['department']}
+            hints={false}
+          />
+        ) : (
+          <div className="feed-filter-fields">
+            <Select
+              aria-label="Filter by department"
+              className="feed-filter-select"
+              options={deptOptions}
+              value={deptTab ?? 'all'}
+              onChange={(value) => selectTab(value === 'all' ? null : value)}
+              size="lg"
+            />
+            <Select
+              aria-label="Filter by post type"
+              className="feed-filter-select"
+              options={typeOptions}
+              value={feedFilter}
+              onChange={(value) => onFeedFilterChange(value as PostType | 'all')}
+              size="lg"
+            />
+          </div>
+        )}
       </div>
 
       {/* This week block */}
       {weekPosts.length > 0 ? (
-        <section style={{ margin: '10px 14px 0' }} aria-label="This week">
+        <section className="home-week" aria-label="This week">
           <Card>
             <CardHeader
-              icon={<Calendar size={16} strokeWidth={2} />}
+              icon={<CalendarDays size={16} strokeWidth={1.8} />}
               title="This week"
               titleAs="h2"
             />
@@ -262,39 +337,193 @@ export function Home({ onDeptChange }: { onDeptChange?: (dept: string | null) =>
       ) : null}
 
       {loading ? (
-        <Spinner label="Loading feed…" />
+        <FeedSkeleton />
       ) : error ? (
         <EmptyState title={error} actionLabel="Retry" onAction={() => void load()} />
       ) : filteredPosts.length === 0 ? (
-        <EmptyState
-          title={
-            typeFilter === 'event'
-              ? 'No events posted yet.'
-              : 'No posts yet in this feed.'
-          }
-          actionLabel="Write a post"
-          onAction={() => navigate(typeFilter === 'event' ? '/create?type=event' : '/create')}
-        />
+        <>
+          <EmptyState
+            title={
+              feedFilter === 'event'
+                ? 'No events posted yet.'
+                : feedFilter === 'notes'
+                  ? noteDepartments.length > 0
+                    ? hasMore
+                      ? 'No notes on this page match these departments.'
+                      : 'No notes match these departments.'
+                    : hasMore
+                      ? 'No notes on this page yet.'
+                      : 'No notes posted yet.'
+                  : 'No posts yet in this feed.'
+            }
+            actionLabel={
+              feedFilter === 'notes' && noteDepartments.length > 0
+                ? 'Clear filters'
+                : feedFilter !== 'notes' || !hasMore
+                  ? 'Write a post'
+                  : undefined
+            }
+            onAction={() => {
+              if (feedFilter === 'notes' && noteDepartments.length > 0) {
+                setNoteDepartments([])
+              } else {
+                navigate(feedFilter === 'event' ? '/create?type=event' : '/create')
+              }
+            }}
+          />
+          {feedFilter === 'notes' && hasMore ? (
+            <div className="load-more">
+              <Button variant="secondary" loading={loadingMore} onClick={loadMore}>
+                Load more notes
+              </Button>
+            </div>
+          ) : null}
+          {loadMoreError ? (
+            <EmptyState
+              title={loadMoreError}
+              actionLabel="Retry"
+              onAction={() => void loadMore()}
+            />
+          ) : null}
+        </>
       ) : (
         <>
-          {filteredPosts.map((post) => (
-            <PostRow
-              key={post.id}
-              post={post}
-              liked={likedIds.has(post.id)}
-              saved={savedIds.has(post.id)}
-              onLike={() => void handleLike(post)}
-              onSave={() => void handleSave(post)}
-              onShare={() => void handleShare(post)}
-              onReport={() => setReportTarget(post)}
-            />
-          ))}
+          {feedFilter === 'event' ? (
+            eventGroups.map((group) => (
+              <section key={group.title} className="event-week" aria-label={group.title}>
+                <h2 className="event-week__heading">
+                  <span>{group.title}</span>
+                  <span>{group.items.length}</span>
+                </h2>
+                <div className="feed-list">
+                  {group.items.map((post) => (
+                    <PostRow
+                      key={post.id}
+                      post={post}
+                      liked={likedIds.has(post.id)}
+                      saved={savedIds.has(post.id)}
+                      onLike={() => void handleLike(post)}
+                      onSave={() => void handleSave(post)}
+                      onShare={() => void handleShare(post)}
+                      onReport={() => setReportTarget(post)}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))
+          ) : feedFilter === 'notes' ? (
+            <div className="notes-list">
+              {filteredPosts.map((post) => {
+                const downloadUrl = notesDownloadUrl(post.link)
+                const liked = likedIds.has(post.id)
+                const saved = savedIds.has(post.id)
+                return (
+                  <article className="note-row" key={post.id}>
+                    <div className="note-row__copy">
+                      <Badge tone="neutral">{post.subject || 'Notes'}</Badge>
+                      <Link to={`/post/${post.id}`} className="note-row__title">
+                        {post.title || post.text.slice(0, 80)}
+                      </Link>
+                      <p className="note-row__text">{post.text}</p>
+                      <p className="note-row__meta">
+                        {post.authorName} · {formatShort(post.createdAt)}
+                      </p>
+                    </div>
+                    <div className="note-row__actions">
+                      {post.link ? (
+                        <a href={post.link} target="_blank" rel="noopener noreferrer" className="note-row__link">
+                          <ExternalLink size={14} aria-hidden="true" />
+                          View
+                        </a>
+                      ) : (
+                        <Link to={`/post/${post.id}`} className="note-row__link">
+                          <ExternalLink size={14} aria-hidden="true" />
+                          View
+                        </Link>
+                      )}
+                      {downloadUrl ? (
+                        <a
+                          href={downloadUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="note-row__link"
+                        >
+                          <Download size={14} aria-hidden="true" />
+                          Download
+                        </a>
+                      ) : null}
+                      <div className="note-row__post-actions">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={<Heart size={15} aria-hidden="true" />}
+                          aria-pressed={liked}
+                          onClick={() => void handleLike(post)}
+                        >
+                          {post.likeCount || 'Like'}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={<MessageCircle size={15} aria-hidden="true" />}
+                          onClick={() => navigate(`/post/${post.id}`)}
+                        >
+                          {post.replyCount || 'Comment'}
+                        </Button>
+                        <IconButton
+                          icon={<Share2 size={15} aria-hidden="true" />}
+                          label="Share note"
+                          size="sm"
+                          onClick={() => void handleShare(post)}
+                        />
+                        <IconButton
+                          icon={<Bookmark size={15} aria-hidden="true" />}
+                          label={saved ? 'Saved' : 'Save note'}
+                          size="sm"
+                          pressed={saved}
+                          onClick={() => void handleSave(post)}
+                        />
+                        <IconButton
+                          icon={<Flag size={15} aria-hidden="true" />}
+                          label="Report note"
+                          size="sm"
+                          onClick={() => setReportTarget(post)}
+                        />
+                      </div>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="feed-list">
+              {filteredPosts.map((post) => (
+                <PostRow
+                  key={post.id}
+                  post={post}
+                  liked={likedIds.has(post.id)}
+                  saved={savedIds.has(post.id)}
+                  onLike={() => void handleLike(post)}
+                  onSave={() => void handleSave(post)}
+                  onShare={() => void handleShare(post)}
+                  onReport={() => setReportTarget(post)}
+                />
+              ))}
+            </div>
+          )}
           {hasMore ? (
-            <div className="pad" style={{ display: 'flex', justifyContent: 'center' }}>
+            <div className="load-more">
               <Button variant="secondary" loading={loadingMore} onClick={loadMore}>
                 Load more
               </Button>
             </div>
+          ) : null}
+          {loadMoreError ? (
+            <EmptyState
+              title={loadMoreError}
+              actionLabel="Retry"
+              onAction={() => void loadMore()}
+            />
           ) : null}
         </>
       )}
@@ -310,26 +539,7 @@ export function Home({ onDeptChange }: { onDeptChange?: (dept: string | null) =>
         </div>
       </Sheet>
 
-      {toast ? (
-        <div
-          role="status"
-          style={{
-            position: 'fixed',
-            bottom: 76,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            background: 'var(--strong)',
-            color: 'var(--surface)',
-            padding: '8px 14px',
-            borderRadius: '10px',
-            fontSize: 13,
-            fontWeight: 600,
-            zIndex: 60
-          }}
-        >
-          {toast}
-        </div>
-      ) : null}
+      {toast ? <div className="toast" role="status" aria-live="polite">{toast}</div> : null}
     </div>
   )
 }

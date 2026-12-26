@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext'
 import { App } from './App'
 import { initTheme } from './lib/theme'
 import './styles/global.css'
+import './styles/responsive.css'
 
 initTheme()
 

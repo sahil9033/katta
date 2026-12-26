@@ -1,4 +1,4 @@
-import { Avatar as AuiAvatar } from './ui/avatar'
+import { Avatar as AuiAvatar } from './ui/avatar-clean'
 
 interface AvatarProps {
   name?: string | null
@@ -14,7 +14,7 @@ export function Avatar({ name, src, dept, large, alt }: AvatarProps) {
       name={name ?? undefined}
       src={src ?? undefined}
       size={large ? 40 : 32}
-      shape="square"
+      shape="circle"
       seed={(name ?? dept ?? undefined) || undefined}
       aria-label={alt ?? name ?? undefined}
     />

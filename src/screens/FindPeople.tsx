@@ -9,12 +9,12 @@ import { DepartmentTag } from '../components/DepartmentTag'
 import { Bench } from '../components/Bench'
 import { EmptyState, Spinner } from '../components/EmptyState'
 import { Sheet } from '../components/Sheet'
-import { Button } from '../components/ui/button'
-import { IconButton } from '../components/ui/icon-button'
-import { TextField } from '../components/ui/text-field'
-import { Card, CardContent, CardFooter, CardHeader } from '../components/ui/card'
-import { Badge } from '../components/ui/badge'
-import { SegmentedControl } from '../components/ui/segmented-control'
+import { Button } from '../components/ui/button-clean'
+import { IconButton } from '../components/ui/icon-button-clean'
+import { TextField } from '../components/ui/text-field-clean'
+import { Card, CardContent, CardFooter, CardHeader } from '../components/ui/card-clean'
+import { Badge } from '../components/ui/badge-clean'
+import { SegmentedControl } from '../components/ui/segmented-control-clean'
 import {
   decideTeamRequest,
   fetchMyTeams,
@@ -52,6 +52,8 @@ function FindAndTeams() {
   const [openTeams, setOpenTeams] = useState<Team[]>([])
   const [myTeams, setMyTeams] = useState<Team[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [retry, setRetry] = useState(0)
 
   const [joinTarget, setJoinTarget] = useState<{ team: Team; seatIndex: number; seat: TeamSeat } | null>(null)
   const [joinNote, setJoinNote] = useState('')
@@ -66,6 +68,7 @@ function FindAndTeams() {
   const load = useCallback(async () => {
     if (!profile) return
     setLoading(true)
+    setLoadError(null)
     try {
       const [userList, openList, mineList] = await Promise.all([
         listUsers(),
@@ -75,10 +78,13 @@ function FindAndTeams() {
       setUsers(userList.filter((u) => u.uid !== profile.uid))
       setOpenTeams(openList)
       setMyTeams(mineList)
+    } catch (err) {
+      console.error('[Katta] People and teams load failed:', err)
+      setLoadError(err instanceof Error ? err.message : 'Could not load people and teams.')
     } finally {
       setLoading(false)
     }
-  }, [profile])
+  }, [profile, retry])
 
   useEffect(() => {
     void load()
@@ -187,7 +193,7 @@ function FindAndTeams() {
       />
 
       {incomingRequests.length > 0 ? (
-        <Card style={{ margin: '10px 14px 0' }}>
+        <Card className="people-filters">
           <CardHeader title={`Friend requests (${incomingRequests.length})`} titleAs="h2" />
           <CardContent>
             {incomingRequests.map((req) => {
@@ -231,7 +237,7 @@ function FindAndTeams() {
       ) : null}
 
       {/* Unified Filter Bar */}
-      <Card style={{ margin: '10px 14px 0' }}>
+      <Card className="people-filters">
         <CardContent>
           <TextField
             placeholder={tab === 'people' ? 'Search classmates by name…' : 'Search teams by title…'}
@@ -274,6 +280,12 @@ function FindAndTeams() {
 
       {loading ? (
         <Spinner />
+      ) : loadError ? (
+        <EmptyState
+          title={loadError}
+          actionLabel="Retry"
+          onAction={() => setRetry((value) => value + 1)}
+        />
       ) : tab === 'people' ? (
         filteredUsers.length === 0 ? (
           <EmptyState
@@ -287,10 +299,11 @@ function FindAndTeams() {
             }}
           />
         ) : (
-          filteredUsers.map((u) => {
+          <div className="card-stack">
+          {filteredUsers.map((u) => {
             const existing = friendships.find((f) => f.uids.includes(u.uid))
             return (
-              <Card as="li" key={u.uid}>
+              <Card as="article" key={u.uid}>
                 <CardHeader
                   icon={
                     <Link to={`/user/${u.uid}`} aria-label={`Open ${u.name} profile`}>
@@ -317,7 +330,7 @@ function FindAndTeams() {
                         Add
                       </Button>
                     ) : existing?.status === 'accepted' ? (
-                      <Link to={`/chats/dm_${existing.id}`} className="btn btn--secondary btn--sm">
+                      <Link to={`/chats/dm_${existing.id}`} className="link-action">
                         Chat
                       </Link>
                     ) : existing?.status === 'pending' ? (
@@ -332,7 +345,8 @@ function FindAndTeams() {
                 ) : null}
               </Card>
             )
-          })
+          })}
+          </div>
         )
       ) : filteredTeams.length === 0 ? (
         <EmptyState
@@ -341,7 +355,8 @@ function FindAndTeams() {
           onAction={() => navigate('/create?type=team')}
         />
       ) : (
-        filteredTeams.map((team) => {
+        <div className="card-stack">
+        {filteredTeams.map((team) => {
           const isMember = profile ? team.memberUids.includes(profile.uid) : false
           return (
             <Card as="article" key={team.id}>
@@ -368,7 +383,7 @@ function FindAndTeams() {
               </CardContent>
 
               <CardFooter>
-                <Link to={`/teams/${team.id}`} className="btn btn--secondary btn--sm">
+                <Link to={`/teams/${team.id}`} className="link-action">
                   View team
                 </Link>
                 <Button
@@ -382,7 +397,8 @@ function FindAndTeams() {
               </CardFooter>
             </Card>
           )
-        })
+        })}
+        </div>
       )}
 
       <Sheet
@@ -405,24 +421,7 @@ function FindAndTeams() {
       </Sheet>
 
       {toast ? (
-        <div
-          role="status"
-          style={{
-            position: 'fixed',
-            bottom: 76,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            background: 'var(--strong)',
-            color: 'var(--surface)',
-            padding: '8px 14px',
-            borderRadius: '10px',
-            fontSize: 13,
-            fontWeight: 600,
-            zIndex: 60
-          }}
-        >
-          {toast}
-        </div>
+        <div className="toast" role="status" aria-live="polite">{toast}</div>
       ) : null}
     </div>
   )
@@ -434,25 +433,45 @@ function TeamDetail({ teamId }: { teamId: string }) {
   const [team, setTeam] = useState<Team | null>(null)
   const [requests, setRequests] = useState<TeamRequest[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [retry, setRetry] = useState(0)
   const [joinSeat, setJoinSeat] = useState<{ seatIndex: number; seat: TeamSeat } | null>(null)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
-    const t = await fetchTeamById(teamId)
-    setTeam(t)
-    if (t && profile && t.ownerUid === profile.uid) {
-      setRequests(await fetchTeamRequests(teamId))
+    setLoadError(null)
+    try {
+      const nextTeam = await fetchTeamById(teamId)
+      const nextRequests =
+        nextTeam && profile && nextTeam.ownerUid === profile.uid
+          ? await fetchTeamRequests(teamId)
+          : []
+      setTeam(nextTeam)
+      setRequests(nextRequests)
+    } catch (err) {
+      console.error('[Katta] Team detail load failed:', err)
+      setLoadError(err instanceof Error ? err.message : 'Could not load this team.')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
-  }, [teamId, profile])
+  }, [teamId, profile, retry])
 
   useEffect(() => {
     void load()
   }, [load])
 
   if (loading) return <Spinner label="Loading team…" />
+  if (loadError) {
+    return (
+      <EmptyState
+        title={loadError}
+        actionLabel="Retry"
+        onAction={() => setRetry((value) => value + 1)}
+      />
+    )
+  }
   if (!team) {
     return (
       <EmptyState title="Team not found." actionLabel="Back" onAction={() => navigate('/find')} />
@@ -475,7 +494,7 @@ function TeamDetail({ teamId }: { teamId: string }) {
         }
       />
 
-      <Card style={{ margin: '10px 14px 0' }}>
+      <Card className="team-detail-card">
         <CardContent>
           <p className="small">
             Owner: {team.ownerName} ({team.ownerDept}) · Closes {formatShort(team.lastDate)}
@@ -508,7 +527,7 @@ function TeamDetail({ teamId }: { teamId: string }) {
       </Card>
 
       {isOwner ? (
-        <Card style={{ margin: '10px 14px 0' }}>
+        <Card className="team-detail-card">
           <CardHeader title={`Join requests (${requests.length})`} titleAs="h2" />
           <CardContent>
             {requests.length === 0 ? (

@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Plus } from 'lucide-react'
 import { useAuth } from './context/AuthContext'
 import { BottomBar } from './components/BottomBar'
 import { Sidebar } from './components/Sidebar'
 import { RightPanel } from './components/RightPanel'
 import { InstallSheet } from './components/InstallSheet'
 import { Spinner } from './components/EmptyState'
+import { Button } from './components/ui/button-clean'
+import { IconButton } from './components/ui/icon-button-clean'
 import { Landing } from './screens/Landing'
 import { Login } from './screens/Login'
 import { SignUp } from './screens/SignUp'
@@ -20,6 +23,9 @@ import { Profile } from './screens/Profile'
 import { Settings } from './screens/Settings'
 import { About } from './screens/About'
 import { Moderation } from './screens/Moderation'
+import type { PostType } from './data/types'
+
+type FeedFilter = PostType | 'all'
 
 function SetupNotice() {
   return (
@@ -49,7 +55,9 @@ function Splash() {
 
 function Shell() {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [deptTab, setDeptTab] = useState<string | null>(null)
+  const [feedFilter, setFeedFilter] = useState<FeedFilter>('all')
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -73,30 +81,62 @@ function Shell() {
   }, [navigate])
 
   return (
-    <div className="shell">
-      <Sidebar />
-      <main className="shell__center">
-        <Routes>
-          <Route path="/" element={<Home onDeptChange={setDeptTab} />} />
-          <Route path="/find" element={<FindPeople />} />
-          <Route path="/teams" element={<FindPeople />} />
-          <Route path="/teams/:teamId" element={<FindPeople />} />
-          <Route path="/search" element={<FindPeople />} />
-          <Route path="/create" element={<CreatePost />} />
-          <Route path="/chats" element={<Chats />} />
-          <Route path="/chats/:chatId" element={<Chats />} />
-          <Route path="/post/:id" element={<PostDetail />} />
-          <Route path="/me" element={<Profile />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/user/:uid" element={<Profile />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/moderation" element={<Moderation />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
-      <RightPanel deptTab={deptTab} />
-      <BottomBar />
+    <div className="app-frame">
+      <div
+        className="app-workspace"
+        data-feed={pathname === '/' ? 'true' : 'false'}
+        data-page={pathname.split('/')[1] || 'home'}
+      >
+        <Sidebar feedFilter={feedFilter} onFeedFilterChange={setFeedFilter} />
+        <main className="shell__center app-content" data-page={pathname.split('/')[1] || 'home'}>
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <Home
+                  feedFilter={feedFilter}
+                  onFeedFilterChange={setFeedFilter}
+                  onDeptChange={setDeptTab}
+                />
+              }
+            />
+            <Route path="/find" element={<FindPeople />} />
+            <Route path="/teams" element={<FindPeople />} />
+            <Route path="/teams/:teamId" element={<FindPeople />} />
+            <Route path="/search" element={<FindPeople />} />
+            <Route path="/create" element={<CreatePost />} />
+            <Route path="/chats" element={<Chats />} />
+            <Route path="/chats/:chatId" element={<Chats />} />
+            <Route path="/post/:id" element={<PostDetail />} />
+            <Route path="/me" element={<Profile />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/user/:uid" element={<Profile />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/moderation" element={<Moderation />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+        {pathname === '/' ? <RightPanel deptTab={deptTab} /> : null}
+      </div>
+      {pathname !== '/create' ? (
+        <IconButton
+          className="mobile-create"
+          icon={<Plus size={21} aria-hidden="true" />}
+          label="Create"
+          variant="primary"
+          onClick={() => navigate('/create')}
+        />
+      ) : null}
+      {pathname !== '/create' ? (
+        <BottomBar
+          value={feedFilter}
+          onChange={(value) => {
+            setFeedFilter(value)
+            navigate('/')
+          }}
+        />
+      ) : null}
       <InstallSheet />
     </div>
   )
@@ -117,12 +157,12 @@ export function App() {
           <p className="error-text" role="alert">
             {error ?? 'Could not load your profile.'}
           </p>
-          <button className="btn" onClick={retryProfile}>
+          <Button onClick={retryProfile}>
             Retry
-          </button>
-          <button className="btn btn--secondary" onClick={logOut}>
+          </Button>
+          <Button variant="secondary" onClick={logOut}>
             Log out
-          </button>
+          </Button>
         </div>
       </div>
     )

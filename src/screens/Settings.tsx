@@ -4,11 +4,10 @@ import { ArrowLeft } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { TopBar } from '../components/TopBar'
 import { Sheet } from '../components/Sheet'
-import { Button } from '../components/ui/button'
-import { IconButton } from '../components/ui/icon-button'
-import { Card, CardContent } from '../components/ui/card'
-import { SegmentedControl } from '../components/ui/segmented-control'
-import { Separator } from '../components/ui/separator'
+import { Button } from '../components/ui/button-clean'
+import { IconButton } from '../components/ui/icon-button-clean'
+import { Card, CardContent } from '../components/ui/card-clean'
+import { SegmentedControl } from '../components/ui/segmented-control-clean'
 import { applyTheme, getTheme, type ThemeChoice } from '../lib/theme'
 import { updateUserProfile } from '../lib/firestore'
 import type { RequestPolicy } from '../data/types'
@@ -55,60 +54,66 @@ export function Settings() {
         }
       />
 
-      <Card className="feed-card">
-        <CardContent>
-          <div className="stack">
-            <p className="label">Theme</p>
-            <SegmentedControl<ThemeChoice>
-              aria-label="Theme"
-              fullWidth
-              options={[
-                { value: 'system', label: 'System' },
-                { value: 'light', label: 'Light' },
-                { value: 'dark', label: 'Dark' }
-              ]}
-              value={theme}
-              onChange={(v) => changeTheme(v)}
-            />
-          </div>
-        </CardContent>
-      </Card>
+      <div className="card-stack settings-groups">
+        <Card>
+          <CardContent>
+            <div className="stack">
+              <p className="label">Theme</p>
+              <SegmentedControl<ThemeChoice>
+                aria-label="Theme"
+                fullWidth
+                size="lg"
+                options={[
+                  { value: 'system', label: 'System' },
+                  { value: 'light', label: 'Light' },
+                  { value: 'dark', label: 'Dark' }
+                ]}
+                value={theme}
+                onChange={(v) => changeTheme(v)}
+              />
+            </div>
+          </CardContent>
+        </Card>
 
-      <Card className="feed-card">
-        <CardContent>
-          <div className="stack">
-            <p className="label">Who can send friend requests</p>
-            <SegmentedControl<RequestPolicy>
-              aria-label="Who can send friend requests"
-              options={[
-                { value: 'anyone', label: 'Anyone in college' },
-                { value: 'dept', label: 'My department' },
-                { value: 'nobody', label: 'Nobody' }
-              ]}
-              value={profile?.requestPolicy ?? 'anyone'}
-              onChange={(v) => void changePolicy(v)}
-            />
-          </div>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardContent>
+            <div className="stack">
+              <p className="label">Who can send friend requests</p>
+              <SegmentedControl<RequestPolicy>
+                aria-label="Who can send friend requests"
+                options={[
+                  { value: 'anyone', label: 'Anyone in college' },
+                  { value: 'dept', label: 'My department' },
+                  { value: 'nobody', label: 'Nobody' }
+                ]}
+                value={profile?.requestPolicy ?? 'anyone'}
+                onChange={(v) => void changePolicy(v)}
+                size="lg"
+              />
+            </div>
+          </CardContent>
+        </Card>
 
-      <Card className="feed-card">
-        <CardContent>
-          <Link to="/about" style={{ fontWeight: 600 }}>
-            About &amp; Privacy
-          </Link>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardContent>
+            <Link to="/about" className="settings-link">
+              About &amp; Privacy
+            </Link>
+          </CardContent>
+        </Card>
 
-      <Separator />
-
-      <div className="pad stack">
-        <Button variant="secondary" onClick={() => void logOut()}>
-          Log out
-        </Button>
-        <Button variant="destructive" onClick={() => setConfirmDelete(true)}>
-          Delete account
-        </Button>
+        <Card>
+          <CardContent>
+            <div className="settings-actions">
+              <Button variant="secondary" onClick={() => void logOut()}>
+                Log out
+              </Button>
+              <Button variant="destructive" onClick={() => setConfirmDelete(true)}>
+                Delete account
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       <Sheet

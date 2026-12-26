@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { DEPARTMENTS, SUGGESTED_SKILLS, YEARS } from '../data/constants'
-import { Button } from '../components/ui/button'
-import { TextField } from '../components/ui/text-field'
+import { Button } from '../components/ui/button-clean'
+import { TextField } from '../components/ui/text-field-clean'
+import { Select } from '../components/ui/select-clean'
+import { TagInput } from '../components/ui/tag-input-clean'
+import { Switch } from '../components/ui/switch-clean'
+import { Card, CardContent } from '../components/ui/card-clean'
 
 type Step = 'identity' | 'skills' | 'team'
 
@@ -13,7 +17,6 @@ export function Onboarding() {
   const [dept, setDept] = useState(profile?.dept ?? '')
   const [year, setYear] = useState(profile?.year ?? '')
   const [skills, setSkills] = useState<string[]>(profile?.skills ?? [])
-  const [customSkill, setCustomSkill] = useState('')
   const [openToTeam, setOpenToTeam] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -22,13 +25,6 @@ export function Onboarding() {
     setSkills((prev) =>
       prev.includes(skill) ? prev.filter((s) => s !== skill) : prev.length < 12 ? [...prev, skill] : prev
     )
-  }
-
-  const addCustomSkill = () => {
-    const clean = customSkill.trim()
-    if (!clean) return
-    if (!skills.includes(clean)) setSkills((prev) => [...prev, clean])
-    setCustomSkill('')
   }
 
   const next = async () => {
@@ -61,9 +57,11 @@ export function Onboarding() {
   }
 
   return (
-    <div className="shell">
-      <div className="shell__center" style={{ margin: '0 auto', borderLeft: '1px solid var(--line)' }}>
-        <div className="pad stack">
+    <div className="shell auth-shell">
+      <div className="shell__center auth-center">
+        <Card>
+          <CardContent>
+            <div className="stack">
           <p className="small">
             Step {step === 'identity' ? 1 : step === 'skills' ? 2 : 3} of 3
           </p>
@@ -81,44 +79,24 @@ export function Onboarding() {
                 onChange={(e) => setName(e.target.value)}
               />
 
-              <div>
-                <p className="label">Department</p>
-                <div className="stack--1">
-                  {DEPARTMENTS.map((d) => (
-                    <Button
-                      key={d.id}
-                      variant={dept === d.id ? 'primary' : 'secondary'}
-                      icon={
-                        <span
-                          className="dept-dot"
-                          style={{ background: d.cssVar }}
-                          aria-hidden="true"
-                        />
-                      }
-                      style={{ justifyContent: 'flex-start' }}
-                      onClick={() => setDept(d.id)}
-                    >
-                      {d.name}
-                    </Button>
-                  ))}
-                </div>
-              </div>
+              <Select
+                label="Department"
+                value={dept || null}
+                options={DEPARTMENTS.map((department) => ({
+                  value: department.id,
+                  label: department.name
+                }))}
+                onChange={setDept}
+                size="lg"
+              />
 
-              <div>
-                <p className="label">Year</p>
-                <div className="row wrap">
-                  {YEARS.map((y) => (
-                    <Button
-                      key={y.id}
-                      size="sm"
-                      variant={year === y.id ? 'primary' : 'secondary'}
-                      onClick={() => setYear(y.id)}
-                    >
-                      {y.id} · {y.name}
-                    </Button>
-                  ))}
-                </div>
-              </div>
+              <Select
+                label="Year"
+                value={year || null}
+                options={YEARS.map((item) => ({ value: item.id, label: item.name }))}
+                onChange={setYear}
+                size="lg"
+              />
             </>
           ) : null}
 
@@ -128,6 +106,13 @@ export function Onboarding() {
                 Pick at least 3 skills
               </h1>
               <p className="small">Selected: {skills.length}</p>
+              <TagInput
+                label="Your skills"
+                value={skills}
+                onChange={setSkills}
+                max={12}
+                placeholder="Add a skill"
+              />
               <div className="row wrap">
                 {SUGGESTED_SKILLS.map((s) => {
                   const selected = skills.includes(s)
@@ -143,19 +128,6 @@ export function Onboarding() {
                   )
                 })}
               </div>
-              <div className="row">
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <TextField
-                    placeholder="Add another skill"
-                    value={customSkill}
-                    onChange={(e) => setCustomSkill(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCustomSkill())}
-                  />
-                </div>
-                <Button variant="secondary" onClick={addCustomSkill}>
-                  Add
-                </Button>
-              </div>
             </>
           ) : null}
 
@@ -168,20 +140,11 @@ export function Onboarding() {
                 Students looking for hackathon, mini-project, or competition teammates can find you
                 in Teams.
               </p>
-              <Button
-                variant={openToTeam ? 'primary' : 'secondary'}
-                style={{ justifyContent: 'flex-start' }}
-                onClick={() => setOpenToTeam(true)}
-              >
-                Yes, show me in Looking for a team
-              </Button>
-              <Button
-                variant={!openToTeam ? 'primary' : 'secondary'}
-                style={{ justifyContent: 'flex-start' }}
-                onClick={() => setOpenToTeam(false)}
-              >
-                Not right now
-              </Button>
+              <Switch
+                checked={openToTeam}
+                onChange={(event) => setOpenToTeam(event.target.checked)}
+                label="Show me in Looking for a team"
+              />
             </>
           ) : null}
 
@@ -204,7 +167,9 @@ export function Onboarding() {
               Log out
             </Button>
           )}
-        </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   )

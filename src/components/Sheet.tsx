@@ -1,6 +1,5 @@
-import { useEffect, type ReactNode } from 'react'
-import { X } from 'lucide-react'
-import { IconButton } from './ui/icon-button'
+import type { ReactNode } from 'react'
+import { Dialog } from './ui/dialog-clean'
 
 interface SheetProps {
   open: boolean
@@ -10,32 +9,15 @@ interface SheetProps {
 }
 
 export function Sheet({ open, onClose, title, children }: SheetProps) {
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
-
-  if (!open) return null
-
   return (
-    <>
-      <div className="scrim" onClick={onClose} aria-hidden="true" />
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title ?? 'Dialog'}>
-        <div className="sheet__grip" aria-hidden="true" />
-        {title ? (
-          <div className="row between" style={{ marginBottom: 12 }}>
-            <h2 className="heading" style={{ fontSize: 18 }}>
-              {title}
-            </h2>
-            <IconButton icon={<X size={20} strokeWidth={2} />} label="Close" size="sm" onClick={onClose} />
-          </div>
-        ) : null}
-        {children}
-      </div>
-    </>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose()
+      }}
+      title={title ?? 'Dialog'}
+    >
+      {children}
+    </Dialog>
   )
 }

@@ -1,209 +1,54 @@
-/* Katta design tokens — AffectUI clean hairline surfaces + Katta campus accents */
-
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
   --surface: #FFFFFF;
-  --page: #F6F6F4;
-  --surface-subtle: #F9F9F8;
+  --page: #FAFAFA;
+  --surface-subtle: #F5F5F5;
   --ink: rgba(0, 0, 0, 0.88);
-  --strong: #0A0A0A;
-  --muted: rgba(0, 0, 0, 0.56);
-  --line: rgba(0, 0, 0, 0.08);
-  --line-strong: rgba(0, 0, 0, 0.14);
+  --strong: rgba(0, 0, 0, 0.88);
+  --muted: rgba(0, 0, 0, 0.45);
+  --line: rgba(0, 0, 0, 0.06);
+  --line-strong: rgba(0, 0, 0, 0.10);
+  --shadow-card: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-card-hover: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 2px 5px rgba(0, 0, 0, 0.06);
+  --focus-ring: rgba(0, 0, 0, 0.38);
+  --danger: #B42318;
 
-  --shadow-card:
-    0 0 0 0.5px rgba(0, 0, 0, 0.07),
-    0 1px 1px -1px rgba(0, 0, 0, 0.09),
-    0 1px 2px 0 rgba(0, 0, 0, 0.04);
-  --shadow-card-hover:
-    0 0 0 0.5px rgba(0, 0, 0, 0.11),
-    0 2px 6px -1px rgba(0, 0, 0, 0.07),
-    0 1px 2px 0 rgba(0, 0, 0, 0.04);
-  --focus-ring: rgba(0, 96, 226, 0.65);
+  --font: "Inter Variable", system-ui, sans-serif;
+  --font-display: "Inter Variable", system-ui, sans-serif;
+  --aui-font: "Inter Variable", system-ui, sans-serif;
 
-  --yellow: #FFCC14;
-  --yellow-ink: #161616;
-  --danger: #C81E3A;
-
-  --comp: #1D4ED8;
-  --it: #047857;
-  --aiml: #A81E63;
-  --ecs: #B23A06;
-  --mech: #6D28D9;
-
-  --font: 'Inter', 'Anek Latin', 'Anek Devanagari', system-ui, -apple-system, sans-serif;
-  --font-display: 'Anek Latin', 'Inter', system-ui, -apple-system, sans-serif;
-
-  --radius-btn: 10px;
+  --radius-btn: 7px;
   --radius-card: 10px;
-  --radius-avatar: 10px;
-  --radius-seat: 8px;
-  --radius-sheet: 14px;
+  --radius-avatar: 999px;
+  --radius-seat: 7px;
+  --radius-sheet: 10px;
 
   --tap: 44px;
   --rail-tablet: 68px;
-  --rail-desktop: 236px;
-  --col-center: 660px;
+  --rail-desktop: 240px;
+  --col-center: 640px;
   --panel-right: 320px;
 
   --sp-1: 8px;
   --sp-2: 16px;
   --sp-3: 24px;
   --sp-4: 32px;
-
-  /* AffectUI bridge — every installed aui component reads these.
-     The layout/text tokens point at Katta tokens, so they follow light/dark on their own. */
-  --aui-font: var(--font);
-  --aui-ink: var(--ink);
-  --aui-muted: var(--muted);
-  --aui-placeholder: var(--muted);
-  --aui-surface: var(--surface);
-  --aui-overlay: var(--surface);
-  --aui-subtle: var(--surface-subtle);
-  --aui-border: var(--line);
-  --aui-border-strong: var(--line-strong);
-  --aui-focus: var(--focus-ring);
-  --aui-shadow-card: var(--shadow-card);
-  --aui-danger: var(--danger);
-  --aui-radius: var(--radius-btn);
-  --aui-radius-sm: 6px;
-  --aui-radius-lg: var(--radius-sheet);
-  --aui-ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-  /* Accents — light values; the dark blocks below restate them. */
-  --aui-primary: #0060E2;
-  --aui-blue: #0060E2;
-  --aui-pink: #E23E7A;
-  --aui-purple: #7C3AED;
-  --aui-green: #1E8A4F;
-  --aui-amber: #E8A400;
-  --aui-red: #C81E3A;
-  --aui-info: #0060E2;
-  --aui-info-soft: rgba(0, 96, 226, 0.10);
-  --aui-success: #1E8A4F;
-  --aui-success-soft: rgba(30, 138, 79, 0.12);
-  --aui-warning: #B25E00;
-  --aui-warning-soft: rgba(232, 164, 0, 0.16);
-  --aui-danger-soft: rgba(200, 30, 58, 0.10);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --surface: #18181B;
-    --page: #0F0F11;
-    --surface-subtle: #202024;
-    --ink: rgba(255, 255, 255, 0.90);
-    --strong: #FFFFFF;
-    --muted: rgba(255, 255, 255, 0.56);
-    --line: rgba(255, 255, 255, 0.09);
-    --line-strong: rgba(255, 255, 255, 0.16);
+:root[data-theme="dark"] {
+  color-scheme: dark;
 
-    --shadow-card:
-      0 0 0 0.5px rgba(255, 255, 255, 0.09),
-      0 1px 2px 0 rgba(0, 0, 0, 0.45);
-    --shadow-card-hover:
-      0 0 0 0.5px rgba(255, 255, 255, 0.16),
-      0 3px 8px -1px rgba(0, 0, 0, 0.55);
-
-    --danger: #F87171;
-    --comp: #8FADFF;
-    --it: #46D19D;
-    --aiml: #FF85B5;
-    --ecs: #FF9B63;
-    --mech: #BEA2FF;
-
-    --aui-primary: #4D8DFF;
-    --aui-blue: #4D8DFF;
-    --aui-pink: #F06DB5;
-    --aui-purple: #B98AF0;
-    --aui-green: #5FC88A;
-    --aui-amber: #FFC24D;
-    --aui-red: #FF6B5F;
-    --aui-info: #8AB4FF;
-    --aui-info-soft: rgba(77, 141, 255, 0.16);
-    --aui-success: #5FC88A;
-    --aui-success-soft: rgba(95, 200, 138, 0.16);
-    --aui-warning: #FFB35C;
-    --aui-warning-soft: rgba(255, 179, 92, 0.16);
-    --aui-danger-soft: rgba(255, 107, 95, 0.16);
-  }
-}
-
-:root[data-theme='light'] {
-  --surface: #FFFFFF;
-  --page: #F6F6F4;
-  --surface-subtle: #F9F9F8;
-  --ink: rgba(0, 0, 0, 0.88);
-  --strong: #0A0A0A;
-  --muted: rgba(0, 0, 0, 0.56);
-  --line: rgba(0, 0, 0, 0.08);
-  --line-strong: rgba(0, 0, 0, 0.14);
-  --shadow-card:
-    0 0 0 0.5px rgba(0, 0, 0, 0.07),
-    0 1px 1px -1px rgba(0, 0, 0, 0.09),
-    0 1px 2px 0 rgba(0, 0, 0, 0.04);
-  --shadow-card-hover:
-    0 0 0 0.5px rgba(0, 0, 0, 0.11),
-    0 2px 6px -1px rgba(0, 0, 0, 0.07),
-    0 1px 2px 0 rgba(0, 0, 0, 0.04);
-  --danger: #C81E3A;
-  --comp: #1D4ED8;
-  --it: #047857;
-  --aiml: #A81E63;
-  --ecs: #B23A06;
-  --mech: #6D28D9;
-
-  --aui-primary: #0060E2;
-  --aui-blue: #0060E2;
-  --aui-pink: #E23E7A;
-  --aui-purple: #7C3AED;
-  --aui-green: #1E8A4F;
-  --aui-amber: #E8A400;
-  --aui-red: #C81E3A;
-  --aui-info: #0060E2;
-  --aui-info-soft: rgba(0, 96, 226, 0.10);
-  --aui-success: #1E8A4F;
-  --aui-success-soft: rgba(30, 138, 79, 0.12);
-  --aui-warning: #B25E00;
-  --aui-warning-soft: rgba(232, 164, 0, 0.16);
-  --aui-danger-soft: rgba(200, 30, 58, 0.10);
-}
-
-:root[data-theme='dark'] {
-  --surface: #18181B;
-  --page: #0F0F11;
-  --surface-subtle: #202024;
+  --surface: #1C1C1E;
+  --page: #111113;
+  --surface-subtle: rgba(255, 255, 255, 0.05);
   --ink: rgba(255, 255, 255, 0.90);
-  --strong: #FFFFFF;
-  --muted: rgba(255, 255, 255, 0.56);
-  --line: rgba(255, 255, 255, 0.09);
-  --line-strong: rgba(255, 255, 255, 0.16);
-  --shadow-card:
-    0 0 0 0.5px rgba(255, 255, 255, 0.09),
-    0 1px 2px 0 rgba(0, 0, 0, 0.45);
-  --shadow-card-hover:
-    0 0 0 0.5px rgba(255, 255, 255, 0.16),
-    0 3px 8px -1px rgba(0, 0, 0, 0.55);
-  --danger: #F87171;
-  --comp: #8FADFF;
-  --it: #46D19D;
-  --aiml: #FF85B5;
-  --ecs: #FF9B63;
-  --mech: #BEA2FF;
-
-  --aui-primary: #4D8DFF;
-  --aui-blue: #4D8DFF;
-  --aui-pink: #F06DB5;
-  --aui-purple: #B98AF0;
-  --aui-green: #5FC88A;
-  --aui-amber: #FFC24D;
-  --aui-red: #FF6B5F;
-  --aui-info: #8AB4FF;
-  --aui-info-soft: rgba(77, 141, 255, 0.16);
-  --aui-success: #5FC88A;
-  --aui-success-soft: rgba(95, 200, 138, 0.16);
-  --aui-warning: #FFB35C;
-  --aui-warning-soft: rgba(255, 179, 92, 0.16);
-  --aui-danger-soft: rgba(255, 107, 95, 0.16);
+  --strong: rgba(255, 255, 255, 0.90);
+  --muted: rgba(255, 255, 255, 0.46);
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.12);
+  --shadow-card: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-card-hover: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 2px 5px rgba(0, 0, 0, 0.30);
+  --focus-ring: rgba(255, 255, 255, 0.42);
+  --danger: #F97066;
 }

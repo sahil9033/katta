@@ -1,127 +1,53 @@
-import { useNavigate } from 'react-router-dom'
-import { Calendar, MessageSquare, Users, UserPlus } from 'lucide-react'
-import { COLLEGE_NAME, DEPARTMENTS, EMAIL_DOMAIN } from '../data/constants'
-import { Button } from '../components/ui/button'
-import { Badge } from '../components/ui/badge'
-import { Card, CardContent, CardHeader } from '../components/ui/card'
+import { Link } from 'react-router-dom'
+import { CalendarDays, MessageCircleQuestion, UsersRound } from 'lucide-react'
+import { COLLEGE_NAME, DEPARTMENTS } from '../data/constants'
+import { Card, CardContent } from '../components/ui/card-clean'
+
+const features = [
+  { icon: UsersRound, title: 'Find your team', text: 'Meet classmates for projects, hackathons and study groups.' },
+  { icon: MessageCircleQuestion, title: 'Ask the campus', text: 'Share questions, notes and ideas with students across departments.' },
+  { icon: CalendarDays, title: 'Stay in the loop', text: 'Keep up with events and upcoming campus deadlines.' }
+]
 
 export function Landing() {
-  const navigate = useNavigate()
-
   return (
-    <div className="shell">
-      <div className="shell__center" style={{ margin: '0 auto', borderLeft: '1px solid var(--line)' }}>
-        <div className="pad stack" style={{ paddingTop: 32, paddingBottom: 32 }}>
-          <div className="row" style={{ gap: 12 }}>
-            <span
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 10,
-                background: 'var(--yellow)',
-                color: 'var(--yellow-ink)',
-                display: 'grid',
-                placeItems: 'center',
-                fontWeight: 800,
-                fontSize: 22
-              }}
-              aria-hidden="true"
-            >
-              K
-            </span>
-            <div>
-              <h1 className="heading" style={{ fontSize: 28 }}>
-                Katta
-              </h1>
-              <p className="small">Unofficial campus app for {COLLEGE_NAME}, Mumbai</p>
+    <div className="welcome-page">
+      <header className="welcome-nav">
+        <Link to="/" className="app-wordmark"><span>K</span> Katta</Link>
+        <Link to="/login" className="welcome-login">Log in</Link>
+      </header>
+      <main className="welcome-layout">
+        <Card as="section" className="welcome-hero">
+          <CardContent>
+            <div className="welcome-kicker">{COLLEGE_NAME} · Student community</div>
+            <h1 className="welcome-title">Your campus, connected.</h1>
+            <p className="welcome-description">
+              Find people, share knowledge and discover what’s happening across campus on Katta.
+            </p>
+            <div className="welcome-actions">
+              <Link to="/signup" className="welcome-action welcome-action--primary">Join Katta</Link>
+              <Link to="/login" className="welcome-action">Log in</Link>
             </div>
-          </div>
-
-          <p style={{ fontSize: 16 }}>
-            Meet people from every department, form event teams, ask doubts, and never miss a
-            deadline.
-          </p>
-
-          <div className="row" style={{ gap: 10 }}>
-            <Button style={{ flex: 1 }} onClick={() => navigate('/signup')}>
-              Join with @{EMAIL_DOMAIN}
-            </Button>
-            <Button variant="secondary" style={{ flex: 1 }} onClick={() => navigate('/login')}>
-              Log in
-            </Button>
-          </div>
-        </div>
-
-        <section className="stack" style={{ gap: 10, padding: '0 14px 16px' }}>
-          <Card>
-            <CardHeader
-              icon={<UserPlus size={16} strokeWidth={2} aria-hidden="true" />}
-              title="Find teammates"
-              titleAs="h2"
-            />
-            <CardContent>
-              <p className="small">
-                Post open seats for hackathons, mini projects, study groups, or sports. Accept
-                requests and jump straight into team chat.
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader
-              icon={<Users size={16} strokeWidth={2} aria-hidden="true" />}
-              title="Five department Kattas"
-              titleAs="h2"
-            />
-            <CardContent>
-              <div className="row wrap" style={{ gap: 8 }}>
-                {DEPARTMENTS.map((d) => (
-                  <Badge
-                    key={d.id}
-                    icon={
-                      <span
-                        className="dept-dot"
-                        style={{ background: d.cssVar }}
-                        aria-hidden="true"
-                      />
-                    }
-                  >
-                    {d.name}
-                  </Badge>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader
-              icon={<Calendar size={16} strokeWidth={2} aria-hidden="true" />}
-              title="Deadlines & notes"
-              titleAs="h2"
-            />
-            <CardContent>
-              <p className="small">
-                Keep track of this week&apos;s campus events, registration deadlines, and semester
-                notes shared by seniors.
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader
-              icon={<MessageSquare size={16} strokeWidth={2} aria-hidden="true" />}
-              title="College email only"
-              titleAs="h2"
-            />
-            <CardContent>
-              <p className="small">
-                Only verified @{EMAIL_DOMAIN} students can read or post. Your email is kept private
-                and never shown to other students.
-              </p>
-            </CardContent>
-          </Card>
+          </CardContent>
+        </Card>
+        <section className="welcome-features" aria-label="What you can do">
+          {features.map(({ icon: Icon, title, text }) => (
+            <Card as="article" className="welcome-feature" key={title}>
+              <CardContent>
+                <Icon size={20} aria-hidden="true" />
+                <h2>{title}</h2>
+                <p>{text}</p>
+              </CardContent>
+            </Card>
+          ))}
         </section>
-      </div>
+        <section className="welcome-departments">
+          <h2>Explore departments</h2>
+          <div>{DEPARTMENTS.map((d) => (
+            <span key={d.id}>{d.name}</span>
+          ))}</div>
+        </section>
+      </main>
     </div>
   )
 }

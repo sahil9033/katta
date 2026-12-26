@@ -3,10 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { EMAIL_DOMAIN } from '../data/constants'
-import { Button } from '../components/ui/button'
-import { IconButton } from '../components/ui/icon-button'
-import { TextField } from '../components/ui/text-field'
-import { Card, CardContent } from '../components/ui/card'
+import { Button } from '../components/ui/button-clean'
+import { IconButton } from '../components/ui/icon-button-clean'
+import { TextField } from '../components/ui/text-field-clean'
+import { Card, CardContent } from '../components/ui/card-clean'
 
 export function Login() {
   const { signIn, sendPasswordReset } = useAuth()
@@ -46,8 +46,8 @@ export function Login() {
   }
 
   return (
-    <div className="shell">
-      <div className="shell__center" style={{ margin: '0 auto', borderLeft: '1px solid var(--line)' }}>
+    <div className="shell auth-shell">
+      <div className="shell__center auth-center">
         <div className="pad stack">
           <div style={{ alignSelf: 'flex-start' }}>
             <IconButton

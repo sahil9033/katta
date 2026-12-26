@@ -1,4 +1,3 @@
-import { departmentById } from '../data/constants'
 import type { TeamSeat } from '../data/types'
 
 interface BenchProps {
@@ -24,12 +23,10 @@ export function Bench({ seats, onTapEmptySeat, disabled }: BenchProps) {
       <div className="bench__seats">
         {seats.map((seat, idx) => {
           if (seat.uid) {
-            const color = departmentById(seat.dept ?? undefined)?.cssVar ?? 'var(--ink)'
             return (
               <div
                 key={`${idx}-${seat.uid}`}
                 className="bench__seat bench__seat--filled"
-                style={{ background: color }}
                 title={`${seat.name ?? 'Member'} (${seat.role})`}
               >
                 <span>{initials(seat.name)}</span>
