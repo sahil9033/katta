@@ -1,4 +1,6 @@
-// Realtime Database access for profiles, posts, notes, and reports.
+// Realtime Database access for profiles, kattas, posts, replies, alerts, notes
+// and reports. (v1 called this file firestore.ts; it has always spoken to the
+// Realtime Database, so v2 renames it to db.ts as the plan asks.)
 import {
   equalTo,
   get,
@@ -15,9 +17,23 @@ import {
   type DataSnapshot,
   type Unsubscribe
 } from 'firebase/database'
-import { db, isModeratorEmail } from '../firebase'
-import { DEPARTMENTS } from '../data/constants'
-import type { AppUser, Audience, Note, Post, PostStatus, Report } from '../data/types'
+import { db } from '../firebase'
+import { CAMPUS_KATTA_ID, DEPARTMENTS, INTEREST_KATTAS, KATTA_SEEDS } from '../data/constants'
+import type {
+  AppNotification,
+  AppUser,
+  Audience,
+  Comment,
+  Katta,
+  Note,
+  NoteRequest,
+  Poll,
+  Post,
+  PostStatus,
+  PublicEvent,
+  Report,
+  TeamInfo
+} from '../data/types'
 
 const PAGE_SIZE = 10
 
@@ -40,6 +56,10 @@ function rows(snap: DataSnapshot): { id: string; value: Row }[] {
     if (child.key) list.push({ id: child.key, value: (child.val() ?? {}) as Row })
   })
   return list
+}
+
+function keys(snap: DataSnapshot): string[] {
+  return rows(snap).map((row) => row.id)
 }
 
 function asStringList(value: unknown): string[] {
@@ -85,14 +105,35 @@ function toPost(id: string, value: Row): Post {
     body: String(value.body ?? ''),
     type: (value.type as Post['type']) ?? 'notice',
     posterUrl: typeof value.posterUrl === 'string' ? value.posterUrl : null,
+    media: asStringList(value.media),
+    subject: typeof value.subject === 'string' ? value.subject : null,
+    team: (value.team as TeamInfo | null) ?? null,
+    counts: (value.counts as Post['counts']) ?? null,
     eventDate: time(value.eventDate),
     lastDate: time(value.lastDate),
     link: typeof value.link === 'string' ? value.link : null,
     audience: toAudience(value.audience),
+    kattaId: typeof value.kattaId === 'string' ? value.kattaId : null,
+    acceptedCommentId:
+      typeof value.acceptedCommentId === 'string' ? value.acceptedCommentId : null,
+    poll: (value.poll as Post['poll']) ?? null,
+    masked: value.masked === true,
     organiserId: String(value.organiserId ?? ''),
     organiserName: String(value.organiserName ?? ''),
     organiserVerified: value.organiserVerified === true,
     status: (value.status as PostStatus) ?? 'pending',
+    createdAt: time(value.createdAt)
+  }
+}
+
+function toComment(id: string, value: Row): Comment {
+  return {
+    id,
+    authorUid: String(value.authorUid ?? ''),
+    authorName: String(value.authorName ?? ''),
+    body: String(value.body ?? ''),
+    parentId: typeof value.parentId === 'string' ? value.parentId : null,
+    accepted: value.accepted === true,
     createdAt: time(value.createdAt)
   }
 }
@@ -114,6 +155,21 @@ function toNote(id: string, value: Row): Note {
   }
 }
 
+function toNoteRequest(id: string, value: Row): NoteRequest {
+  return {
+    id,
+    department: String(value.department ?? ''),
+    year: String(value.year ?? ''),
+    semester: typeof value.semester === 'number' ? value.semester : 0,
+    subject: String(value.subject ?? ''),
+    note: String(value.note ?? ''),
+    requesterId: String(value.requesterId ?? ''),
+    requesterName: String(value.requesterName ?? ''),
+    filledBy: typeof value.filledBy === 'string' ? value.filledBy : null,
+    createdAt: time(value.createdAt)
+  }
+}
+
 function toReport(id: string, value: Row): Report {
   return {
     id,
@@ -123,6 +179,17 @@ function toReport(id: string, value: Row): Report {
     reporterId: String(value.reporterId ?? ''),
     createdAt: time(value.createdAt),
     resolved: value.resolved === true
+  }
+}
+
+function toNotification(id: string, value: Row): AppNotification {
+  return {
+    id,
+    type: (value.type as AppNotification['type']) ?? 'notice',
+    text: String(value.text ?? ''),
+    link: typeof value.link === 'string' ? value.link : null,
+    createdAt: time(value.createdAt),
+    read: value.read === true
   }
 }
 
@@ -154,14 +221,7 @@ export async function ensureUserProfile(
   input: Partial<ProfileInput> & { email: string }
 ): Promise<{ user: AppUser; created: boolean }> {
   const existing = await getUserProfile(uid)
-  const shouldBeMod = isModeratorEmail(input.email)
-  if (existing) {
-    if (shouldBeMod && !existing.isModerator) {
-      await updateUserProfile(uid, { isModerator: true })
-      return { user: { ...existing, isModerator: true }, created: false }
-    }
-    return { user: existing, created: false }
-  }
+  if (existing) return { user: existing, created: false }
 
   const data = {
     name: input.name ?? '',
@@ -170,7 +230,8 @@ export async function ensureUserProfile(
     year: input.year ?? '',
     skills: [] as string[],
     photoURL: null,
-    isModerator: shouldBeMod,
+    // Role is granted only by an admin in the Firebase console; never self-set.
+    isModerator: false,
     onboardingComplete: Boolean(input.name && input.department && input.year),
     createdAt: serverTimestamp()
   }
@@ -207,22 +268,81 @@ export async function seedDepartments(): Promise<void> {
   await update(ref(db), updates)
 }
 
+/* ----------------------------------------------------------------- kattas */
+
+/** The Kattas to show. Reads `kattas`; falls back to the bundled seeds. */
+export async function getKattas(): Promise<Katta[]> {
+  try {
+    const snap = await get(ref(db, 'kattas'))
+    if (!snap.exists()) return KATTA_SEEDS
+    const list = rows(snap).map(({ id, value }) => ({
+      id,
+      type: (value.type as Katta['type']) ?? 'interest',
+      name: String(value.name ?? id),
+      about: String(value.about ?? ''),
+      deptId: typeof value.deptId === 'string' ? value.deptId : null
+    }))
+    return list.length ? list : KATTA_SEEDS
+  } catch {
+    return KATTA_SEEDS
+  }
+}
+
+/** Seeds campus, department and interest Kattas. Safe to run more than once. */
+export async function seedKattas(): Promise<void> {
+  const updates: Record<string, Katta> = {}
+  KATTA_SEEDS.forEach((katta) => {
+    updates[`kattas/${katta.id}`] = katta
+  })
+  await update(ref(db), updates)
+}
+
+/** Katta ids the student has joined. */
+export async function getMemberships(uid: string): Promise<string[]> {
+  const snap = await get(ref(db, `memberships/${uid}`))
+  return keys(snap)
+}
+
+export async function joinKatta(uid: string, kattaId: string): Promise<void> {
+  await update(ref(db), {
+    [`memberships/${uid}/${kattaId}`]: true,
+    [`kattaMembers/${kattaId}/${uid}`]: { at: serverTimestamp() }
+  })
+}
+
+export async function leaveKatta(uid: string, kattaId: string): Promise<void> {
+  await update(ref(db), {
+    [`memberships/${uid}/${kattaId}`]: null,
+    [`kattaMembers/${kattaId}/${uid}`]: null
+  })
+}
+
+/** Uids in a Katta. Used to count members; names come from posts, never the users node. */
+export async function getKattaMembers(kattaId: string): Promise<string[]> {
+  const snap = await get(ref(db, `kattaMembers/${kattaId}`))
+  return keys(snap)
+}
+
 /* ------------------------------------------------------------------- feed */
 
 /** Feed targeting tokens stored on each post. */
 export function buildFeedKeys(audience: Audience): string[] {
   if (audience.all) return ['all']
-  const keys: string[] = []
-  audience.departments.forEach((department) => keys.push(`dept:${department}`))
-  audience.years.forEach((year) => keys.push(`year:${year}`))
-  return keys.length ? keys : ['all']
+  const k: string[] = []
+  audience.departments.forEach((department) => k.push(`dept:${department}`))
+  audience.years.forEach((year) => k.push(`year:${year}`))
+  return k.length ? k : ['all']
 }
 
 export function viewerKeys(department: string, year: string): string[] {
   return ['all', `dept:${department}`, `year:${year}`]
 }
 
-function matchesViewer(post: Post, feedKeys: string[], viewer: { department: string; year: string }): boolean {
+function matchesViewer(
+  post: Post,
+  feedKeys: string[],
+  viewer: { department: string; year: string }
+): boolean {
   if (post.audience.all) return true
   const mine = new Set(viewerKeys(viewer.department, viewer.year))
   return feedKeys.some((key) => mine.has(key))
@@ -290,6 +410,21 @@ export async function fetchUpcomingEvents(
   return pagePosts(posts, 'eventDate', 'asc', cursor)
 }
 
+/** One page from a single Katta, newest first. */
+export async function fetchKattaFeed(
+  kattaId: string,
+  type: Post['type'] | null,
+  cursor: FeedCursor | null = null
+): Promise<FeedPage> {
+  const snap = await get(ref(db, `kattaFeed/${kattaId}`))
+  const ids = keys(snap)
+  const posts = (await Promise.all(ids.map((id) => getPost(id)))).filter(
+    (post): post is Post => post !== null && post.status === 'approved'
+  )
+  const filtered = type ? posts.filter((post) => post.type === type) : posts
+  return pagePosts(filtered, 'createdAt', 'desc', cursor)
+}
+
 export async function getPost(id: string): Promise<Post | null> {
   const snap = await get(ref(db, `posts/${id}`))
   return snap.exists() ? toPost(id, snap.val() as Row) : null
@@ -304,34 +439,72 @@ export interface CreatePostInput {
   lastDate: Date | null
   link: string | null
   audience: Audience
+  kattaId?: string | null
+  media?: string[]
+  subject?: string | null
+  team?: TeamInfo | null
+  poll?: Poll | null
+  masked?: boolean
 }
 
-/** Posts from new accounts wait for approval; moderators publish at once. */
+/** Campus-wide events and notices from ordinary students wait for a moderator. */
+function needsApproval(input: CreatePostInput, author: AppUser): boolean {
+  if (author.isModerator) return false
+  const campusWide = input.audience.all
+  return campusWide && (input.type === 'notice' || input.type === 'event')
+}
+
+function resolveKattaId(input: CreatePostInput): string {
+  if (input.kattaId) return input.kattaId
+  if (!input.audience.all && input.audience.departments.length === 1) {
+    return input.audience.departments[0]
+  }
+  return CAMPUS_KATTA_ID
+}
+
 export async function createPost(input: CreatePostInput, author: AppUser): Promise<string> {
   const id = push(ref(db, 'posts')).key
   if (!id) throw new Error('Could not create a post id.')
-  const status: PostStatus = author.isModerator ? 'approved' : 'pending'
+  const status: PostStatus = needsApproval(input, author) ? 'pending' : 'approved'
+  const kattaId = resolveKattaId(input)
+  const masked = input.masked === true && input.type === 'ask'
   const payload = {
     title: input.title.trim(),
     body: input.body.trim(),
     type: input.type,
     posterUrl: input.posterUrl,
+    media: input.media ?? [],
+    subject: input.subject ?? null,
+    team: input.team ?? null,
+    poll: input.poll ?? null,
+    counts: { replies: 0, helpful: 0 },
     eventDate: input.eventDate ? input.eventDate.getTime() : null,
     lastDate: input.lastDate ? input.lastDate.getTime() : null,
     link: input.link?.trim() || null,
     audience: input.audience,
     feedKeys: buildFeedKeys(input.audience),
-    organiserId: author.uid,
-    organiserName: author.name,
-    organiserVerified: true,
+    kattaId,
+    // A hidden Ask keeps the author's name off the public post.
+    masked,
+    organiserId: masked ? '' : author.uid,
+    organiserName: masked ? 'Student' : author.name,
+    organiserVerified: !masked,
     status,
     createdAt: serverTimestamp()
   }
   const updates: Record<string, unknown> = {
     [`posts/${id}`]: payload,
+    // `userPosts` stays private even for a hidden Ask, so the asker can find it.
     [`userPosts/${author.uid}/${id}`]: true
   }
-  if (status === 'approved') updates[`feed/${id}`] = payload
+  if (masked) {
+    // The real author is readable by moderators only (see rules).
+    updates[`maskedAuthors/${id}`] = { uid: author.uid, at: serverTimestamp() }
+  }
+  if (status === 'approved') {
+    updates[`feed/${id}`] = payload
+    updates[`kattaFeed/${kattaId}/${id}`] = { createdAt: serverTimestamp() }
+  }
   await update(ref(db), updates)
   return id
 }
@@ -341,9 +514,85 @@ export async function setPostStatus(id: string, status: PostStatus): Promise<voi
   if (!snap.exists()) return
   const { going: _going, ...rest } = snap.val() as Row & { going?: unknown }
   const value: Row = { ...rest, status }
+  const kattaId = typeof rest.kattaId === 'string' ? rest.kattaId : CAMPUS_KATTA_ID
+  const approving = status === 'approved'
   await update(ref(db), {
     [`posts/${id}/status`]: status,
-    [`feed/${id}`]: status === 'approved' ? value : null
+    [`feed/${id}`]: approving ? value : null,
+    [`kattaFeed/${kattaId}/${id}`]: approving
+      ? { createdAt: rest.createdAt ?? serverTimestamp() }
+      : null
+  })
+}
+
+/* ----------------------------------------------------- replies (comments) */
+
+export async function fetchComments(postId: string): Promise<Comment[]> {
+  const snap = await get(ref(db, `comments/${postId}`))
+  return rows(snap)
+    .map(({ id, value }) => toComment(id, value))
+    .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
+}
+
+export async function addComment(
+  postId: string,
+  author: { uid: string; name: string },
+  body: string,
+  parentId: string | null = null
+): Promise<void> {
+  const trimmed = body.trim()
+  if (!trimmed) return
+  const id = push(ref(db, `comments/${postId}`)).key
+  if (!id) throw new Error('Could not create a reply id.')
+  await set(ref(db, `comments/${postId}/${id}`), {
+    authorUid: author.uid,
+    authorName: author.name,
+    body: trimmed.slice(0, 2000),
+    parentId,
+    accepted: false,
+    createdAt: serverTimestamp()
+  })
+}
+
+/** Only the asker can mark one answer as accepted. */
+export async function setAcceptedAnswer(
+  postId: string,
+  commentId: string | null
+): Promise<void> {
+  await update(ref(db), {
+    [`posts/${postId}/acceptedCommentId`]: commentId,
+    [`comments/${postId}/${commentId ?? '_none_'}/accepted`]: commentId ? true : null
+  })
+}
+
+/* ------------------------------------------------------- votes (Helpful) */
+
+export async function isHelpful(postId: string, uid: string): Promise<boolean> {
+  const snap = await get(ref(db, `votes/${postId}/${uid}`))
+  return snap.exists()
+}
+
+export async function setHelpful(postId: string, uid: string, on: boolean): Promise<void> {
+  await set(ref(db, `votes/${postId}/${uid}`), on ? { uid, at: serverTimestamp() } : null)
+}
+
+export async function getHelpfulCount(postId: string): Promise<number> {
+  const snap = await get(ref(db, `votes/${postId}`))
+  return snap.exists() ? snap.size : 0
+}
+
+/* ------------------------------------------------------------------ polls */
+
+export async function getPollVote(postId: string, uid: string): Promise<string | null> {
+  const snap = await get(ref(db, `pollVotes/${postId}/${uid}/optionId`))
+  return typeof snap.val() === 'string' ? (snap.val() as string) : null
+}
+
+/** One vote per student. Cloud Functions keep the tally on the post itself. */
+export async function setPollVote(postId: string, optionId: string, uid: string): Promise<void> {
+  await set(ref(db, `pollVotes/${postId}/${uid}`), {
+    optionId,
+    at: serverTimestamp()
   })
 }
 
@@ -376,7 +625,7 @@ export async function fetchGoingPosts(uid: string): Promise<Post[]> {
 
 export async function getSavedIds(uid: string): Promise<string[]> {
   const snap = await get(ref(db, `users/${uid}/saved`))
-  return rows(snap).map((row) => row.id)
+  return keys(snap)
 }
 
 export async function toggleSaved(uid: string, postId: string, save: boolean): Promise<void> {
@@ -450,6 +699,87 @@ export async function createNote(input: CreateNoteInput, uploader: AppUser): Pro
   })
 }
 
+/* -------------------------------------------------------- note requests */
+
+export async function fetchNoteRequests(filter: NotesQuery): Promise<NoteRequest[]> {
+  const snap = await get(
+    query(ref(db, 'noteRequests'), orderByChild('department'), equalTo(filter.department))
+  )
+  return rows(snap)
+    .map(({ id, value }) => toNoteRequest(id, value))
+    .filter((r) => r.year === filter.year && (!filter.semester || r.semester === filter.semester))
+    .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
+}
+
+export interface CreateNoteRequestInput {
+  department: string
+  year: string
+  semester: number
+  subject: string
+  note: string
+}
+
+export async function createNoteRequest(
+  input: CreateNoteRequestInput,
+  requester: AppUser
+): Promise<void> {
+  await push(ref(db, 'noteRequests'), {
+    ...input,
+    requesterId: requester.uid,
+    requesterName: requester.name,
+    filledBy: null,
+    createdAt: serverTimestamp()
+  })
+}
+
+export async function fulfilNoteRequest(id: string, uid: string): Promise<void> {
+  await update(ref(db, `noteRequests/${id}`), { filledBy: uid })
+}
+
+/* ------------------------------------------------------------- notifications */
+
+/** A student reads only their own alerts; Cloud Functions write them. */
+export function subscribeNotifications(
+  uid: string,
+  cb: (alerts: AppNotification[]) => void
+): Unsubscribe {
+  const q = query(ref(db, `notifications/${uid}`), limitToLast(50))
+  return onValue(
+    q,
+    (snap) => {
+      const list = rows(snap)
+        .map(({ id, value }) => toNotification(id, value))
+        .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
+      cb(list)
+    },
+    (error) => console.error(error)
+  )
+}
+
+export async function markNotificationRead(uid: string, id: string): Promise<void> {
+  await update(ref(db, `notifications/${uid}/${id}`), { read: true })
+}
+
+export async function markAllNotificationsRead(uid: string, ids: string[]): Promise<void> {
+  if (!ids.length) return
+  const updates: Record<string, unknown> = {}
+  ids.forEach((id) => {
+    updates[`notifications/${uid}/${id}/read`] = true
+  })
+  await update(ref(db), updates)
+}
+
+/* ---------------------------------------------------------------- blocks */
+
+export async function getBlockedIds(uid: string): Promise<string[]> {
+  const snap = await get(ref(db, `blocks/${uid}`))
+  return keys(snap)
+}
+
+export async function setBlocked(uid: string, otherUid: string, blocked: boolean): Promise<void> {
+  await set(ref(db, `blocks/${uid}/${otherUid}`), blocked ? { at: serverTimestamp() } : null)
+}
+
 /* ------------------------------------------------------------- moderation */
 
 export function subscribePendingPosts(cb: (posts: Post[]) => void): Unsubscribe {
@@ -488,9 +818,52 @@ export async function setUserBlocked(uid: string, blocked: boolean): Promise<voi
   await update(ref(db, `users/${uid}`), { blocked })
 }
 
+/* ---------------------------------------------------------- public events */
+
+/**
+ * Campus events shown on the landing page before login.
+ * Read from `public/events`, which is written by moderators or the server only.
+ */
+export async function fetchPublicEvents(): Promise<PublicEvent[]> {
+  try {
+    const snap = await get(ref(db, 'public/events'))
+    return rows(snap)
+      .map(({ id, value }) => ({
+        id,
+        title: String(value.title ?? ''),
+        date: typeof value.date === 'number' ? value.date : null,
+        venue: typeof value.venue === 'string' ? value.venue : null
+      }))
+      .sort((a, b) => (a.date ?? 0) - (b.date ?? 0))
+  } catch {
+    return []
+  }
+}
+
+/* ----------------------------------------------------------------- search */
+
+/** Recent approved posts, for the Search screen. Kept small on purpose. */
+export async function fetchSearchPosts(limit = 200): Promise<Post[]> {
+  const snap = await get(ref(db, 'feed'))
+  return rows(snap)
+    .map(({ id, value }) => toPost(id, value))
+    .filter((post) => post.status === 'approved')
+    .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
+    .slice(0, limit)
+}
+
+/** All notes. Readable by any verified student; used for title search. */
+export async function fetchAllNotes(limit = 200): Promise<Note[]> {
+  const snap = await get(query(ref(db, 'notes'), limitToLast(limit)))
+  return rows(snap).map(({ id, value }) => toNote(id, value))
+}
+
 /* ------------------------------------------------------------- delete data */
 
 /** Removes the profile and its saved / going lists. Auth deletion is separate. */
 export async function deleteUserData(uid: string): Promise<void> {
   await remove(ref(db, `users/${uid}`))
 }
+
+/** The interest Kattas offered during onboarding. */
+export const ONBOARDING_KATTAS = INTEREST_KATTAS

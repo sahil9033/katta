@@ -2,6 +2,8 @@
 // rename one without a code change. These values seed the `departments`
 // collection on first run and act as the offline fallback.
 
+import type { Katta } from './types'
+
 export interface Department {
   id: string
   name: string
@@ -79,14 +81,18 @@ export const ALL_SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8]
 export const EMAIL_DOMAIN = 'pvppcoe.ac.in'
 
 export const POST_TYPES = [
-  { id: 'notice', label: 'Notice' },
+  { id: 'post', label: 'Post' },
+  { id: 'ask', label: 'Ask' },
   { id: 'event', label: 'Event' },
-  { id: 'poster', label: 'Poster' }
+  { id: 'teamup', label: 'Team-up' },
+  { id: 'notice', label: 'Notice' }
 ] as const
 
 export const NOTE_TYPES = [
   { id: 'notes', label: 'Notes' },
-  { id: 'paper', label: 'Old paper' }
+  { id: 'paper', label: 'Old paper' },
+  { id: 'lab', label: 'Lab manual' },
+  { id: 'syllabus', label: 'Syllabus' }
 ] as const
 
 export const COLLEGE_NAME = 'PVPPCOE'
@@ -102,3 +108,47 @@ export function yearById(id: string | undefined): YearDef | undefined {
 export function departmentLabel(id: string | undefined): string {
   return departmentById(id)?.code ?? id ?? ''
 }
+
+/* ------------------------------------------------------------------ kattas */
+
+/**
+ * The Kattas every student sees. Campus and one per department always exist;
+ * the rest are opt-in interest Kattas. Seeded into `kattas/{id}` on first run
+ * so an admin can edit them in the console without a code change.
+ */
+export const CAMPUS_KATTA_ID = 'campus'
+
+export const INTEREST_KATTAS: { id: string; name: string; about: string }[] = [
+  { id: 'placements', name: 'Placements and internships', about: 'Openings, referrals and prep tips.' },
+  { id: 'hackathons', name: 'Hackathons and projects', about: 'Find teammates and share what you built.' },
+  { id: 'sports', name: 'Sports', about: 'Matches, trials and practice.' },
+  { id: 'cultural', name: 'Cultural and fests', about: 'Fest planning, auditions and events.' },
+  { id: 'lostfound', name: 'Lost and found', about: 'Lost something? Post it here.' }
+]
+
+export const KATTA_SEEDS: Katta[] = [
+  {
+    id: CAMPUS_KATTA_ID,
+    type: 'campus',
+    name: 'Campus',
+    about: 'Everything happening at PVPPCOE.',
+    deptId: null
+  },
+  ...DEPARTMENTS.map(
+    (d): Katta => ({
+      id: d.id,
+      type: 'dept',
+      name: d.name,
+      about: `The ${d.name} katta.`,
+      deptId: d.id
+    })
+  ),
+  ...INTEREST_KATTAS.map(
+    (k): Katta => ({ id: k.id, type: 'interest', name: k.name, about: k.about, deptId: null })
+  )
+]
+
+export function kattaById(id: string | undefined): Katta | undefined {
+  return KATTA_SEEDS.find((k) => k.id === id)
+}
+

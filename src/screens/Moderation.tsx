@@ -9,7 +9,7 @@ import {
   setUserBlocked,
   subscribePendingPosts,
   subscribeReports
-} from '../lib/firestore'
+} from '../lib/db'
 import { formatDate, timeAgo } from '../lib/date'
 import type { Post, Report } from '../data/types'
 

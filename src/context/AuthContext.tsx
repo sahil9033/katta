@@ -28,7 +28,7 @@ import {
   ensureUserProfile,
   subscribeUserProfile,
   updateUserProfile
-} from '../lib/firestore'
+} from '../lib/db'
 import type { AppUser } from '../data/types'
 
 const EMAIL_LINK_STORAGE_KEY = 'katta_email_for_signin'

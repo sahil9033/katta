@@ -12,6 +12,10 @@
           ".validate": "newData.isString() && newData.val().matches(/.*@pvppcoe\\.ac\\.in$/)"
         },
         "isModerator": {
+          ".validate": "newData.isBoolean() && ((!data.exists() && newData.val() === false) || (data.exists() && newData.val() === data.val()))"
+        },
+        "blocked": {
+          ".write": "auth != null && auth.token.email_verified === true && root.child('users').child(auth.uid).child('isModerator').val() === true",
           ".validate": "newData.isBoolean()"
         },
         "saved": {
@@ -30,10 +34,18 @@
     },
 
     "posts": {
+      ".read": "auth != null && auth.token.email_verified === true && root.child('users').child(auth.uid).child('isModerator').val() === true",
+      ".indexOn": ["status"],
       "$postId": {
         ".read": "auth != null && auth.token.email_verified === true && (data.child('status').val() === 'approved' || data.child('organiserId').val() === auth.uid || root.child('users').child(auth.uid).child('isModerator').val() === true)",
-        ".write": "auth != null && auth.token.email_verified === true",
+        ".write": "auth != null && auth.token.email_verified === true && (root.child('users').child(auth.uid).child('isModerator').val() === true || (!data.exists() && newData.child('organiserId').val() === auth.uid && newData.child('status').val() === 'pending') || (data.exists() && data.child('organiserId').val() === auth.uid))",
         ".validate": "newData.hasChildren(['title', 'type', 'organiserId', 'status', 'createdAt'])",
+        "organiserId": {
+          ".validate": "data.exists() ? newData.val() === data.val() : newData.val() === auth.uid"
+        },
+        "status": {
+          ".validate": "newData.isString() && (newData.val() === 'pending' || newData.val() === 'approved' || newData.val() === 'rejected' || newData.val() === 'removed')"
+        },
         "going": {
           "$uid": {
             ".read": "auth != null && auth.token.email_verified === true",
@@ -46,7 +58,7 @@
     "feed": {
       ".read": "auth != null && auth.token.email_verified === true",
       "$postId": {
-        ".write": "auth != null && auth.token.email_verified === true && root.child('users').child(auth.uid).child('isModerator').val() === true"
+        ".write": "auth != null && auth.token.email_verified === true && (root.child('users').child(auth.uid).child('isModerator').val() === true || root.child('posts').child($postId).child('organiserId').val() === auth.uid)"
       }
     },
 
@@ -59,19 +71,131 @@
       }
     },
 
+    "kattas": {
+      ".read": "auth != null && auth.token.email_verified === true",
+      "$kattaId": {
+        ".write": "auth != null && auth.token.email_verified === true && root.child('users').child(auth.uid).child('isModerator').val() === true"
+      }
+    },
+
+    "kattaFeed": {
+      "$kattaId": {
+        ".read": "auth != null && auth.token.email_verified === true",
+        "$postId": {
+          ".write": "auth != null && auth.token.email_verified === true && (root.child('users').child(auth.uid).child('isModerator').val() === true || root.child('posts').child($postId).child('organiserId').val() === auth.uid || root.child('maskedAuthors').child($postId).child('uid').val() === auth.uid)"
+        }
+      }
+    },
+
+    "kattaMembers": {
+      "$kattaId": {
+        ".read": "auth != null && auth.token.email_verified === true",
+        "$uid": {
+          ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid"
+        }
+      }
+    },
+
+    "memberships": {
+      "$uid": {
+        ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+        ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid"
+      }
+    },
+
+    "comments": {
+      "$postId": {
+        ".read": "auth != null && auth.token.email_verified === true",
+        "$commentId": {
+          ".write": "auth != null && auth.token.email_verified === true && (root.child('users').child(auth.uid).child('isModerator').val() === true || (!data.exists() && newData.child('authorUid').val() === auth.uid) || (data.exists() && data.child('authorUid').val() === auth.uid))",
+          "accepted": {
+            ".write": "auth != null && auth.token.email_verified === true && (root.child('users').child(auth.uid).child('isModerator').val() === true || root.child('posts').child($postId).child('organiserId').val() === auth.uid)"
+          }
+        }
+      }
+    },
+
+    "votes": {
+      "$postId": {
+        ".read": "auth != null && auth.token.email_verified === true",
+        "$uid": {
+          ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid"
+        }
+      }
+    },
+
+    "pollVotes": {
+      "$postId": {
+        ".read": "auth != null && auth.token.email_verified === true",
+        "$uid": {
+          ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['optionId'])"
+        }
+      }
+    },
+
+    "notifications": {
+      "$uid": {
+        ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+        ".write": "auth != null && auth.token.email_verified === true && root.child('users').child(auth.uid).child('isModerator').val() === true",
+        "$id": {
+          "read": {
+            ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid"
+          }
+        }
+      }
+    },
+
+    "blocks": {
+      "$uid": {
+        ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+        ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid"
+      }
+    },
+
+    "maskedAuthors": {
+      ".read": "auth != null && auth.token.email_verified === true && root.child('users').child(auth.uid).child('isModerator').val() === true",
+      "$postId": {
+        ".write": "auth != null && auth.token.email_verified === true && (root.child('users').child(auth.uid).child('isModerator').val() === true || (!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && data.child('uid').val() === auth.uid))"
+      }
+    },
+
+    "noteRequests": {
+      ".read": "auth != null && auth.token.email_verified === true",
+      ".indexOn": ["department"],
+      "$requestId": {
+        ".write": "auth != null && auth.token.email_verified === true && (root.child('users').child(auth.uid).child('isModerator').val() === true || (!data.exists() && newData.child('requesterId').val() === auth.uid) || (data.exists() && (data.child('requesterId').val() === auth.uid || newData.child('filledBy').val() === auth.uid)))",
+        ".validate": "newData.hasChildren(['department', 'year', 'subject', 'requesterId', 'createdAt'])"
+      }
+    },
+
+    "public": {
+      "events": {
+        ".read": true,
+        "$eventId": {
+          ".write": "auth != null && auth.token.email_verified === true && root.child('users').child(auth.uid).child('isModerator').val() === true"
+        }
+      }
+    },
+
     "notes": {
       ".read": "auth != null && auth.token.email_verified === true",
+      ".indexOn": ["department"],
       "$noteId": {
-        ".write": "auth != null && auth.token.email_verified === true",
+        ".write": "auth != null && auth.token.email_verified === true && (root.child('users').child(auth.uid).child('isModerator').val() === true || (!data.exists() && newData.child('uploadedBy').val() === auth.uid) || (data.exists() && data.child('uploadedBy').val() === auth.uid))",
         ".validate": "newData.hasChildren(['title', 'department', 'year', 'semester', 'subject', 'type', 'fileUrl', 'uploadedBy', 'createdAt'])"
       }
     },
 
     "reports": {
+      ".read": "auth != null && auth.token.email_verified === true && root.child('users').child(auth.uid).child('isModerator').val() === true",
+      ".indexOn": ["resolved", "targetId"],
       "$reportId": {
-        ".read": "auth != null && auth.token.email_verified === true && root.child('users').child(auth.uid).child('isModerator').val() === true",
-        ".write": "auth != null && auth.token.email_verified === true",
-        ".validate": "newData.hasChildren(['targetType', 'targetId', 'reason', 'reporterId', 'createdAt'])"
+        ".write": "auth != null && auth.token.email_verified === true && (root.child('users').child(auth.uid).child('isModerator').val() === true || (!data.exists() && newData.child('reporterId').val() === auth.uid) || (data.exists() && data.child('reporterId').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['targetType', 'targetId', 'reason', 'reporterId', 'createdAt'])",
+        "resolved": {
+          ".validate": "newData.isBoolean()"
+        }
       }
     },
 

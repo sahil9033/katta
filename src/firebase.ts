@@ -48,8 +48,12 @@ export const MODERATOR_EMAILS = (import.meta.env.VITE_MODERATOR_EMAILS ?? '')
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean)
 
-/** Returns true if the email belongs to an auto-moderator domain (@pvppcoe.ac.in). */
+/**
+ * Returns true only for emails explicitly listed in VITE_MODERATOR_EMAILS.
+ * Moderator status is set by an admin (Firebase console) and can never be
+ * self-granted from the client.
+ */
 export function isModeratorEmail(email: string): boolean {
   const lower = email.trim().toLowerCase()
-  return lower.endsWith('@pvppcoe.ac.in') || MODERATOR_EMAILS.includes(lower)
+  return MODERATOR_EMAILS.includes(lower)
 }

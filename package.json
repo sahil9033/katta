@@ -8,7 +8,10 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
-    "deploy": "npm run build && cf deploy ./dist --force"
+    "deploy": "npm run build && cf deploy ./dist --force",
+    "deploy:rules": "firebase deploy --only database,storage",
+    "deploy:functions": "npm --prefix functions run deploy",
+    "test:rules": "firebase emulators:exec --only database,storage \"vitest run test/rules.test.ts\""
   },
   "dependencies": {
     "firebase": "^10.13.2",
@@ -18,12 +21,15 @@
     "react-router-dom": "^6.26.2"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
     "@types/react": "^18.3.11",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.2",
     "cf": "^1.4.0",
+    "firebase-tools": "^13.20.0",
     "typescript": "^5.6.2",
     "vite": "^5.4.8",
-    "vite-plugin-pwa": "^0.20.5"
+    "vite-plugin-pwa": "^0.20.5",
+    "vitest": "^2.1.3"
   }
 }

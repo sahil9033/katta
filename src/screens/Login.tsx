@@ -4,16 +4,22 @@ import { ArrowLeft, Mail } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { EMAIL_DOMAIN } from '../data/constants'
 
+/**
+ * Password-first sign-in (plan §5.3). The one-tap email link stays available
+ * as a fallback, and is the only path shown when arriving from a sign-in link.
+ */
 export function Login() {
   const { signIn, sendEmailLink, completeEmailLink, sendPasswordReset, pendingEmailLink } =
     useAuth()
   const navigate = useNavigate()
-  const [mode, setMode] = useState<'link' | 'password'>('link')
+  const [mode, setMode] = useState<'password' | 'link'>('password')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  const usingLink = pendingEmailLink || mode === 'link'
 
   const submitLink = async () => {
     setError(null)
@@ -25,7 +31,9 @@ export function Login() {
         navigate('/today', { replace: true })
       } else {
         await sendEmailLink(email)
-        setNotice(`Sign-in link sent to ${email.trim().toLowerCase()}. Check your inbox (and spam) and open the link to log in.`)
+        setNotice(
+          `Sign-in link sent to ${email.trim().toLowerCase()}. Check your inbox (and spam) and open the link to log in.`
+        )
       }
     } catch (err) {
       setError((err as Error).message)
@@ -73,38 +81,9 @@ export function Login() {
         <p className="small">
           {pendingEmailLink
             ? 'Enter your college email to finish signing in with your link.'
-            : 'Sign in with a one-tap link sent to your college mail, or use your password.'}
+            : 'Use your college email and password. No password? We can email you a one-tap link.'}
         </p>
       </div>
-
-      {!pendingEmailLink ? (
-        <div className="row" style={{ gap: 'var(--sp-2)' }}>
-          <button
-            type="button"
-            className={`btn ${mode === 'link' ? '' : 'btn--ghost'}`}
-            style={{ flex: 1 }}
-            onClick={() => {
-              setMode('link')
-              setError(null)
-              setNotice(null)
-            }}
-          >
-            Email link
-          </button>
-          <button
-            type="button"
-            className={`btn ${mode === 'password' ? '' : 'btn--ghost'}`}
-            style={{ flex: 1 }}
-            onClick={() => {
-              setMode('password')
-              setError(null)
-              setNotice(null)
-            }}
-          >
-            Password
-          </button>
-        </div>
-      ) : null}
 
       <div className="stack">
         <label className="label" htmlFor="login-email">
@@ -120,11 +99,11 @@ export function Login() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && (mode === 'link' || pendingEmailLink)) submitLink()
+            if (e.key === 'Enter' && usingLink) void submitLink()
           }}
         />
 
-        {mode === 'password' && !pendingEmailLink ? (
+        {!usingLink ? (
           <>
             <label className="label" htmlFor="login-password" style={{ marginTop: 'var(--sp-1)' }}>
               Password
@@ -136,7 +115,9 @@ export function Login() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && submitPassword()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void submitPassword()
+              }}
             />
           </>
         ) : null}
@@ -153,8 +134,8 @@ export function Login() {
         ) : null}
       </div>
 
-      {mode === 'link' || pendingEmailLink ? (
-        <button className="btn" onClick={submitLink} disabled={busy}>
+      {usingLink ? (
+        <button className="btn" onClick={() => void submitLink()} disabled={busy}>
           <Mail size={18} aria-hidden="true" style={{ marginRight: '0.4rem' }} />
           {busy
             ? pendingEmailLink
@@ -162,23 +143,38 @@ export function Login() {
               : 'Sending link…'
             : pendingEmailLink
               ? 'Complete sign in'
-              : 'Send sign-in link to email'}
+              : 'Email me a sign-in link'}
         </button>
       ) : (
-        <>
-          <button className="btn" onClick={submitPassword} disabled={busy}>
-            {busy ? 'Logging in…' : 'Log in'}
+        <button className="btn" onClick={() => void submitPassword()} disabled={busy}>
+          {busy ? 'Logging in…' : 'Log in'}
+        </button>
+      )}
+
+      {!pendingEmailLink ? (
+        <div className="stack stack--1">
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={() => void handleResetPassword()}
+            disabled={busy || !email}
+          >
+            Forgot password? Send reset link
           </button>
           <button
             type="button"
             className="btn btn--ghost"
-            onClick={handleResetPassword}
+            onClick={() => {
+              setMode(usingLink ? 'password' : 'link')
+              setError(null)
+              setNotice(null)
+            }}
             disabled={busy}
           >
-            Forgot password? Send reset link
+            {mode === 'link' ? 'Use a password instead' : 'Email me a one-tap sign-in link'}
           </button>
-        </>
-      )}
+        </div>
+      ) : null}
 
       <p className="small center">
         New here? <Link to="/signup">Create an account</Link>

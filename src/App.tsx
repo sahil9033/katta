@@ -2,9 +2,10 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import { BottomBar } from './components/BottomBar'
 import { Sidebar } from './components/Sidebar'
+import { ThisWeek } from './components/ThisWeek'
 import { InstallPopup } from './components/InstallPopup'
 import { Spinner } from './components/EmptyState'
-import { Welcome } from './screens/Welcome'
+import { Landing } from './screens/Landing'
 import { Login } from './screens/Login'
 import { SignUp } from './screens/SignUp'
 import { VerifyEmail } from './screens/VerifyEmail'
@@ -14,6 +15,10 @@ import { PostDetail } from './screens/PostDetail'
 import { Events } from './screens/Events'
 import { CreatePost } from './screens/CreatePost'
 import { Notes } from './screens/Notes'
+import { Kattas } from './screens/Kattas'
+import { KattaPage } from './screens/KattaPage'
+import { Alerts } from './screens/Alerts'
+import { Search } from './screens/Search'
 import { Profile } from './screens/Profile'
 import { Settings } from './screens/Settings'
 import { About } from './screens/About'
@@ -50,10 +55,14 @@ function Shell() {
       <main className="main-pane">
         <Routes>
           <Route path="/today" element={<Today />} />
+          <Route path="/kattas" element={<Kattas />} />
+          <Route path="/katta/:kid" element={<KattaPage />} />
           <Route path="/post/:id" element={<PostDetail />} />
           <Route path="/events" element={<Events />} />
           <Route path="/create" element={<CreatePost />} />
           <Route path="/notes" element={<Notes />} />
+          <Route path="/alerts" element={<Alerts />} />
+          <Route path="/search" element={<Search />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/about" element={<About />} />
@@ -61,6 +70,7 @@ function Shell() {
           <Route path="*" element={<Navigate to="/today" replace />} />
         </Routes>
       </main>
+      <ThisWeek />
       <BottomBar />
       <InstallPopup />
     </div>
@@ -96,12 +106,17 @@ export function App() {
   if (status === 'signed-out') {
     return (
       <div className="app">
-        <Routes>
-          <Route path="/" element={pendingEmailLink ? <Navigate to="/login" replace /> : <Welcome />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<SignUp />} />
-          <Route path="*" element={<Navigate to={pendingEmailLink ? '/login' : '/'} replace />} />
-        </Routes>
+        <main className="main-pane">
+          <Routes>
+            <Route
+              path="/"
+              element={pendingEmailLink ? <Navigate to="/login" replace /> : <Landing />}
+            />
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<SignUp />} />
+            <Route path="*" element={<Navigate to={pendingEmailLink ? '/login' : '/'} replace />} />
+          </Routes>
+        </main>
         <InstallPopup />
       </div>
     )

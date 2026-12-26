@@ -2,6 +2,7 @@ node_modules
 dist
 dist-ssr
 .cloudflare
+functions/lib
 *.local
 .env
 .env.local

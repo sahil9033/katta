@@ -15,7 +15,7 @@ import {
   setGoing,
   toggleSaved,
   type FeedCursor
-} from '../lib/firestore'
+} from '../lib/db'
 import { daysLeftLabel, formatShort, todayLong, isUrgent, toDate } from '../lib/date'
 import type { Post } from '../data/types'
 

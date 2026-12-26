@@ -1,42 +1,59 @@
-/* Katta — Apple HIG + Soft Apple Gradients design tokens */
+/* Katta v2 — "Marigold and indigo" design tokens.
+ *
+ * Naming note for whoever reads this next:
+ * the plan calls indigo the action colour and marigold the attention colour.
+ * In this codebase the long-standing variable name for "action / link colour"
+ * is --accent, so --accent IS indigo here. Marigold is exposed as --marigold
+ * and is used only for unread, urgent and the create button. The plan's literal
+ * names are kept as aliases (--primary === --accent, --attention === --marigold).
+ *
+ * No gradients, no glass. Solid surfaces that stay readable on cheap phones.
+ */
 
 :root {
   color-scheme: light dark;
 
-  /* ── Color (iOS semantic palette + Soft Apple Gradients) ──────────────── */
-  --bg:         #f4f6fb;
-  --bg-gradient:
-    radial-gradient(at 10% 10%, rgba(125, 195, 255, 0.28) 0px, transparent 52%),
-    radial-gradient(at 88% 12%, rgba(206, 168, 255, 0.24) 0px, transparent 48%),
-    radial-gradient(at 78% 88%, rgba(134, 239, 172, 0.20) 0px, transparent 50%),
-    radial-gradient(at 15% 85%, rgba(255, 200, 170, 0.22) 0px, transparent 48%),
-    #f4f6fb;
-  --surface:      rgba(255, 255, 255, 0.80);
-  --surface-solid:#ffffff;
-  --surface-2:    rgba(242, 244, 249, 0.85);
-  --glass-border: rgba(255, 255, 255, 0.72);
-  --shadow-soft:  0 10px 32px rgba(15, 23, 42, 0.06);
-  --shadow-card:  0 4px 16px rgba(15, 23, 42, 0.04);
+  /* ── Colour — light ─────────────────────────────────────────────────── */
+  --bg:            #F6F7FB;
+  --surface:       #FFFFFF;
+  --surface-solid: #FFFFFF;
+  --surface-2:     #EEF0F6;
+  --text:          #181B2E;
+  --text-2:        #3A3F57;
+  --muted:         #5B6078;
+  --line:          #E1E3EE;
+  --line-2:        #ECEEF5;
 
-  --text:       #111827;
-  --text-2:     #3c3c43cc;
-  --muted:      #5c6270;
-  --line:       rgba(60, 60, 67, 0.14);
-  --line-2:     rgba(60, 60, 67, 0.09);
-  --accent:     #007aff;
-  --accent-grad:linear-gradient(135deg, #007aff 0%, #5856d6 100%);
-  --accent-soft:rgba(0, 122, 255, 0.12);
-  --accent-fg:  #ffffff;
-  --urgent:     #ff3b30;
-  --danger:     #ff3b30;
-  --success:    #25d366;
-  --field:      #767680;
-  --field-bg:   rgba(255, 255, 255, 0.72);
+  /* Indigo — actions and links */
+  --primary:       #3A36DB;
+  --on-primary:    #FFFFFF;
+  --accent:        #3A36DB; /* alias of --primary in this codebase */
+  --accent-fg:     #FFFFFF;
+  --accent-soft:   rgba(58, 54, 219, 0.10);
+  --accent-grad:   #3A36DB; /* flat — kept so old rules do not show a gradient */
 
-  /* Soft Apple + Instagram squircle gradient */
-  --grad-ig: linear-gradient(135deg, #ff9a9e 0%, #fecfef 35%, #a1c4fd 75%, #8fd3f4 100%);
+  /* Marigold — unread, urgent, create */
+  --attention:     #FFB000;
+  --marigold:      #FFB000;
+  --on-accent:     #181B2E;
+  --marigold-soft: rgba(255, 176, 0, 0.16);
 
-  /* ── Spacing — 4-pt grid ──────────────────────────────────────────────── */
+  --danger:        #C81E3A;
+  --urgent:        #C81E3A;
+  --success:       #1F8A4C;
+
+  --ledge:         #B9BCCB;
+  --field-bg:      #FFFFFF;
+  --field:         #5B6078;
+
+  /* Department colours (assigned by an admin; fallbacks match the plan) */
+  --dept-comp: #0F8B8D;
+  --dept-it:   #C2185B;
+  --dept-aiml: #2E7D32;
+  --dept-ecs:  #7B3FB2;
+  --dept-mech: #C75100;
+
+  /* ── Spacing — 4-pt grid ───────────────────────────────────────────── */
   --sp-1:  0.5rem;
   --sp-2:  1rem;
   --sp-3:  1.5rem;
@@ -44,139 +61,151 @@
   --sp-5:  2.5rem;
   --margin: 1rem;
 
-  /* ── Shape ───────────────────────────────────────────────────────────── */
-  --radius-card:   1rem;
-  --radius-inset:  1rem;
+  /* ── Shape — images 12, sheets 20, buttons round ───────────────────── */
+  --radius-card:   0.75rem; /* 12px */
+  --radius-inset:  0.75rem;
   --radius-field:  0.75rem;
   --radius-pill:   999px;
-  --radius-sheet:  1.25rem;
+  --radius-sheet:  1.25rem; /* 20px */
 
-  /* ── Touch targets ───────────────────────────────────────────────────── */
-  --tap:    2.75rem;
+  /* ── Touch targets ─────────────────────────────────────────────────── */
+  --tap:    2.75rem; /* 44px */
   --btn-h:  2.75rem;
 
-  /* ── Typography (SF Pro scale) ───────────────────────────────────────── */
-  --t-largetitle: 2rem;
-  --t-title1:     1.625rem;
-  --t-title2:     1.3125rem;
-  --t-title3:     1.1875rem;
-  --t-headline:   1.0625rem;
-  --t-body:       1rem;
-  --t-callout:    0.9375rem;
-  --t-subhead:    0.875rem;
-  --t-footnote:   0.8125rem;
-  --t-caption1:   0.75rem;
-  --t-caption2:   0.6875rem;
+  /* ── Type scale (13, 15, 17, 22, 28) ───────────────────────────────── */
+  --t-caption2:  0.8125rem; /* 13 */
+  --t-caption1:  0.8125rem;
+  --t-footnote:  0.9375rem; /* 15 */
+  --t-subhead:   0.9375rem;
+  --t-callout:   0.9375rem;
+  --t-body:      1.0625rem; /* 17 */
+  --t-headline:  1.0625rem;
+  --t-card-title: 1.0625rem;
+  --t-title3:    1.0625rem;
+  --t-title2:    1.375rem;  /* 22 */
+  --t-section:   1.375rem;
+  --t-title1:    1.375rem;
+  --t-largetitle: 1.75rem;  /* 28 */
+  --t-large-title: 1.75rem;
+  --t-small:     0.9375rem;
 
-  --t-large-title: var(--t-largetitle);
-  --t-section:     var(--t-title2);
-  --t-card-title:  var(--t-headline);
-  --t-small:       var(--t-footnote);
+  /* ── Font — Anek for headings, Mukta for body ──────────────────────── */
+  --font:
+    'Mukta', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Noto Sans Devanagari', 'Helvetica Neue', sans-serif;
+  --font-heading:
+    'Anek Latin', 'Anek Devanagari', 'Mukta', -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, 'Noto Sans Devanagari', sans-serif;
 
-  /* ── Font ────────────────────────────────────────────────────────────── */
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
-          "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+  /* ── Motion — only in response to a tap ────────────────────────────── */
+  --motion: 200ms;
+  --ease:   cubic-bezier(0.32, 0.72, 0, 1);
 
-  /* ── Motion ──────────────────────────────────────────────────────────── */
-  --motion:  250ms;
-  --ease:    cubic-bezier(0.32, 0.72, 0, 1);
+  /* ── Glass tokens kept as no-ops so old rules stay valid ───────────── */
+  --glass-border: var(--line);
+  --blur-thin:    none;
+  --blur-regular: none;
+  --bar-blur:     none;
+  --shadow-soft:  none;
+  --shadow-card:  none;
 
-  /* ── Material blur ───────────────────────────────────────────────────── */
-  --blur-thin:    saturate(180%) blur(18px);
-  --blur-regular: saturate(190%) blur(26px);
-  --bar-blur:     var(--blur-thin);
-
-  /* Desktop sidebar */
-  --sidebar-w: 290px;
+  /* ── Desktop shell ─────────────────────────────────────────────────── */
+  --sidebar-w: 232px;
+  --rail-w:    72px;
+  --aside-w:   300px;
 }
 
-/* ── Dark mode ──────────────────────────────────────────────────────────── */
+/* ── Colour — dark ───────────────────────────────────────────────────── */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg:         #0b0d14;
-    --bg-gradient:
-      radial-gradient(at 12% 12%, rgba(10, 132, 255, 0.22) 0px, transparent 50%),
-      radial-gradient(at 88% 15%, rgba(175, 82, 222, 0.18) 0px, transparent 48%),
-      radial-gradient(at 80% 85%, rgba(48, 209, 88, 0.14) 0px, transparent 50%),
-      #0b0d14;
-    --surface:      rgba(28, 30, 38, 0.78);
-    --surface-solid:#1c1e26;
-    --surface-2:    rgba(42, 44, 56, 0.84);
-    --glass-border: rgba(255, 255, 255, 0.10);
-    --shadow-soft:  0 14px 40px rgba(0, 0, 0, 0.45);
-    --shadow-card:  0 4px 18px rgba(0, 0, 0, 0.28);
+    --bg:            #11131F;
+    --surface:       #1A1D2C;
+    --surface-solid: #1A1D2C;
+    --surface-2:     #22263A;
+    --text:          #EEF0F8;
+    --text-2:        #C6CADD;
+    --muted:         #A3A8C0;
+    --line:          #2C3044;
+    --line-2:        #232739;
 
-    --text:       #f9fafb;
-    --text-2:     #ebebf5b3;
-    --muted:      #9ca3af;
-    --line:       rgba(255, 255, 255, 0.12);
-    --line-2:     rgba(255, 255, 255, 0.08);
-    --accent:     #0a84ff;
-    --accent-grad:linear-gradient(135deg, #0a84ff 0%, #5e5ce6 100%);
-    --accent-soft:rgba(10, 132, 255, 0.18);
-    --urgent:     #ff453a;
-    --danger:     #ff453a;
-    --success:    #30d158;
-    --field:      #787880;
-    --field-bg:   rgba(38, 40, 50, 0.78);
+    --primary:       #9A97FF;
+    --on-primary:    #11131F;
+    --accent:        #9A97FF;
+    --accent-fg:     #11131F;
+    --accent-soft:   rgba(154, 151, 255, 0.14);
+    --accent-grad:   #9A97FF;
+
+    --attention:     #FFC23D;
+    --marigold:      #FFC23D;
+    --on-accent:     #181B2E;
+    --marigold-soft: rgba(255, 194, 61, 0.16);
+
+    --danger:        #FF7A8A;
+    --urgent:        #FF7A8A;
+    --success:       #6CD29A;
+
+    --ledge:         #3A3F57;
+    --field-bg:      #1A1D2C;
+    --field:         #A3A8C0;
   }
 }
 
 :root[data-theme='light'] {
-  --bg:         #f4f6fb;
-  --bg-gradient:
-    radial-gradient(at 10% 10%, rgba(125, 195, 255, 0.28) 0px, transparent 52%),
-    radial-gradient(at 88% 12%, rgba(206, 168, 255, 0.24) 0px, transparent 48%),
-    radial-gradient(at 78% 88%, rgba(134, 239, 172, 0.20) 0px, transparent 50%),
-    radial-gradient(at 15% 85%, rgba(255, 200, 170, 0.22) 0px, transparent 48%),
-    #f4f6fb;
-  --surface:      rgba(255, 255, 255, 0.80);
-  --surface-solid:#ffffff;
-  --surface-2:    rgba(242, 244, 249, 0.85);
-  --glass-border: rgba(255, 255, 255, 0.72);
-  --shadow-soft:  0 10px 32px rgba(15, 23, 42, 0.06);
-  --shadow-card:  0 4px 16px rgba(15, 23, 42, 0.04);
-  --text:       #111827;
-  --text-2:     #3c3c43cc;
-  --muted:      #5c6270;
-  --line:       rgba(60, 60, 67, 0.14);
-  --line-2:     rgba(60, 60, 67, 0.09);
-  --accent:     #007aff;
-  --accent-grad:linear-gradient(135deg, #007aff 0%, #5856d6 100%);
-  --accent-soft:rgba(0, 122, 255, 0.12);
-  --urgent:     #ff3b30;
-  --danger:     #ff3b30;
-  --success:    #25d366;
-  --field:      #767680;
-  --field-bg:   rgba(255, 255, 255, 0.72);
+  color-scheme: light;
+  --bg:            #F6F7FB;
+  --surface:       #FFFFFF;
+  --surface-solid: #FFFFFF;
+  --surface-2:     #EEF0F6;
+  --text:          #181B2E;
+  --text-2:        #3A3F57;
+  --muted:         #5B6078;
+  --line:          #E1E3EE;
+  --line-2:        #ECEEF5;
+  --primary:       #3A36DB;
+  --on-primary:    #FFFFFF;
+  --accent:        #3A36DB;
+  --accent-fg:     #FFFFFF;
+  --accent-soft:   rgba(58, 54, 219, 0.10);
+  --accent-grad:   #3A36DB;
+  --attention:     #FFB000;
+  --marigold:      #FFB000;
+  --on-accent:     #181B2E;
+  --marigold-soft: rgba(255, 176, 0, 0.16);
+  --danger:        #C81E3A;
+  --urgent:        #C81E3A;
+  --success:       #1F8A4C;
+  --ledge:         #B9BCCB;
+  --field-bg:      #FFFFFF;
+  --field:         #5B6078;
 }
 
 :root[data-theme='dark'] {
-  --bg:         #0b0d14;
-  --bg-gradient:
-    radial-gradient(at 12% 12%, rgba(10, 132, 255, 0.22) 0px, transparent 50%),
-    radial-gradient(at 88% 15%, rgba(175, 82, 222, 0.18) 0px, transparent 48%),
-    radial-gradient(at 80% 85%, rgba(48, 209, 88, 0.14) 0px, transparent 50%),
-    #0b0d14;
-  --surface:      rgba(28, 30, 38, 0.78);
-  --surface-solid:#1c1e26;
-  --surface-2:    rgba(42, 44, 56, 0.84);
-  --glass-border: rgba(255, 255, 255, 0.10);
-  --shadow-soft:  0 14px 40px rgba(0, 0, 0, 0.45);
-  --shadow-card:  0 4px 18px rgba(0, 0, 0, 0.28);
-  --text:       #f9fafb;
-  --text-2:     #ebebf5b3;
-  --muted:      #9ca3af;
-  --line:       rgba(255, 255, 255, 0.12);
-  --line-2:     rgba(255, 255, 255, 0.08);
-  --accent:     #0a84ff;
-  --accent-grad:linear-gradient(135deg, #0a84ff 0%, #5e5ce6 100%);
-  --accent-soft:rgba(10, 132, 255, 0.18);
-  --urgent:     #ff453a;
-  --danger:     #ff453a;
-  --success:    #30d158;
-  --field:      #787880;
-  --field-bg:   rgba(38, 40, 50, 0.78);
+  color-scheme: dark;
+  --bg:            #11131F;
+  --surface:       #1A1D2C;
+  --surface-solid: #1A1D2C;
+  --surface-2:     #22263A;
+  --text:          #EEF0F8;
+  --text-2:        #C6CADD;
+  --muted:         #A3A8C0;
+  --line:          #2C3044;
+  --line-2:        #232739;
+  --primary:       #9A97FF;
+  --on-primary:    #11131F;
+  --accent:        #9A97FF;
+  --accent-fg:     #11131F;
+  --accent-soft:   rgba(154, 151, 255, 0.14);
+  --accent-grad:   #9A97FF;
+  --attention:     #FFC23D;
+  --marigold:      #FFC23D;
+  --on-accent:     #181B2E;
+  --marigold-soft: rgba(255, 194, 61, 0.16);
+  --danger:        #FF7A8A;
+  --urgent:        #FF7A8A;
+  --success:       #6CD29A;
+  --ledge:         #3A3F57;
+  --field-bg:      #1A1D2C;
+  --field:         #A3A8C0;
 }
 
 @media (prefers-reduced-motion: reduce) {

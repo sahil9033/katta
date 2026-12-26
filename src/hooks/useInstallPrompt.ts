@@ -11,25 +11,53 @@ function detectStandalone(): boolean {
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
     window.matchMedia('(display-mode: fullscreen)').matches ||
+    window.matchMedia('(display-mode: minimal-ui)').matches ||
     iosStandalone === true
   )
 }
 
-function detectIOS(): boolean {
+function ua(): string {
+  return typeof navigator === 'undefined' ? '' : navigator.userAgent
+}
+
+function detectIOSDevice(): boolean {
   if (typeof navigator === 'undefined') return false
-  const ua = navigator.userAgent
-  const iOS = /iPad|iPhone|iPod/.test(ua)
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
   const iPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1
-  // Only Safari can add to the Home Screen on iPhone.
-  const isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(ua)
-  return (iOS || iPadOS) && isSafari
+  return isIOS || iPadOS
+}
+
+function detectAndroid(): boolean {
+  return /Android/i.test(ua())
+}
+
+/** In-app browsers (Instagram, Facebook, LinkedIn…) cannot add to Home Screen. */
+function detectInApp(): boolean {
+  const t = ua()
+  return /(FBAN|FBAV|FB_IAB|Instagram|Line\/|Twitter|MicroMessenger|LinkedInApp|Pinterest|SnapChat|; wv\))/i.test(
+    t
+  )
+}
+
+/** Only Safari on iPhone/iPad can add to the Home Screen. */
+function detectIOSSafari(): boolean {
+  if (!detectIOSDevice()) return false
+  return /^((?!chrome|android|crios|fxios|edgios|opios).)*safari/i.test(ua())
+}
+
+export interface InstallState {
+  installed: boolean
+  isIOS: boolean
+  isAndroid: boolean
+  isInApp: boolean
+  canInstall: boolean
+  promptInstall: () => Promise<void>
 }
 
 /** Handles the PWA install box on Android and the Add-to-Home-Screen steps on iPhone. */
-export function useInstallPrompt() {
+export function useInstallPrompt(): InstallState {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
   const [installed, setInstalled] = useState(detectStandalone())
-  const isIOS = detectIOS()
 
   useEffect(() => {
     const onPrompt = (e: Event) => {
@@ -54,7 +82,9 @@ export function useInstallPrompt() {
 
   return {
     installed,
-    isIOS,
+    isIOS: detectIOSSafari(),
+    isAndroid: detectAndroid(),
+    isInApp: detectInApp(),
     canInstall: Boolean(deferred),
     promptInstall
   }

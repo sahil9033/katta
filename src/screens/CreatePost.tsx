@@ -1,14 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ImagePlus, Check } from 'lucide-react'
+import { ImagePlus, Check, EyeOff, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { Sheet } from '../components/Sheet'
 import { AudiencePicker } from '../components/Pickers'
 import { PostCard } from '../components/PostCard'
-import { createPost } from '../lib/firestore'
+import { createPost, getKattas } from '../lib/db'
 import { uploadPoster } from '../lib/storage'
-import { POST_TYPES } from '../data/constants'
-import type { Audience, Post } from '../data/types'
+import { CAMPUS_KATTA_ID, POST_TYPES } from '../data/constants'
+import type { Audience, Katta, Poll, Post, TeamInfo } from '../data/types'
 
 /** Create post — a sheet that slides up from the bottom. */
 export function CreatePost() {
@@ -27,11 +27,31 @@ export function CreatePost() {
     departments: profile?.department ? [profile.department] : [],
     years: []
   })
+  const [kattas, setKattas] = useState<Katta[]>([])
+  const [kattaId, setKattaId] = useState<string>(CAMPUS_KATTA_ID)
+  const [masked, setMasked] = useState(false)
+  const [skillsText, setSkillsText] = useState('')
+  const [slots, setSlots] = useState('2')
+  const [deadline, setDeadline] = useState('')
+  const [pollOn, setPollOn] = useState(false)
+  const [pollQuestion, setPollQuestion] = useState('')
+  const [pollOptions, setPollOptions] = useState<string[]>(['', ''])
   const [uploading, setUploading] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
   const [preview, setPreview] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    ;(async () => {
+      const list = await getKattas()
+      if (active) setKattas(list)
+    })()
+    return () => {
+      active = false
+    }
+  }, [])
 
   const close = () => navigate('/today')
 
@@ -48,6 +68,17 @@ export function CreatePost() {
     }
   }
 
+  const buildPoll = (): Poll | null => {
+    if (type !== 'post' || !pollOn) return null
+    const options = pollOptions.map((t) => t.trim()).filter(Boolean)
+    if (!pollQuestion.trim() || options.length < 2) return null
+    return {
+      question: pollQuestion.trim(),
+      options: options.map((text, i) => ({ id: `o${i + 1}`, text, votes: 0 })),
+      closesAt: null
+    }
+  }
+
   const submit = async () => {
     if (!profile) return
     setError(null)
@@ -57,6 +88,17 @@ export function CreatePost() {
     }
     setBusy(true)
     try {
+      const team: TeamInfo | null =
+        type === 'teamup'
+          ? {
+              skills: skillsText
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean),
+              slots: Math.max(1, Number(slots) || 1),
+              deadline: deadline ? new Date(`${deadline}T23:59:00`).getTime() : null
+            }
+          : null
       await createPost(
         {
           title,
@@ -66,7 +108,11 @@ export function CreatePost() {
           eventDate: eventDate ? new Date(`${eventDate}T09:00:00`) : null,
           lastDate: lastDate ? new Date(`${lastDate}T23:59:00`) : null,
           link: link || null,
-          audience
+          audience,
+          kattaId,
+          masked: type === 'ask' && masked,
+          team,
+          poll: buildPoll()
         },
         profile
       )
@@ -88,9 +134,20 @@ export function CreatePost() {
     lastDate: lastDate ? new Date(`${lastDate}T23:59:00`).getTime() : null,
     link: link || null,
     audience,
-    organiserId: profile?.uid ?? '',
-    organiserName: profile?.name ?? 'You',
-    organiserVerified: true,
+    kattaId,
+    masked: type === 'ask' && masked,
+    team:
+      type === 'teamup'
+        ? {
+            skills: skillsText.split(',').map((s) => s.trim()).filter(Boolean),
+            slots: Math.max(1, Number(slots) || 1),
+            deadline: deadline ? new Date(`${deadline}T23:59:00`).getTime() : null
+          }
+        : null,
+    poll: buildPoll(),
+    organiserId: type === 'ask' && masked ? '' : profile?.uid ?? '',
+    organiserName: type === 'ask' && masked ? 'Student' : profile?.name ?? 'You',
+    organiserVerified: !(type === 'ask' && masked),
     status: 'pending',
     createdAt: null
   }
@@ -121,6 +178,81 @@ export function CreatePost() {
                 {t.label}
               </button>
             ))}
+          </div>
+
+          {type === 'ask' ? (
+            <button
+              className="chip"
+              aria-pressed={masked}
+              onClick={() => setMasked((v) => !v)}
+              style={{ alignSelf: 'flex-start' }}
+            >
+              <EyeOff size={15} aria-hidden="true" /> {masked ? 'Posting as Student' : 'Hide my name'}
+            </button>
+          ) : null}
+
+          {type === 'teamup' ? (
+            <div className="stack">
+              <div className="stack">
+                <label className="label" htmlFor="cp-skills">
+                  Skills you need (comma separated)
+                </label>
+                <input
+                  id="cp-skills"
+                  className="field"
+                  value={skillsText}
+                  onChange={(e) => setSkillsText(e.target.value)}
+                  placeholder="Flutter, UI design"
+                />
+              </div>
+              <div className="row" style={{ gap: 'var(--sp-2)' }}>
+                <div className="stack grow">
+                  <label className="label" htmlFor="cp-slots">
+                    Teammates needed
+                  </label>
+                  <input
+                    id="cp-slots"
+                    className="field"
+                    type="number"
+                    min={1}
+                    value={slots}
+                    onChange={(e) => setSlots(e.target.value)}
+                  />
+                </div>
+                <div className="stack grow">
+                  <label className="label" htmlFor="cp-deadline">
+                    Apply by
+                  </label>
+                  <input
+                    id="cp-deadline"
+                    className="field"
+                    type="date"
+                    value={deadline}
+                    onChange={(e) => setDeadline(e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="stack">
+            <p className="label" style={{ marginBottom: 0 }}>
+              Post to
+            </p>
+            <div className="chip-row" role="radiogroup" aria-label="Post to a Katta">
+              {kattas.slice(0, 12).map((k) => (
+                <button
+                  key={k.id}
+                  className="chip"
+                  role="radio"
+                  aria-checked={kattaId === k.id}
+                  aria-pressed={kattaId === k.id}
+                  onClick={() => setKattaId(k.id)}
+                >
+                  {k.name}
+                </button>
+              ))}
+            </div>
           </div>
 
           <label
@@ -169,6 +301,71 @@ export function CreatePost() {
               placeholder="Add the important details"
             />
           </div>
+
+          {type === 'post' ? (
+            <div className="stack">
+              <button
+                className="chip"
+                aria-pressed={pollOn}
+                style={{ alignSelf: 'flex-start' }}
+                onClick={() => setPollOn((v) => !v)}
+              >
+                {pollOn ? 'Remove poll' : 'Add a poll'}
+              </button>
+
+              {pollOn ? (
+                <div className="card stack stack--2">
+                  <div className="stack">
+                    <label className="label" htmlFor="cp-poll-q">
+                      Poll question
+                    </label>
+                    <input
+                      id="cp-poll-q"
+                      className="field"
+                      value={pollQuestion}
+                      onChange={(e) => setPollQuestion(e.target.value)}
+                      placeholder="Which elective should we pick?"
+                    />
+                  </div>
+                  {pollOptions.map((opt, i) => (
+                    <div className="row" key={i} style={{ gap: 'var(--sp-1)' }}>
+                      <input
+                        className="field grow"
+                        value={opt}
+                        onChange={(e) =>
+                          setPollOptions((list) =>
+                            list.map((v, idx) => (idx === i ? e.target.value : v))
+                          )
+                        }
+                        placeholder={`Option ${i + 1}`}
+                        aria-label={`Option ${i + 1}`}
+                      />
+                      {pollOptions.length > 2 ? (
+                        <button
+                          className="iconbtn"
+                          aria-label={`Remove option ${i + 1}`}
+                          onClick={() =>
+                            setPollOptions((list) => list.filter((_, idx) => idx !== i))
+                          }
+                        >
+                          <X size={20} aria-hidden="true" />
+                        </button>
+                      ) : null}
+                    </div>
+                  ))}
+                  {pollOptions.length < 4 ? (
+                    <button
+                      className="btn btn--ghost btn--sm"
+                      style={{ alignSelf: 'flex-start' }}
+                      onClick={() => setPollOptions((list) => [...list, ''])}
+                    >
+                      Add option
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="row" style={{ gap: 'var(--sp-2)' }}>
             <div className="stack grow">

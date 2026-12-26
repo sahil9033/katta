@@ -12,7 +12,7 @@ import {
   reportContent,
   setGoing,
   toggleSaved
-} from '../lib/firestore'
+} from '../lib/db'
 import { formatShort, weekBucket } from '../lib/date'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import type { Post } from '../data/types'

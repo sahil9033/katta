@@ -7,7 +7,7 @@ import { InstallButtons } from '../components/InstallButtons'
 import { DepartmentPicker } from '../components/Pickers'
 import { YearPicker } from '../components/Pickers'
 import { applyTheme, getTheme, type ThemeChoice } from '../lib/theme'
-import { updateUserProfile } from '../lib/firestore'
+import { updateUserProfile } from '../lib/db'
 import { yearById } from '../data/constants'
 
 const NOTIFY_KEY = 'katta-notifications'
