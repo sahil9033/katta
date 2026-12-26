@@ -1,10 +1,6 @@
-import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage'
-import { storage } from '../firebase'
-
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024 // hard cap before compression
-const POSTER_TARGET_BYTES = 220 * 1024
+const POSTER_TARGET_BYTES = 200 * 1024
 const AVATAR_TARGET_BYTES = 60 * 1024
-const STORAGE_TIMEOUT_MS = 10000
 
 const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME as string | undefined
 const CLOUDINARY_UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET as string | undefined
@@ -39,16 +35,12 @@ async function resizeToJpeg(file: File, maxDim: number, targetBytes: number): Pr
   return blob
 }
 
-/**
- * Compresses a poster image in the browser using a canvas so posters stay small.
- */
+/** Resizes a poster/post image to <=1280px and ~200KB JPEG. */
 export async function compressImage(file: File): Promise<Blob> {
   return resizeToJpeg(file, 1280, POSTER_TARGET_BYTES)
 }
 
-/**
- * Compresses a profile avatar to a small square-friendly JPEG.
- */
+/** Resizes a profile avatar to <=320px and ~60KB JPEG. */
 export async function compressAvatar(file: File): Promise<Blob> {
   return resizeToJpeg(file, 320, AVATAR_TARGET_BYTES)
 }
@@ -68,138 +60,46 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   })
 }
 
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('storage/timeout')), ms)
-    promise.then(
-      (val) => {
-        clearTimeout(timer)
-        resolve(val)
-      },
-      (err) => {
-        clearTimeout(timer)
-        reject(err)
-      }
-    )
-  })
-}
-
-async function uploadToCloudinary(
-  folder: string,
-  file: Blob,
-  fileName?: string
-): Promise<string> {
+async function uploadToCloudinary(folder: string, blob: Blob, fileName: string): Promise<string> {
   if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_UPLOAD_PRESET) {
     throw new Error('cloudinary/not-configured')
   }
   const form = new FormData()
-  form.append('file', file, fileName)
+  form.append('file', blob, fileName)
   form.append('upload_preset', CLOUDINARY_UPLOAD_PRESET)
   form.append('folder', `katta/${folder}`)
 
-  const res = await withTimeout(
-    fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`, {
-      method: 'POST',
-      body: form
-    }),
-    20000
-  )
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`, {
+    method: 'POST',
+    body: form
+  })
   if (!res.ok) {
-    const body = await res.text().catch(() => '')
-    throw new Error(`Cloudinary upload failed (${res.status}): ${body}`)
+    throw new Error(`Image upload failed (${res.status}).`)
   }
   const json = (await res.json()) as { secure_url?: string }
-  if (!json.secure_url) throw new Error('Cloudinary did not return a file URL.')
+  if (!json.secure_url) throw new Error('Image upload did not return a URL.')
   return json.secure_url
 }
 
-async function uploadToFirebaseStorage(path: string, blob: Blob): Promise<string> {
-  const storageRef = ref(storage, path)
-  await withTimeout(
-    uploadBytes(storageRef, blob, { contentType: blob.type || 'image/jpeg' }),
-    STORAGE_TIMEOUT_MS
-  )
-  return await withTimeout(getDownloadURL(storageRef), STORAGE_TIMEOUT_MS)
-}
-
-async function uploadImageWithFallback(
-  folder: string,
-  path: string,
-  blob: Blob,
-  fileName: string
-): Promise<string> {
+async function uploadImageWithFallback(folder: string, blob: Blob, fileName: string): Promise<string> {
   if (isCloudinaryConfigured) {
     try {
       return await uploadToCloudinary(folder, blob, fileName)
     } catch (err) {
-      console.warn('[Katta] Cloudinary upload failed, trying fallback:', err)
+      console.warn('[Katta] Cloudinary upload failed, falling back to inline JPEG:', err)
     }
   }
-  try {
-    if (storage) {
-      return await uploadToFirebaseStorage(path, blob)
-    }
-  } catch (err) {
-    console.warn('[Katta] Cloud Storage unavailable, using inline compressed image:', err)
-  }
-  // Fallback: store compressed JPEG as data URL in RTDB so Spark-plan projects still work.
   return await blobToDataUrl(blob)
 }
 
 export async function uploadPoster(uid: string, file: File): Promise<string> {
   const blob = await compressImage(file)
   const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`
-  return uploadImageWithFallback(`posters/${uid}`, `posters/${uid}/${name}`, blob, name)
+  return uploadImageWithFallback(`posters/${uid}`, blob, name)
 }
 
 export async function uploadAvatar(uid: string, file: File): Promise<string> {
   const blob = await compressAvatar(file)
   const name = `${Date.now()}.jpg`
-  return uploadImageWithFallback(`avatars/${uid}`, `avatars/${uid}/${name}`, blob, name)
-}
-
-export async function uploadNoteFile(
-  uid: string,
-  file: File,
-  onProgress?: (pct: number) => void
-): Promise<{ url: string; name: string }> {
-  if (file.size > 20 * 1024 * 1024) {
-    throw new Error('That file is too large. Pick one under 20 MB.')
-  }
-  onProgress?.(30)
-  const name = `${Date.now()}-${file.name.replace(/[^\w.\-]+/g, '_')}`
-
-  if (isCloudinaryConfigured) {
-    try {
-      const url = await uploadToCloudinary(`notes/${uid}`, file, name)
-      onProgress?.(100)
-      return { url, name: file.name }
-    } catch (err) {
-      console.warn('[Katta] Cloudinary note upload failed:', err)
-      throw new Error('Note upload failed. Check your connection and try a file under 10 MB.')
-    }
-  }
-
-  try {
-    const url = await uploadToFirebaseStorage(`notes/${uid}/${name}`, file)
-    onProgress?.(100)
-    return { url, name: file.name }
-  } catch (err) {
-    const code = (err as { code?: string }).code ?? ''
-    if (code.includes('unauthorized') || code.includes('403')) {
-      throw new Error(
-        'Upload failed. Add Cloudinary keys or enable Cloud Storage (Firebase Blaze plan).'
-      )
-    }
-    throw new Error('Upload failed. Check your connection and try again.')
-  }
-}
-
-export async function deleteFileByUrl(url: string): Promise<void> {
-  if (!url || url.startsWith('data:') || url.includes('res.cloudinary.com')) return
-  try {
-    await deleteObject(ref(storage, url))
-  } catch {
-    // Ignore — the file may already be gone.
-  }
+  return uploadImageWithFallback(`avatars/${uid}`, blob, name)
 }

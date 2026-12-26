@@ -1,28 +1,34 @@
 import type { ReactNode } from 'react'
 
-interface EmptyStateProps {
-  title: string
-  children?: ReactNode
-  action?: ReactNode
-}
-
-export function EmptyState({ title, children, action }: EmptyStateProps) {
+export function Spinner({ label = 'Loading…' }: { label?: string }) {
   return (
-    <div className="empty">
-      <p className="body" style={{ color: 'var(--text)', fontWeight: 600 }}>
-        {title}
-      </p>
-      {children}
-      {action}
+    <div className="empty" role="status" aria-label={label}>
+      <div className="spinner" />
+      <p className="small">{label}</p>
     </div>
   )
 }
 
-export function Spinner({ label }: { label?: string }) {
+export function EmptyState({
+  title,
+  actionLabel,
+  onAction,
+  extra
+}: {
+  title: string
+  actionLabel?: string
+  onAction?: () => void
+  extra?: ReactNode
+}) {
   return (
-    <div role="status" aria-live="polite">
-      <div className="spinner" />
-      {label ? <p className="small center">{label}</p> : null}
+    <div className="empty">
+      <p>{title}</p>
+      {actionLabel && onAction ? (
+        <button className="btn btn--sm" onClick={onAction}>
+          {actionLabel}
+        </button>
+      ) : null}
+      {extra}
     </div>
   )
 }

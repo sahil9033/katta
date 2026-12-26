@@ -1,164 +1,222 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { FileText, Hash, Search as SearchIcon } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowLeft, Check, UserPlus, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { DEPARTMENTS, YEARS } from '../data/constants'
 import { TopBar } from '../components/TopBar'
+import { Avatar } from '../components/Avatar'
+import { DepartmentTag } from '../components/DepartmentTag'
 import { EmptyState, Spinner } from '../components/EmptyState'
-import { fetchAllNotes, fetchSearchPosts, getKattas } from '../lib/db'
-import { departmentLabel } from '../data/constants'
-import type { Katta, Note, Post } from '../data/types'
+import {
+  listUsers,
+  respondFriendRequest,
+  sendFriendRequest,
+  subscribeFriendships
+} from '../lib/firestore'
+import type { Friendship, UserProfile } from '../data/types'
 
-/**
- * Search over recent posts, questions and notes, plus Kattas by name.
- * Kept deliberately small and honest about what it looks at.
- */
 export function Search() {
   const { profile } = useAuth()
-  const [query, setQuery] = useState('')
-  const [posts, setPosts] = useState<Post[]>([])
-  const [notes, setNotes] = useState<Note[]>([])
-  const [kattas, setKattas] = useState<Katta[]>([])
+  const navigate = useNavigate()
+  const [queryText, setQueryText] = useState('')
+  const [deptFilter, setDeptFilter] = useState('')
+  const [yearFilter, setYearFilter] = useState('')
+  const [skillFilter, setSkillFilter] = useState('')
+  const [users, setUsers] = useState<UserProfile[]>([])
+  const [friendships, setFriendships] = useState<Friendship[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let active = true
     ;(async () => {
       setLoading(true)
-      try {
-        const [p, n, k] = await Promise.all([fetchSearchPosts(), fetchAllNotes(), getKattas()])
-        if (!active) return
-        setPosts(p)
-        setNotes(n)
-        setKattas(k)
-      } finally {
-        if (active) setLoading(false)
+      const list = await listUsers()
+      if (active) {
+        setUsers(list.filter((u) => u.uid !== profile?.uid))
+        setLoading(false)
       }
     })()
     return () => {
       active = false
     }
-  }, [])
+  }, [profile?.uid])
 
-  const q = query.trim().toLowerCase()
+  useEffect(() => {
+    if (!profile) return
+    return subscribeFriendships(profile.uid, setFriendships)
+  }, [profile])
 
-  const results = useMemo(() => {
-    if (!q) return { kattas: [], posts: [], notes: [] }
-    return {
-      kattas: kattas.filter((k) => k.name.toLowerCase().includes(q) || k.about.toLowerCase().includes(q)),
-      posts: posts.filter(
-        (p) => p.title.toLowerCase().includes(q) || (p.subject ?? '').toLowerCase().includes(q)
-      ),
-      notes: notes.filter(
-        (n) => n.title.toLowerCase().includes(q) || n.subject.toLowerCase().includes(q)
-      )
+  const incomingRequests = friendships.filter(
+    (f) => f.status === 'pending' && f.requestedBy !== profile?.uid
+  )
+
+  const reasonFor = (u: UserProfile): string => {
+    if (profile) {
+      const sharedSkill = u.skills.find((s) => profile.skills.includes(s))
+      if (sharedSkill) return `Also knows ${sharedSkill}`
+      if (u.dept === profile.dept && u.year === profile.year) return 'Same class'
+      if (u.dept === profile.dept) return `Same department (${u.dept})`
     }
-  }, [q, kattas, posts, notes])
+    return u.skills[0] ? `Knows ${u.skills[0]}` : 'PVPPCOE student'
+  }
 
-  const total = results.kattas.length + results.posts.length + results.notes.length
+  const filtered = useMemo(() => {
+    const q = queryText.trim().toLowerCase()
+    const sq = skillFilter.trim().toLowerCase()
+    return users.filter((u) => {
+      if (deptFilter && u.dept !== deptFilter) return false
+      if (yearFilter && u.year !== yearFilter) return false
+      if (q && !u.name.toLowerCase().includes(q)) return false
+      if (sq && !u.skills.some((s) => s.toLowerCase().includes(sq))) return false
+      return true
+    })
+  }, [users, queryText, deptFilter, yearFilter, skillFilter])
 
   return (
-    <>
-      <TopBar eyebrow="Find anything" title="Search" />
+    <div>
+      <TopBar
+        title="Find people"
+        left={
+          <button className="iconbtn" onClick={() => navigate(-1)} aria-label="Back">
+            <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
+          </button>
+        }
+      />
 
-      <div className="screen" style={{ paddingTop: 0 }}>
-        <div className="stack stack--3">
-          <div className="row" style={{ position: 'relative' }}>
-            <SearchIcon
-              size={18}
-              aria-hidden="true"
-              style={{ position: 'absolute', left: '0.75rem', color: 'var(--muted)' }}
-            />
-            <input
-              className="field"
-              style={{ paddingLeft: '2.25rem' }}
-              type="search"
-              placeholder="Search posts, questions, notes and Kattas"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search"
-              autoFocus
-            />
-          </div>
+      {incomingRequests.length > 0 ? (
+        <div className="feed-row">
+          <h2 className="heading" style={{ fontSize: 16 }}>
+            Friend requests ({incomingRequests.length})
+          </h2>
+          {incomingRequests.map((req) => {
+            const otherUid = req.uids.find((id) => id !== profile?.uid) ?? ''
+            const otherName = req.names?.[otherUid] ?? 'Student'
+            const otherDept = req.depts?.[otherUid] ?? ''
+            return (
+              <div key={req.id} className="row between" style={{ padding: '6px 0' }}>
+                <div>
+                  <Link to={`/user/${otherUid}`} style={{ fontWeight: 700 }}>
+                    {otherName}
+                  </Link>
+                  {req.note ? <p className="small">{req.note}</p> : null}
+                </div>
+                <div className="row">
+                  <button
+                    className="btn btn--sm"
+                    onClick={() =>
+                      profile &&
+                      void respondFriendRequest(req.id, true, profile, otherUid, otherName, otherDept)
+                    }
+                  >
+                    <Check size={15} strokeWidth={2} aria-hidden="true" />
+                    <span>Accept</span>
+                  </button>
+                  <button
+                    className="btn btn--secondary btn--sm"
+                    onClick={() =>
+                      profile &&
+                      void respondFriendRequest(req.id, false, profile, otherUid, otherName, otherDept)
+                    }
+                  >
+                    <X size={15} strokeWidth={2} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      ) : null}
 
-          <p className="small">Search looks at recent posts, questions, notes and Kattas.</p>
-
-          {loading ? (
-            <Spinner label="Loading…" />
-          ) : !q ? (
-            <EmptyState title="Start typing to search." />
-          ) : total === 0 ? (
-            <EmptyState title="Nothing matched that.">
-              <p className="small">Try a shorter word or a subject name.</p>
-            </EmptyState>
-          ) : (
-            <div className="stack stack--3">
-              {results.kattas.length > 0 ? (
-                <section className="stack stack--1">
-                  <p className="section-header">Kattas</p>
-                  <div className="list-group">
-                    {results.kattas.map((k) => (
-                      <Link key={k.id} to={`/katta/${k.id}`} className="list-row" style={{ color: 'inherit' }}>
-                        <Hash size={18} aria-hidden="true" style={{ color: 'var(--muted)' }} />
-                        <span className="grow">{k.name}</span>
-                      </Link>
-                    ))}
-                  </div>
-                </section>
-              ) : null}
-
-              {results.posts.length > 0 ? (
-                <section className="stack stack--1">
-                  <p className="section-header">Posts and questions</p>
-                  <div className="list-group">
-                    {results.posts.map((p) => (
-                      <Link key={p.id} to={`/post/${p.id}`} className="list-row" style={{ color: 'inherit' }}>
-                        <span className="grow stack stack--1">
-                          <span className="body" style={{ fontWeight: 600 }}>{p.title}</span>
-                          <span className="caption">
-                            {p.type === 'ask' ? 'Question' : p.type}
-                            {p.kattaId ? ` · ${departmentLabel(p.kattaId)}` : ''}
-                          </span>
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </section>
-              ) : null}
-
-              {results.notes.length > 0 ? (
-                <section className="stack stack--1">
-                  <p className="section-header">Notes</p>
-                  <div className="list-group">
-                    {results.notes.map((n) => (
-                      <a
-                        key={n.id}
-                        className="list-row"
-                        href={n.fileUrl}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                      >
-                        <FileText size={18} aria-hidden="true" style={{ color: 'var(--muted)' }} />
-                        <span className="grow stack stack--1">
-                          <span className="body" style={{ fontWeight: 600 }}>{n.title}</span>
-                          <span className="caption">
-                            {departmentLabel(n.department)} · {n.subject || n.type}
-                          </span>
-                        </span>
-                      </a>
-                    ))}
-                  </div>
-                </section>
-              ) : null}
-            </div>
-          )}
-
-          {!loading && !q && profile ? (
-            <p className="caption center">
-              Signed in as {profile.name}. Nothing is shared with other students beyond your posts.
-            </p>
-          ) : null}
+      <div className="pad stack--1" style={{ borderBottom: '1px solid var(--line)' }}>
+        <input
+          className="field"
+          placeholder="Search by name…"
+          value={queryText}
+          onChange={(e) => setQueryText(e.target.value)}
+        />
+        <div className="row">
+          <select
+            className="field"
+            value={deptFilter}
+            onChange={(e) => setDeptFilter(e.target.value)}
+          >
+            <option value="">All depts</option>
+            {DEPARTMENTS.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.short}
+              </option>
+            ))}
+          </select>
+          <select
+            className="field"
+            value={yearFilter}
+            onChange={(e) => setYearFilter(e.target.value)}
+          >
+            <option value="">All years</option>
+            {YEARS.map((y) => (
+              <option key={y.id} value={y.id}>
+                {y.id}
+              </option>
+            ))}
+          </select>
+          <input
+            className="field"
+            placeholder="Skill"
+            value={skillFilter}
+            onChange={(e) => setSkillFilter(e.target.value)}
+          />
         </div>
       </div>
-    </>
+
+      {loading ? (
+        <Spinner />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          title="No students match your search."
+          actionLabel="Clear filters"
+          onAction={() => {
+            setQueryText('')
+            setDeptFilter('')
+            setYearFilter('')
+            setSkillFilter('')
+          }}
+        />
+      ) : (
+        filtered.map((u) => {
+          const existing = friendships.find((f) => f.uids.includes(u.uid))
+          return (
+            <div key={u.uid} className="feed-row">
+              <div className="row between">
+                <Link to={`/user/${u.uid}`} className="row grow">
+                  <Avatar name={u.name} src={u.photoUrl} dept={u.dept} />
+                  <div>
+                    <p style={{ fontWeight: 700 }}>{u.name}</p>
+                    <div className="row">
+                      <DepartmentTag id={u.dept} />
+                      <span className="small">{u.year} · {reasonFor(u)}</span>
+                    </div>
+                  </div>
+                </Link>
+                {!existing && profile && u.requestPolicy !== 'nobody' ? (
+                  <button
+                    className="btn btn--secondary btn--sm"
+                    onClick={() => void sendFriendRequest(profile, u)}
+                  >
+                    <UserPlus size={15} strokeWidth={2} aria-hidden="true" />
+                    <span>Add</span>
+                  </button>
+                ) : existing?.status === 'accepted' ? (
+                  <Link to={`/chats/dm_${existing.id}`} className="btn btn--secondary btn--sm">
+                    Chat
+                  </Link>
+                ) : existing?.status === 'pending' ? (
+                  <span className="small">Pending</span>
+                ) : null}
+              </div>
+            </div>
+          )
+        })
+      )}
+    </div>
   )
 }

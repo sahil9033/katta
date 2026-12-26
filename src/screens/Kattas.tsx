@@ -1,166 +1,153 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Hash, Users } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { ALL_SEMESTERS, DEPARTMENTS, departmentById } from '../data/constants'
 import { TopBar } from '../components/TopBar'
+import { PostRow } from '../components/PostRow'
+import { Avatar } from '../components/Avatar'
 import { EmptyState, Spinner } from '../components/EmptyState'
-import {
-  getKattas,
-  getKattaMembers,
-  getMemberships,
-  joinKatta,
-  leaveKatta
-} from '../lib/db'
-import type { Katta } from '../data/types'
+import { fetchFeedPage, fetchKattaNotes, listUsers } from '../lib/firestore'
+import type { Post, UserProfile } from '../data/types'
 
-/** Groups, joined first, then the rest. Each row opens the Katta. */
 export function Kattas() {
+  const { deptId } = useParams<{ deptId: string }>()
   const { profile } = useAuth()
-  const [kattas, setKattas] = useState<Katta[]>([])
-  const [joined, setJoined] = useState<Set<string>>(new Set())
-  const [counts, setCounts] = useState<Record<string, number>>({})
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [busyId, setBusyId] = useState<string | null>(null)
+  const navigate = useNavigate()
+  const selectedDept = departmentById(deptId) ?? departmentById(profile?.dept) ?? DEPARTMENTS[0]
 
-  const load = useCallback(async () => {
-    if (!profile) return
-    setLoading(true)
-    setError(null)
-    try {
-      const [list, mine] = await Promise.all([getKattas(), getMemberships(profile.uid)])
-      setKattas(list)
-      setJoined(new Set(mine))
-      const entries = await Promise.all(
-        list.map(async (k) => [k.id, (await getKattaMembers(k.id)).length] as const)
-      )
-      setCounts(Object.fromEntries(entries))
-    } catch {
-      setError('Could not load Kattas. Check your connection and try again.')
-    } finally {
-      setLoading(false)
-    }
-  }, [profile])
+  const [tab, setTab] = useState<'posts' | 'notes' | 'people'>('posts')
+  const [semester, setSemester] = useState<number | null>(null)
+  const [posts, setPosts] = useState<Post[]>([])
+  const [notes, setNotes] = useState<Post[]>([])
+  const [people, setPeople] = useState<UserProfile[]>([])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    void load()
-  }, [load])
-
-  const toggleJoin = async (katta: Katta) => {
-    if (!profile) return
-    const isJoined = joined.has(katta.id)
-    setBusyId(katta.id)
-    try {
-      if (isJoined) await leaveKatta(profile.uid, katta.id)
-      else await joinKatta(profile.uid, katta.id)
-      setJoined((prev) => {
-        const next = new Set(prev)
-        if (isJoined) next.delete(katta.id)
-        else next.add(katta.id)
-        return next
-      })
-      setCounts((prev) => ({
-        ...prev,
-        [katta.id]: Math.max(0, (prev[katta.id] ?? 0) + (isJoined ? -1 : 1))
-      }))
-    } finally {
-      setBusyId(null)
+    let active = true
+    ;(async () => {
+      setLoading(true)
+      try {
+        const [feed, noteList, userList] = await Promise.all([
+          fetchFeedPage(selectedDept.id),
+          fetchKattaNotes(selectedDept.id, semester),
+          listUsers(selectedDept.id)
+        ])
+        if (!active) return
+        setPosts(feed.posts)
+        setNotes(noteList)
+        setPeople(userList)
+      } finally {
+        if (active) setLoading(false)
+      }
+    })()
+    return () => {
+      active = false
     }
-  }
+  }, [selectedDept.id, semester])
 
-  const joinedList = kattas.filter((k) => joined.has(k.id))
-  const discoverList = kattas.filter((k) => !joined.has(k.id))
-  const noneYet = kattas.length === 0
+  const canPostHere = profile?.dept === selectedDept.id
 
   return (
-    <>
-      <TopBar eyebrow="Groups you can join" title="Kattas" />
-
-      <div className="screen" style={{ paddingTop: 0 }}>
-        {loading ? (
-          <Spinner label="Loading Kattas…" />
-        ) : error ? (
-          <EmptyState title={error}>
-            <button className="btn btn--outline" onClick={() => void load()}>
-              Try again
+    <div>
+      <TopBar
+        title={`${selectedDept.short} Katta`}
+        actions={
+          canPostHere ? (
+            <button className="btn btn--sm" onClick={() => navigate('/create')}>
+              Post
             </button>
-          </EmptyState>
-        ) : noneYet ? (
-          <EmptyState title="No Kattas yet." />
-        ) : (
-          <div className="stack stack--3">
-            {joinedList.length > 0 ? (
-              <section className="stack stack--1">
-                <p className="section-header">Your Kattas</p>
-                <div className="list-group">
-                  {joinedList.map((k) => (
-                    <KattaRow
-                      key={k.id}
-                      katta={k}
-                      joined
-                      count={counts[k.id] ?? 0}
-                      busy={busyId === k.id}
-                      onToggle={() => void toggleJoin(k)}
-                    />
-                  ))}
-                </div>
-              </section>
-            ) : null}
+          ) : null
+        }
+      />
 
-            {discoverList.length > 0 ? (
-              <section className="stack stack--1">
-                <p className="section-header">Discover</p>
-                <div className="list-group">
-                  {discoverList.map((k) => (
-                    <KattaRow
-                      key={k.id}
-                      katta={k}
-                      joined={false}
-                      count={counts[k.id] ?? 0}
-                      busy={busyId === k.id}
-                      onToggle={() => void toggleJoin(k)}
-                    />
-                  ))}
-                </div>
-              </section>
-            ) : null}
-          </div>
-        )}
+      {/* Department switcher */}
+      <div className="tabs" role="tablist" aria-label="Choose department katta">
+        {DEPARTMENTS.map((d) => (
+          <Link
+            key={d.id}
+            to={`/kattas/${d.id}`}
+            role="tab"
+            className="tab-btn"
+            aria-selected={selectedDept.id === d.id}
+          >
+            <span className="dept-dot" style={{ background: d.cssVar }} aria-hidden="true" />
+            <span>{d.short}</span>
+          </Link>
+        ))}
       </div>
-    </>
-  )
-}
 
-interface RowProps {
-  katta: Katta
-  joined: boolean
-  count: number
-  busy: boolean
-  onToggle: () => void
-}
+      {/* Section tabs: Posts, Notes, People */}
+      <div className="tabs" role="tablist" aria-label="Katta sections">
+        <button role="tab" className="tab-btn" aria-selected={tab === 'posts'} onClick={() => setTab('posts')}>
+          Posts
+        </button>
+        <button role="tab" className="tab-btn" aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>
+          Notes
+        </button>
+        <button role="tab" className="tab-btn" aria-selected={tab === 'people'} onClick={() => setTab('people')}>
+          People
+        </button>
+      </div>
 
-function KattaRow({ katta, joined, count, busy, onToggle }: RowProps) {
-  return (
-    <div className="list-row">
-      <Link to={`/katta/${katta.id}`} className="grow stack stack--1" style={{ color: 'inherit' }}>
-        <span className="row" style={{ gap: '0.375rem' }}>
-          <Hash size={16} aria-hidden="true" style={{ color: 'var(--muted)' }} />
-          <span className="body" style={{ fontWeight: 600 }}>
-            {katta.name}
-          </span>
-        </span>
-        {katta.about ? <span className="small">{katta.about}</span> : null}
-        <span className="caption row" style={{ gap: '0.25rem' }}>
-          <Users size={13} aria-hidden="true" /> {count} {count === 1 ? 'member' : 'members'}
-        </span>
-      </Link>
-      <button
-        className={joined ? 'btn btn--outline btn--sm' : 'btn btn--sm'}
-        onClick={onToggle}
-        disabled={busy}
-      >
-        {busy ? '…' : joined ? 'Joined ✓' : 'Join'}
-      </button>
+      {tab === 'notes' ? (
+        <div className="pad row wrap" style={{ borderBottom: '1px solid var(--line)' }}>
+          <button
+            className={semester === null ? 'btn btn--sm' : 'btn btn--secondary btn--sm'}
+            onClick={() => setSemester(null)}
+          >
+            All sems
+          </button>
+          {ALL_SEMESTERS.map((s) => (
+            <button
+              key={s}
+              className={semester === s ? 'btn btn--sm' : 'btn btn--secondary btn--sm'}
+              onClick={() => setSemester(s)}
+            >
+              Sem {s}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {loading ? (
+        <Spinner />
+      ) : tab === 'posts' ? (
+        posts.length === 0 ? (
+          <EmptyState
+            title={`No posts in ${selectedDept.short} Katta yet.`}
+            actionLabel={canPostHere ? 'Write a post' : 'Back to Home'}
+            onAction={() => navigate(canPostHere ? '/create' : '/')}
+          />
+        ) : (
+          posts.map((p) => <PostRow key={p.id} post={p} />)
+        )
+      ) : tab === 'notes' ? (
+        notes.length === 0 ? (
+          <EmptyState
+            title="No notes shared for this semester yet."
+            actionLabel="Share a Drive link"
+            onAction={() => navigate('/create?type=notes')}
+          />
+        ) : (
+          notes.map((n) => <PostRow key={n.id} post={n} />)
+        )
+      ) : people.length === 0 ? (
+        <EmptyState title="No classmates here yet." />
+      ) : (
+        people.map((u) => (
+          <Link key={u.uid} to={`/user/${u.uid}`} className="feed-row">
+            <div className="row">
+              <Avatar name={u.name} src={u.photoUrl} dept={u.dept} />
+              <div>
+                <p style={{ fontWeight: 700 }}>{u.name}</p>
+                <p className="small">
+                  {u.year} · {u.skills.slice(0, 4).join(', ')}
+                </p>
+              </div>
+            </div>
+          </Link>
+        ))
+      )}
     </div>
   )
 }

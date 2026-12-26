@@ -1,11 +1,5 @@
-// Rule attack tests for Katta. These prove that a normal student CANNOT:
-//  - make themselves a moderator
-//  - edit/approve someone else's post
-//  - read another student's profile (email leak)
-//  - forge a report's reporterId
-//  - upload a non-image/non-PDF file to notes
-//
-// Run with:  npm run test:rules
+// Firestore security rule tests for Katta v2.
+// Run with: npm run test:rules
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, it } from 'vitest'
@@ -15,8 +9,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment
 } from '@firebase/rules-unit-testing'
-import { get, ref, set, update } from 'firebase/database'
-import { ref as storageRef, uploadBytes } from 'firebase/storage'
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
 
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8')
 
@@ -28,23 +21,63 @@ const student = (uid: string) =>
     email: `${uid}@pvppcoe.ac.in`
   })
 
-const profile = (isModerator: boolean) => ({
-  name: 'Test',
-  email: 'test@pvppcoe.ac.in',
-  department: 'comp',
-  year: 'fe',
-  skills: [],
-  photoURL: null,
-  isModerator,
-  onboardingComplete: true,
-  createdAt: Date.now()
-})
+const unverified = (uid: string) =>
+  env.authenticatedContext(uid, {
+    email_verified: false,
+    email: `${uid}@pvppcoe.ac.in`
+  })
+
+const outsider = (uid: string) =>
+  env.authenticatedContext(uid, {
+    email_verified: true,
+    email: `${uid}@gmail.com`
+  })
 
 beforeAll(async () => {
   env = await initializeTestEnvironment({
-    projectId: 'katta-rules-test',
-    database: { rules: read('../database.rules.json') },
-    storage: { rules: read('../storage.rules') }
+    projectId: 'katta-v2-rules-test',
+    firestore: { rules: read('../firestore.rules') }
+  })
+
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore()
+    await setDoc(doc(db, 'users', 'alice'), {
+      name: 'Alice',
+      dept: 'COMP',
+      year: 'SE',
+      skills: ['React'],
+      openToTeam: true,
+      lastPostAt: null,
+      onboardingComplete: true
+    })
+    await setDoc(doc(db, 'users', 'bob'), {
+      name: 'Bob',
+      dept: 'IT',
+      year: 'TE',
+      skills: ['Python'],
+      openToTeam: true,
+      lastPostAt: null,
+      onboardingComplete: true
+    })
+    await setDoc(doc(db, 'private', 'alice'), { email: 'alice@pvppcoe.ac.in' })
+    await setDoc(doc(db, 'moderators', 'mod1'), { dept: 'COMP' })
+    await setDoc(doc(db, 'chats', 'dm_alice_bob'), {
+      type: 'dm',
+      memberUids: ['alice', 'bob'],
+      lastMessage: 'hi',
+      lastAt: Date.now()
+    })
+    await setDoc(doc(db, 'chats', 'dm_alice_bob', 'messages', 'm1'), {
+      from: 'alice',
+      text: 'hello',
+      at: Date.now()
+    })
+    await setDoc(doc(db, 'teams', 't1'), {
+      title: 'SIH Team',
+      ownerUid: 'alice',
+      memberUids: ['alice'],
+      status: 'open'
+    })
   })
 })
 
@@ -52,138 +85,104 @@ afterAll(async () => {
   await env.cleanup()
 })
 
-describe('users / moderator role', () => {
-  beforeAll(async () => {
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await set(ref(ctx.database(), 'users/alice'), profile(false))
-      await set(ref(ctx.database(), 'users/bob'), profile(false))
-    })
+describe('college email and verification gate', () => {
+  it('blocks unverified and non-college accounts from reading anything', async () => {
+    await assertFails(getDoc(doc(unverified('alice').firestore(), 'users', 'alice')))
+    await assertFails(getDoc(doc(outsider('evil').firestore(), 'users', 'alice')))
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'users', 'alice')))
   })
 
-  it('a student CANNOT promote themselves to moderator', async () => {
-    await assertFails(set(ref(student('alice').database(), 'users/alice/isModerator'), true))
-  })
-
-  it('a student CANNOT read another student profile (email leak)', async () => {
-    await assertFails(get(ref(student('bob').database(), 'users/alice')))
-  })
-
-  it('a student CAN read their own profile', async () => {
-    await assertSucceeds(get(ref(student('alice').database(), 'users/alice')))
-  })
-
-  it('a student CAN save their own skills', async () => {
-    await assertSucceeds(update(ref(student('alice').database(), 'users/alice'), { skills: ['cpp'] }))
+  it('keeps private/{uid} owner-only', async () => {
+    await assertSucceeds(getDoc(doc(student('alice').firestore(), 'private', 'alice')))
+    await assertFails(getDoc(doc(student('bob').firestore(), 'private', 'alice')))
   })
 })
 
-describe('posts ownership', () => {
-  beforeAll(async () => {
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await set(ref(ctx.database(), 'posts/alice-post'), {
-        title: 'Hello',
-        type: 'notice',
-        organiserId: 'alice',
-        status: 'pending',
-        createdAt: Date.now()
-      })
-    })
-  })
-
-  it('a student CAN create a pending post of their own', async () => {
-    await assertSucceeds(
-      set(ref(student('bob').database(), 'posts/bob-post'), {
-        title: 'Mine',
-        type: 'notice',
-        organiserId: 'bob',
-        status: 'pending',
-        createdAt: Date.now()
-      })
-    )
-  })
-
-  it('a student CANNOT create a post on behalf of someone else', async () => {
+describe('chats and friendships', () => {
+  it('blocks a stranger from reading or sending a direct message', async () => {
     await assertFails(
-      set(ref(student('bob').database(), 'posts/forged'), {
-        title: 'Fake',
-        type: 'notice',
-        organiserId: 'alice',
-        status: 'pending',
-        createdAt: Date.now()
-      })
+      getDoc(doc(student('charlie').firestore(), 'chats', 'dm_alice_bob', 'messages', 'm1'))
     )
-  })
-
-  it('a student CANNOT approve their own post', async () => {
-    await assertFails(update(ref(student('alice').database(), 'posts/alice-post'), { status: 'approved' }))
-  })
-
-  it('a student CANNOT edit someone else post', async () => {
-    await assertFails(update(ref(student('bob').database(), 'posts/alice-post'), { title: 'hacked' }))
-  })
-
-  it('a student CANNOT stealth-write an approved post into the feed', async () => {
-    await assertFails(set(ref(student('bob').database(), 'feed/alice-post'), { title: 'x' }))
-  })
-
-  it('a student CAN read an approved post', async () => {
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await update(ref(ctx.database(), 'posts/alice-post'), { status: 'approved' })
-    })
-    await assertSucceeds(get(ref(student('bob').database(), 'posts/alice-post')))
-  })
-})
-
-describe('reports', () => {
-  it('a student CANNOT forge reporterId', async () => {
     await assertFails(
-      set(ref(student('alice').database(), 'reports/r1'), {
-        targetType: 'post',
-        targetId: 'x',
-        reason: 'spam',
-        reporterId: 'bob',
-        createdAt: Date.now()
+      setDoc(doc(student('charlie').firestore(), 'chats', 'dm_alice_bob', 'messages', 'm2'), {
+        from: 'charlie',
+        text: 'spam',
+        at: Date.now()
+      })
+    )
+    await assertSucceeds(
+      setDoc(doc(student('bob').firestore(), 'chats', 'dm_alice_bob', 'messages', 'm3'), {
+        from: 'bob',
+        text: 'hey alice',
+        at: Date.now()
       })
     )
   })
 
-  it('a student CAN file their own report', async () => {
+  it('allows only the receiver to accept a friend request', async () => {
     await assertSucceeds(
-      set(ref(student('alice').database(), 'reports/r2'), {
-        targetType: 'post',
-        targetId: 'x',
-        reason: 'spam',
-        reporterId: 'alice',
-        createdAt: Date.now()
+      setDoc(doc(student('alice').firestore(), 'friendships', 'alice_charlie'), {
+        uids: ['alice', 'charlie'],
+        requestedBy: 'alice',
+        status: 'pending',
+        updatedAt: Date.now()
+      })
+    )
+    await assertFails(
+      updateDoc(doc(student('alice').firestore(), 'friendships', 'alice_charlie'), {
+        status: 'accepted'
+      })
+    )
+    await assertSucceeds(
+      updateDoc(doc(student('charlie').firestore(), 'friendships', 'alice_charlie'), {
+        status: 'accepted'
       })
     )
   })
 })
 
-describe('storage', () => {
-  it('a student CANNOT upload HTML to notes', async () => {
-    const bytes = new Uint8Array([1, 2, 3])
+describe('posts, teams, and moderators', () => {
+  it('allows only moderators to publish notices', async () => {
     await assertFails(
-      uploadBytes(storageRef(student('alice').storage(), 'notes/alice/evil.html'), bytes, {
-        contentType: 'text/html'
+      setDoc(doc(student('alice').firestore(), 'posts', 'n1'), {
+        type: 'notice',
+        audience: 'campus',
+        authorUid: 'alice',
+        text: 'fake notice',
+        status: 'live',
+        createdAt: Date.now()
       })
     )
-  })
-
-  it('a student CAN upload an image to notes', async () => {
-    const bytes = new Uint8Array([1, 2, 3])
     await assertSucceeds(
-      uploadBytes(storageRef(student('alice').storage(), 'notes/alice/page.png'), bytes, {
-        contentType: 'image/png'
+      setDoc(doc(student('mod1').firestore(), 'posts', 'n2'), {
+        type: 'notice',
+        audience: 'campus',
+        authorUid: 'mod1',
+        text: 'official notice',
+        status: 'live',
+        createdAt: Date.now()
       })
     )
   })
 
-  it('a student CANNOT upload into someone else folder', async () => {
-    const bytes = new Uint8Array([1, 2, 3])
+  it('allows only the team owner to accept a seat request', async () => {
+    await assertSucceeds(
+      setDoc(doc(student('bob').firestore(), 'teams', 't1', 'requests', 'bob'), {
+        uid: 'bob',
+        seatIndex: 1,
+        note: 'I know React',
+        status: 'pending',
+        createdAt: Date.now()
+      })
+    )
     await assertFails(
-      uploadBytes(storageRef(student('bob').storage(), 'posters/alice/steal.png'), bytes, {
-        contentType: 'image/png'
+      updateDoc(doc(student('bob').firestore(), 'teams', 't1', 'requests', 'bob'), {
+        status: 'accepted'
+      })
+    )
+    await assertSucceeds(
+      updateDoc(doc(student('alice').firestore(), 'teams', 't1', 'requests', 'bob'), {
+        status: 'accepted'
       })
     )
   })

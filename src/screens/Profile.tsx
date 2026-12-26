@@ -1,49 +1,61 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Pencil, Settings as SettingsIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, MessageSquare, Settings as SettingsIcon, ShieldAlert, UserPlus } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { SUGGESTED_SKILLS } from '../data/constants'
+import { TopBar } from '../components/TopBar'
 import { Avatar } from '../components/Avatar'
 import { DepartmentTag } from '../components/DepartmentTag'
-import { PostCard } from '../components/PostCard'
+import { PostRow } from '../components/PostRow'
 import { EmptyState, Spinner } from '../components/EmptyState'
 import { Sheet } from '../components/Sheet'
-import { fetchMyPosts, fetchSavedPosts, updateUserProfile } from '../lib/db'
+import {
+  blockUser,
+  fetchSavedPosts,
+  fetchUserPosts,
+  getUserProfile,
+  pairId,
+  removeFriendship,
+  respondFriendRequest,
+  sendFriendRequest,
+  subscribeFriendships,
+  updateUserProfile
+} from '../lib/firestore'
 import { uploadAvatar } from '../lib/storage'
-import { yearById } from '../data/constants'
-import type { Post } from '../data/types'
-
-type Tab = 'posts' | 'saved'
+import type { Friendship, Post, UserProfile } from '../data/types'
 
 export function Profile() {
+  const { uid } = useParams<{ uid: string }>()
   const { profile } = useAuth()
+  if (uid && uid !== profile?.uid) return <OtherProfile uid={uid} />
+  return <MyProfile />
+}
+
+function MyProfile() {
+  const { profile, isModerator } = useAuth()
   const navigate = useNavigate()
-  const [tab, setTab] = useState<Tab>('posts')
+  const [tab, setTab] = useState<'posts' | 'saved'>('posts')
   const [posts, setPosts] = useState<Post[]>([])
   const [saved, setSaved] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [photoBusy, setPhotoBusy] = useState(false)
   const [photoError, setPhotoError] = useState<string | null>(null)
-
-  // Skills sheet state
-  const [skillsSheetOpen, setSkillsSheetOpen] = useState(false)
+  const [skillsOpen, setSkillsOpen] = useState(false)
   const [editSkills, setEditSkills] = useState<string[]>([])
   const [newSkill, setNewSkill] = useState('')
-  const [skillError, setSkillError] = useState<string | null>(null)
-  const [savingSkills, setSavingSkills] = useState(false)
-  const skillInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
+    if (!profile) return
     let active = true
     ;(async () => {
-      if (!profile) return
       setLoading(true)
-      const [mine, savedPosts] = await Promise.all([
-        fetchMyPosts(profile.uid),
+      const [mine, savedList] = await Promise.all([
+        fetchUserPosts(profile.uid),
         fetchSavedPosts(profile.uid)
       ])
       if (!active) return
       setPosts(mine)
-      setSaved(savedPosts)
+      setSaved(savedList)
       setLoading(false)
     })()
     return () => {
@@ -51,245 +63,351 @@ export function Profile() {
     }
   }, [profile])
 
-  const [localPhotoURL, setLocalPhotoURL] = useState<string | null>(null)
-
   const changePhoto = async (file?: File) => {
     if (!file || !profile) return
-    // Show preview immediately using object URL
-    const preview = URL.createObjectURL(file)
-    setLocalPhotoURL(preview)
     setPhotoBusy(true)
     setPhotoError(null)
     try {
       const url = await uploadAvatar(profile.uid, file)
-      await updateUserProfile(profile.uid, { photoURL: url })
-      setLocalPhotoURL(url)   // replace blob URL with permanent URL
+      await updateUserProfile(profile.uid, { photoUrl: url })
     } catch (err) {
-      setLocalPhotoURL(null)  // revert preview on error
-      setPhotoError((err as Error).message)
+      setPhotoError(err instanceof Error ? err.message : 'Photo upload failed.')
     } finally {
       setPhotoBusy(false)
     }
   }
 
-  const displayPhotoURL = localPhotoURL ?? profile?.photoURL ?? null
-
-  const openSkillsSheet = () => {
-    setEditSkills(profile?.skills ?? [])
-    setNewSkill('')
-    setSkillError(null)
-    setSkillsSheetOpen(true)
-  }
-
-  const addSkill = () => {
-    const trimmed = newSkill.trim()
-    if (!trimmed) return
-    if (trimmed.length > 20) { setSkillError('Skill name must be 20 characters or less.'); return }
-    if (editSkills.length >= 10) { setSkillError('You can add up to 10 skills.'); return }
-    if (editSkills.map((s) => s.toLowerCase()).includes(trimmed.toLowerCase())) {
-      setSkillError('That skill is already added.'); return
-    }
-    setSkillError(null)
-    setEditSkills((prev) => [...prev, trimmed])
-    setNewSkill('')
-    skillInputRef.current?.focus()
-  }
-
-  const removeSkill = (skill: string) => {
-    setEditSkills((prev) => prev.filter((s) => s !== skill))
+  const toggleOpenToTeam = async () => {
+    if (!profile) return
+    await updateUserProfile(profile.uid, { openToTeam: !profile.openToTeam })
   }
 
   const saveSkills = async () => {
     if (!profile) return
-    setSavingSkills(true)
-    try {
-      await updateUserProfile(profile.uid, { skills: editSkills })
-      setSkillsSheetOpen(false)
-    } catch (err) {
-      setSkillError((err as Error).message)
-    } finally {
-      setSavingSkills(false)
-    }
+    await updateUserProfile(profile.uid, { skills: editSkills })
+    setSkillsOpen(false)
   }
 
-  const year = yearById(profile?.year)
   const list = tab === 'posts' ? posts : saved
 
   return (
-    <>
-      <header className="topbar">
-        <button className="iconbtn" onClick={() => navigate(-1)} aria-label="Back">
-          <ArrowLeft size={22} aria-hidden="true" />
-        </button>
-        <Link to="/settings" className="iconbtn" aria-label="Settings">
-          <SettingsIcon size={22} aria-hidden="true" />
-        </Link>
-      </header>
+    <div>
+      <TopBar
+        title="Profile"
+        actions={
+          <Link to="/settings" className="iconbtn" aria-label="Settings">
+            <SettingsIcon size={20} strokeWidth={2} aria-hidden="true" />
+          </Link>
+        }
+      />
 
-      <div className="screen" style={{ paddingTop: 0 }}>
-        <div className="stack stack--3">
-          {/* Avatar + info row */}
-          <div className="row" style={{ gap: 'var(--sp-2)' }}>
-            <label aria-label="Change photo" style={{ cursor: 'pointer' }}>
-              <Avatar name={profile?.name} src={displayPhotoURL} large alt="Your photo" />
-              <input
-                type="file"
-                accept="image/*"
-                className="visually-hidden"
-                onChange={(e) => changePhoto(e.target.files?.[0])}
-              />
-            </label>
-            <div className="stack" style={{ gap: '0.25rem' }}>
-              <h1 className="section-title">{profile?.name}</h1>
-              <div className="row" style={{ gap: '0.5rem' }}>
-                {profile ? <DepartmentTag id={profile.department} /> : null}
-                <span className="small">
-                  {profile?.year} · {year?.name}
-                </span>
-              </div>
-              <span className="small">{photoBusy ? 'Uploading photo…' : 'Tap photo to change'}</span>
-              {photoError ? <span className="error-text">{photoError}</span> : null}
+      <div className="feed-row">
+        <div className="row" style={{ gap: 14 }}>
+          <label style={{ cursor: 'pointer' }} aria-label="Change profile photo">
+            <Avatar name={profile?.name} src={profile?.photoUrl} dept={profile?.dept} large />
+            <input
+              type="file"
+              accept="image/*"
+              className="visually-hidden"
+              onChange={(e) => void changePhoto(e.target.files?.[0])}
+            />
+          </label>
+          <div className="grow">
+            <h2 className="heading" style={{ fontSize: 20 }}>
+              {profile?.name}
+            </h2>
+            <div className="row">
+              <DepartmentTag id={profile?.dept} />
+              <span className="small">{profile?.year}</span>
             </div>
+            <p className="small">{photoBusy ? 'Uploading photo…' : 'Tap photo to change'}</p>
+            {photoError ? <p className="error-text">{photoError}</p> : null}
           </div>
-
-          {/* Skills section */}
-          <div className="stack" style={{ gap: 'var(--sp-1)' }}>
-            <div className="row between">
-              <span className="week-label" style={{ margin: 0 }}>Skills</span>
-              <button
-                className="iconbtn"
-                style={{ width: 'auto', height: 'auto', padding: '0.25rem 0.5rem', borderRadius: 'var(--radius-pill)', fontSize: 'var(--t-small)', fontWeight: 600, color: 'var(--accent)' }}
-                onClick={openSkillsSheet}
-                aria-label="Edit skills"
-              >
-                <Pencil size={14} aria-hidden="true" />
-                <span style={{ marginLeft: '0.25rem' }}>Edit</span>
-              </button>
-            </div>
-            {profile?.skills?.length ? (
-              <div className="chip-row">
-                {profile.skills.map((s) => (
-                  <span className="chip" key={s}>{s}</span>
-                ))}
-              </div>
-            ) : (
-              <button
-                className="btn btn--ghost"
-                style={{ alignSelf: 'flex-start', minHeight: 'var(--tap)', padding: '0 var(--sp-2)' }}
-                onClick={openSkillsSheet}
-              >
-                + Add skills
-              </button>
-            )}
-          </div>
-
-          {profile?.isModerator ? (
-            <Link to="/moderation" className="btn btn--outline">
-              Moderation queue
-            </Link>
-          ) : null}
-
-          {/* Tabs */}
-          <div className="row" role="tablist" aria-label="Your content">
-            <button
-              className="chip"
-              role="tab"
-              aria-selected={tab === 'posts'}
-              aria-pressed={tab === 'posts'}
-              onClick={() => setTab('posts')}
-            >
-              My posts
-            </button>
-            <button
-              className="chip"
-              role="tab"
-              aria-selected={tab === 'saved'}
-              aria-pressed={tab === 'saved'}
-              onClick={() => setTab('saved')}
-            >
-              Saved
-            </button>
-          </div>
-
-          {loading ? (
-            <Spinner />
-          ) : list.length === 0 ? (
-            <EmptyState title={tab === 'posts' ? 'You have not posted yet.' : 'Nothing saved yet.'} />
-          ) : (
-            <div className="stack stack--3">
-              {list.map((post) => (
-                <div key={post.id} className="stack">
-                  {post.status === 'pending' ? <p className="small">Waiting for approval</p> : null}
-                  <PostCard post={post} />
-                </div>
-              ))}
-            </div>
-          )}
         </div>
+
+        <div className="row between">
+          <span>Looking for a team</span>
+          <button
+            className={profile?.openToTeam ? 'btn btn--sm' : 'btn btn--secondary btn--sm'}
+            onClick={() => void toggleOpenToTeam()}
+          >
+            {profile?.openToTeam ? 'On' : 'Off'}
+          </button>
+        </div>
+
+        <div className="stack--1">
+          <div className="row between">
+            <span className="label" style={{ margin: 0 }}>
+              Skills
+            </span>
+            <button
+              className="btn btn--ghost btn--sm"
+              onClick={() => {
+                setEditSkills(profile?.skills ?? [])
+                setSkillsOpen(true)
+              }}
+            >
+              Edit skills
+            </button>
+          </div>
+          <p className="small">
+            {profile?.skills?.length ? profile.skills.join(' · ') : 'No skills added yet.'}
+          </p>
+        </div>
+
+        {isModerator ? (
+          <Link to="/moderation" className="btn btn--secondary">
+            Moderation queue
+          </Link>
+        ) : null}
       </div>
 
-      {/* Skills edit sheet */}
-      <Sheet
-        open={skillsSheetOpen}
-        onClose={() => setSkillsSheetOpen(false)}
-        title="Edit skills"
-      >
-        <div className="stack stack--3">
-          {/* Current skills */}
-          {editSkills.length > 0 ? (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--sp-1)' }}>
-              {editSkills.map((skill) => (
-                <span key={skill} className="skill-chip">
-                  {skill}
-                  <button
-                    className="skill-chip__remove"
-                    onClick={() => removeSkill(skill)}
-                    aria-label={`Remove ${skill}`}
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p className="small">No skills added yet.</p>
-          )}
+      <div className="tabs" role="tablist">
+        <button
+          role="tab"
+          className="tab-btn"
+          aria-selected={tab === 'posts'}
+          onClick={() => setTab('posts')}
+        >
+          My posts
+        </button>
+        <button
+          role="tab"
+          className="tab-btn"
+          aria-selected={tab === 'saved'}
+          onClick={() => setTab('saved')}
+        >
+          Saved
+        </button>
+      </div>
 
-          {/* Add new skill */}
-          <div className="row" style={{ gap: 'var(--sp-1)' }}>
+      {loading ? (
+        <Spinner />
+      ) : list.length === 0 ? (
+        <EmptyState
+          title={tab === 'posts' ? 'You have not posted yet.' : 'Nothing saved yet.'}
+          actionLabel={tab === 'posts' ? 'Write a post' : 'Browse Home'}
+          onAction={() => navigate(tab === 'posts' ? '/create' : '/')}
+        />
+      ) : (
+        list.map((p) => <PostRow key={p.id} post={p} />)
+      )}
+
+      <Sheet open={skillsOpen} onClose={() => setSkillsOpen(false)} title="Edit skills">
+        <div className="stack">
+          <div className="row wrap">
+            {SUGGESTED_SKILLS.map((s) => {
+              const on = editSkills.includes(s)
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  className={on ? 'btn btn--sm' : 'btn btn--secondary btn--sm'}
+                  onClick={() =>
+                    setEditSkills((prev) =>
+                      prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]
+                    )
+                  }
+                >
+                  {s}
+                </button>
+              )
+            })}
+          </div>
+          <div className="row">
             <input
-              ref={skillInputRef}
               className="field"
-              style={{ flex: 1 }}
-              placeholder="e.g. React, Flutter, ML"
+              placeholder="Custom skill"
               value={newSkill}
-              maxLength={20}
-              onChange={(e) => { setNewSkill(e.target.value); setSkillError(null) }}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSkill() } }}
+              onChange={(e) => setNewSkill(e.target.value)}
             />
             <button
-              className="btn"
-              style={{ width: 'auto', padding: '0 var(--sp-2)', flexShrink: 0 }}
-              onClick={addSkill}
-              disabled={!newSkill.trim()}
+              className="btn btn--secondary"
+              onClick={() => {
+                const t = newSkill.trim()
+                if (t && !editSkills.includes(t)) setEditSkills((prev) => [...prev, t])
+                setNewSkill('')
+              }}
             >
               Add
             </button>
           </div>
-
-          {skillError ? (
-            <p className="error-text" role="alert">{skillError}</p>
-          ) : null}
-          <p className="small">{editSkills.length}/10 skills</p>
-
-          <button className="btn" onClick={saveSkills} disabled={savingSkills}>
-            {savingSkills ? 'Saving…' : 'Save'}
-          </button>
-          <button className="btn btn--ghost" onClick={() => setSkillsSheetOpen(false)}>
-            Cancel
+          <button className="btn" onClick={() => void saveSkills()}>
+            Save skills
           </button>
         </div>
       </Sheet>
-    </>
+    </div>
+  )
+}
+
+function OtherProfile({ uid }: { uid: string }) {
+  const { profile: me } = useAuth()
+  const navigate = useNavigate()
+  const [other, setOther] = useState<UserProfile | null>(null)
+  const [friendship, setFriendship] = useState<Friendship | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [note, setNote] = useState('')
+  const [reqOpen, setReqOpen] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    ;(async () => {
+      setLoading(true)
+      const u = await getUserProfile(uid)
+      if (active) {
+        setOther(u)
+        setLoading(false)
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [uid])
+
+  useEffect(() => {
+    if (!me) return
+    const id = pairId(me.uid, uid)
+    return subscribeFriendships(me.uid, (list) => {
+      setFriendship(list.find((f) => f.id === id) ?? null)
+    })
+  }, [me, uid])
+
+  if (loading) return <Spinner />
+  if (!other) {
+    return <EmptyState title="Student not found." actionLabel="Back" onAction={() => navigate(-1)} />
+  }
+
+  const canSendRequest =
+    other.requestPolicy === 'anyone' ||
+    (other.requestPolicy === 'dept' && other.dept === me?.dept)
+
+  const sendReq = async () => {
+    if (!me) return
+    await sendFriendRequest(me, other, note)
+    setReqOpen(false)
+    setNote('')
+  }
+
+  return (
+    <div>
+      <TopBar
+        title={other.name}
+        left={
+          <button className="iconbtn" onClick={() => navigate(-1)} aria-label="Back">
+            <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
+          </button>
+        }
+      />
+
+      <div className="feed-row">
+        <div className="row" style={{ gap: 14 }}>
+          <Avatar name={other.name} src={other.photoUrl} dept={other.dept} large />
+          <div>
+            <h2 className="heading" style={{ fontSize: 20 }}>
+              {other.name}
+            </h2>
+            <div className="row">
+              <DepartmentTag id={other.dept} />
+              <span className="small">{other.year}</span>
+            </div>
+            {other.openToTeam ? <p className="small">Looking for a team</p> : null}
+          </div>
+        </div>
+
+        {other.skills.length > 0 ? (
+          <p className="small">Skills: {other.skills.join(' · ')}</p>
+        ) : null}
+
+        <div className="row wrap">
+          {friendship?.status === 'accepted' ? (
+            <>
+              <Link to={`/chats/dm_${friendship.id}`} className="btn btn--sm">
+                <MessageSquare size={16} strokeWidth={2} aria-hidden="true" />
+                <span>Message</span>
+              </Link>
+              <button
+                className="btn btn--secondary btn--sm"
+                onClick={() => void removeFriendship(friendship.id)}
+              >
+                Remove friend
+              </button>
+            </>
+          ) : friendship?.status === 'pending' ? (
+            friendship.requestedBy === me?.uid ? (
+              <span className="small">Friend request sent</span>
+            ) : (
+              <>
+                <button
+                  className="btn btn--sm"
+                  onClick={() =>
+                    me &&
+                    void respondFriendRequest(
+                      friendship.id,
+                      true,
+                      me,
+                      other.uid,
+                      other.name,
+                      other.dept
+                    )
+                  }
+                >
+                  Accept friend request
+                </button>
+                <button
+                  className="btn btn--secondary btn--sm"
+                  onClick={() =>
+                    me &&
+                    void respondFriendRequest(
+                      friendship.id,
+                      false,
+                      me,
+                      other.uid,
+                      other.name,
+                      other.dept
+                    )
+                  }
+                >
+                  Decline
+                </button>
+              </>
+            )
+          ) : canSendRequest ? (
+            <button className="btn btn--sm" onClick={() => setReqOpen(true)}>
+              <UserPlus size={16} strokeWidth={2} aria-hidden="true" />
+              <span>Add friend</span>
+            </button>
+          ) : (
+            <span className="small">Not accepting friend requests</span>
+          )}
+
+          <button
+            className="btn btn--danger btn--sm"
+            onClick={async () => {
+              if (!me) return
+              await blockUser(me.uid, other.uid)
+              navigate(-1)
+            }}
+          >
+            <ShieldAlert size={16} strokeWidth={2} aria-hidden="true" />
+            <span>Block</span>
+          </button>
+        </div>
+      </div>
+
+      <Sheet open={reqOpen} onClose={() => setReqOpen(false)} title={`Add ${other.name}`}>
+        <div className="stack">
+          <input
+            className="field"
+            placeholder="Optional note (e.g. Same AI&ML project batch)"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <button className="btn" onClick={() => void sendReq()}>
+            Send friend request
+          </button>
+        </div>
+      </Sheet>
+    </div>
   )
 }

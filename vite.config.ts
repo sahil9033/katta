@@ -2,8 +2,6 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// Katta PWA build config.
-// Design rules enforced here: fast first load (<200KB JS), installed full-screen app.
 export default defineConfig({
   plugins: [
     react(),
@@ -13,13 +11,13 @@ export default defineConfig({
       manifest: {
         name: 'Katta',
         short_name: 'Katta',
-        description: 'Never miss what matters at college. Unofficial PVPPCOE student app.',
+        description: 'Campus social app for PVPPCOE students.',
         start_url: '/',
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#F6F7FB',
-        theme_color: '#3A36DB',
+        background_color: '#FFFFFF',
+        theme_color: '#FFFFFF',
         categories: ['education', 'social'],
         icons: [
           { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
@@ -31,12 +29,11 @@ export default defineConfig({
         navigateFallback: '/index.html',
         runtimeCaching: [
           {
-            // Posters and note files: cache-first, keeps opened notes readable offline.
-            urlPattern: /^https:\/\/(firebasestorage\.googleapis\.com|.*\.googleusercontent\.com)\/.*/i,
+            urlPattern: /^https:\/\/res\.cloudinary\.com\/.*/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'katta-media',
-              expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 30 }
+              expiration: { maxEntries: 150, maxAgeSeconds: 60 * 60 * 24 * 30 }
             }
           }
         ]
@@ -50,7 +47,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          firebase: ['firebase/app', 'firebase/auth', 'firebase/database', 'firebase/storage']
+          firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore']
         }
       }
     }

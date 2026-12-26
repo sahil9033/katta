@@ -1,136 +1,104 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import {
-  Bell,
-  BookOpen,
-  Calendar,
+  Download,
   Home,
-  LibraryBig,
+  MessageSquare,
   Plus,
   Settings,
   ShieldCheck,
-  User
+  User,
+  UserPlus,
+  Users
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { Avatar } from './Avatar'
-import { DepartmentTag } from './DepartmentTag'
+import { DEPARTMENTS } from '../data/constants'
+import { useInstallPrompt } from '../hooks/useInstallPrompt'
 
-interface NavItem {
-  to: string
-  label: string
-  Icon: typeof Home
-}
-
-const NAV_ITEMS: NavItem[] = [
-  { to: '/today', label: 'Home', Icon: Home },
-  { to: '/kattas', label: 'Kattas', Icon: LibraryBig },
-  { to: '/events', label: 'Events', Icon: Calendar },
-  { to: '/notes', label: 'Library', Icon: BookOpen },
-  { to: '/alerts', label: 'Alerts', Icon: Bell }
-]
-
-const YOU_ITEMS: NavItem[] = [
-  { to: '/profile', label: 'Profile', Icon: User },
-  { to: '/settings', label: 'Settings', Icon: Settings }
-]
-
-/** Tablet icon rail — shown between 768px and 1099px. */
-function Rail() {
+export function Sidebar() {
+  const { isModerator } = useAuth()
   const navigate = useNavigate()
+  const { installed, canInstall, promptInstall } = useInstallPrompt()
+
   return (
-    <nav className="rail" aria-label="Navigation">
-      <Link to="/today" className="rail__brand app-icon app-icon--sm" aria-label="Katta home">
-        K
+    <aside className="rail" aria-label="Navigation">
+      <Link to="/" className="rail__brand">
+        <span
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: 8,
+            background: 'var(--yellow)',
+            color: 'var(--yellow-ink)',
+            display: 'grid',
+            placeItems: 'center',
+            fontWeight: 800,
+            fontSize: 16,
+            flexShrink: 0
+          }}
+          aria-hidden="true"
+        >
+          K
+        </span>
+        <span className="rail__brand-text">Katta</span>
       </Link>
-      {[...NAV_ITEMS, ...YOU_ITEMS].map(({ to, label, Icon }) => (
-        <NavLink key={to} to={to} className="rail__item" aria-label={label} title={label}>
-          {({ isActive }) => (
-            <Icon size={22} strokeWidth={isActive ? 2.5 : 1.9} aria-hidden="true" />
-          )}
+
+      <button className="rail__cta" onClick={() => navigate('/create')} title="New post (N)">
+        <Plus size={18} strokeWidth={2} aria-hidden="true" />
+        <span className="rail__label">New post</span>
+      </button>
+
+      <NavLink to="/" end className="rail__item">
+        <Home size={20} strokeWidth={2} aria-hidden="true" />
+        <span className="rail__label">Home</span>
+      </NavLink>
+      <NavLink to="/teams" className="rail__item">
+        <UserPlus size={20} strokeWidth={2} aria-hidden="true" />
+        <span className="rail__label">Teams</span>
+      </NavLink>
+      <NavLink to="/chats" className="rail__item">
+        <MessageSquare size={20} strokeWidth={2} aria-hidden="true" />
+        <span className="rail__label">Chats</span>
+      </NavLink>
+      <NavLink to="/kattas" className="rail__item">
+        <Users size={20} strokeWidth={2} aria-hidden="true" />
+        <span className="rail__label">Kattas</span>
+      </NavLink>
+      <NavLink to="/profile" className="rail__item">
+        <User size={20} strokeWidth={2} aria-hidden="true" />
+        <span className="rail__label">Profile</span>
+      </NavLink>
+      <NavLink to="/settings" className="rail__item">
+        <Settings size={20} strokeWidth={2} aria-hidden="true" />
+        <span className="rail__label">Settings</span>
+      </NavLink>
+
+      {isModerator ? (
+        <NavLink to="/moderation" className="rail__item">
+          <ShieldCheck size={20} strokeWidth={2} aria-hidden="true" />
+          <span className="rail__label">Moderation</span>
         </NavLink>
-      ))}
-      <button
-        className="rail__item"
-        onClick={() => navigate('/create')}
-        aria-label="New post"
-        title="New post"
-      >
-        <Plus size={22} aria-hidden="true" />
-      </button>
-    </nav>
-  )
-}
-
-/** Full desktop sidebar — shown from 1100px up. */
-function FullSidebar() {
-  const { profile } = useAuth()
-  const navigate = useNavigate()
-
-  return (
-    <aside className="sidebar" aria-label="Navigation">
-      <Link to="/today" className="sidebar__brand">
-        <span className="app-icon app-icon--sm" aria-hidden="true">K</span>
-        <span className="sidebar__title">Katta</span>
-      </Link>
-
-      <button className="btn btn--accent" onClick={() => navigate('/create')}>
-        <Plus size={18} aria-hidden="true" /> New post
-      </button>
-
-      <nav className="sidebar__nav" style={{ marginTop: 'var(--sp-2)' }}>
-        {NAV_ITEMS.map(({ to, label, Icon }) => (
-          <NavLink key={to} to={to} className="sidebar__item">
-            {({ isActive }) => (
-              <>
-                <Icon size={20} strokeWidth={isActive ? 2.4 : 1.9} aria-hidden="true" />
-                <span>{label}</span>
-              </>
-            )}
-          </NavLink>
-        ))}
-      </nav>
-
-      {profile?.isModerator ? (
-        <nav className="sidebar__nav">
-          <NavLink to="/moderation" className="sidebar__item">
-            {({ isActive }) => (
-              <>
-                <ShieldCheck size={20} strokeWidth={isActive ? 2.4 : 1.9} aria-hidden="true" />
-                <span>Moderation</span>
-              </>
-            )}
-          </NavLink>
-        </nav>
       ) : null}
 
-      <div className="sidebar__footer">
-        {profile ? (
-          <Link to="/profile" className="sidebar__profile">
-            <Avatar name={profile.name} src={profile.photoURL} alt={profile.name} />
-            <div className="grow" style={{ minWidth: 0 }}>
-              <p className="sidebar__profile-name">{profile.name || 'Your profile'}</p>
-              <div className="row" style={{ gap: '0.375rem', marginTop: '0.125rem' }}>
-                {profile.department ? <DepartmentTag id={profile.department} small /> : null}
-                {profile.year ? <span className="caption">{profile.year}</span> : null}
-              </div>
-            </div>
-          </Link>
-        ) : null}
-        {YOU_ITEMS.map(({ to, label, Icon }) => (
-          <NavLink key={to} to={to} className="sidebar__item" style={{ marginTop: '0.25rem' }}>
-            <Icon size={20} aria-hidden="true" />
-            <span>{label}</span>
+      <div className="rail__kattas">
+        <p className="rail__section-title">Department kattas</p>
+        {DEPARTMENTS.map((d) => (
+          <NavLink key={d.id} to={`/kattas/${d.id}`} className="rail__item">
+            <span className="dept-dot" style={{ background: d.cssVar }} aria-hidden="true" />
+            <span>{d.short}</span>
           </NavLink>
         ))}
       </div>
-    </aside>
-  )
-}
 
-export function Sidebar() {
-  return (
-    <>
-      <Rail />
-      <FullSidebar />
-    </>
+      {!installed && canInstall ? (
+        <button
+          className="rail__item"
+          style={{ marginTop: 'auto' }}
+          onClick={() => void promptInstall()}
+        >
+          <Download size={20} strokeWidth={2} aria-hidden="true" />
+          <span className="rail__label">Install app</span>
+        </button>
+      ) : null}
+    </aside>
   )
 }

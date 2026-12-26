@@ -1,444 +1,422 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { ImagePlus, Check, EyeOff, X } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { ImagePlus, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { Sheet } from '../components/Sheet'
-import { AudiencePicker } from '../components/Pickers'
-import { PostCard } from '../components/PostCard'
-import { createPost, getKattas } from '../lib/db'
+import { POST_TYPES, TEAM_KINDS } from '../data/constants'
+import { TopBar } from '../components/TopBar'
+import { Bench } from '../components/Bench'
+import { createPost, createTeam } from '../lib/firestore'
 import { uploadPoster } from '../lib/storage'
-import { CAMPUS_KATTA_ID, POST_TYPES } from '../data/constants'
-import type { Audience, Katta, Poll, Post, TeamInfo } from '../data/types'
+import type { PostAudience, PostType, TeamKind, TeamSeat } from '../data/types'
 
-/** Create post — a sheet that slides up from the bottom. */
 export function CreatePost() {
-  const { profile } = useAuth()
+  const { profile, isModerator } = useAuth()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
 
-  const [type, setType] = useState<Post['type']>('notice')
-  const [title, setTitle] = useState('')
-  const [body, setBody] = useState('')
+  const initialType = (params.get('type') as PostType) || 'post'
+  const [type, setType] = useState<PostType>(initialType)
+  const [audience, setAudience] = useState<PostAudience>('campus')
+  const [title, setTitle] = useState(params.get('event') ? `Team for ${params.get('event')}` : '')
+  const [text, setText] = useState('')
+  const [subject, setSubject] = useState('')
+  const [semester, setSemester] = useState<number>(3)
+  const [link, setLink] = useState('')
   const [eventDate, setEventDate] = useState('')
   const [lastDate, setLastDate] = useState('')
-  const [link, setLink] = useState('')
-  const [posterUrl, setPosterUrl] = useState<string | null>(null)
-  const [audience, setAudience] = useState<Audience>({
-    all: false,
-    departments: profile?.department ? [profile.department] : [],
-    years: []
-  })
-  const [kattas, setKattas] = useState<Katta[]>([])
-  const [kattaId, setKattaId] = useState<string>(CAMPUS_KATTA_ID)
-  const [masked, setMasked] = useState(false)
-  const [skillsText, setSkillsText] = useState('')
-  const [slots, setSlots] = useState('2')
-  const [deadline, setDeadline] = useState('')
-  const [pollOn, setPollOn] = useState(false)
-  const [pollQuestion, setPollQuestion] = useState('')
-  const [pollOptions, setPollOptions] = useState<string[]>(['', ''])
+  const [imageUrl, setImageUrl] = useState<string | null>(null)
+
+  // Team fields
+  const [teamKind, setTeamKind] = useState<TeamKind>('event')
+  const [seats, setSeats] = useState<TeamSeat[]>([
+    { role: 'Lead', uid: profile?.uid ?? null, name: profile?.name ?? 'You', dept: profile?.dept ?? null },
+    { role: 'Anyone', uid: null },
+    { role: 'Anyone', uid: null },
+    { role: 'Anyone', uid: null }
+  ])
+  const [teamRule, setTeamRule] = useState('')
+  const [teamSkills, setTeamSkills] = useState('')
+
   const [uploading, setUploading] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState(false)
-  const [preview, setPreview] = useState(false)
-
-  useEffect(() => {
-    let active = true
-    ;(async () => {
-      const list = await getKattas()
-      if (active) setKattas(list)
-    })()
-    return () => {
-      active = false
-    }
-  }, [])
-
-  const close = () => navigate('/today')
 
   const pickImage = async (file?: File) => {
     if (!file || !profile) return
-    setError(null)
     setUploading(true)
+    setError(null)
     try {
-      setPosterUrl(await uploadPoster(profile.uid, file))
+      setImageUrl(await uploadPoster(profile.uid, file))
     } catch (err) {
-      setError((err as Error).message)
+      setError(err instanceof Error ? err.message : 'Image upload failed.')
     } finally {
       setUploading(false)
     }
   }
 
-  const buildPoll = (): Poll | null => {
-    if (type !== 'post' || !pollOn) return null
-    const options = pollOptions.map((t) => t.trim()).filter(Boolean)
-    if (!pollQuestion.trim() || options.length < 2) return null
-    return {
-      question: pollQuestion.trim(),
-      options: options.map((text, i) => ({ id: `o${i + 1}`, text, votes: 0 })),
-      closesAt: null
-    }
+  const applySihPreset = () => {
+    setTeamKind('event')
+    setSeats([
+      { role: 'Lead', uid: profile?.uid ?? null, name: profile?.name ?? 'You', dept: profile?.dept ?? null },
+      { role: 'Frontend', uid: null },
+      { role: 'Backend', uid: null },
+      { role: 'ML / AI', uid: null },
+      { role: 'Design', uid: null },
+      { role: 'Female member', uid: null }
+    ])
+    setTeamRule('At least one female member, everyone from our college')
+  }
+
+  const setSeatCount = (count: number) => {
+    const clamped = Math.max(2, Math.min(8, count))
+    setSeats((prev) => {
+      if (clamped <= prev.length) return prev.slice(0, clamped)
+      return [
+        ...prev,
+        ...Array.from({ length: clamped - prev.length }, () => ({ role: 'Anyone', uid: null }))
+      ]
+    })
   }
 
   const submit = async () => {
     if (!profile) return
     setError(null)
-    if (!title.trim()) return setError('Add a title.')
-    if (!audience.all && audience.departments.length === 0 && audience.years.length === 0) {
-      return setError('Pick an audience: all college, or some departments and years.')
+
+    if (type === 'team') {
+      if (!title.trim()) return setError('Add a team title.')
+      if (!lastDate) return setError('Pick a last date for requests.')
+      setBusy(true)
+      try {
+        const teamId = await createTeam(
+          {
+            title,
+            kind: teamKind,
+            eventName: params.get('event'),
+            eventPostId: params.get('eventId'),
+            seats,
+            skills: teamSkills
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean),
+            note: text || 'Open seats — tap a seat to request.',
+            rule: teamRule || null,
+            lastDate: new Date(`${lastDate}T23:59:00`).getTime()
+          },
+          profile,
+          audience
+        )
+        navigate(`/teams/${teamId}`, { replace: true })
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not create team.')
+      } finally {
+        setBusy(false)
+      }
+      return
     }
+
+    if (!text.trim() && !title.trim()) return setError('Write something first.')
+    if (type === 'notes' && !link.trim()) return setError('Paste the Google Drive link.')
+    if (type === 'event' && !eventDate) return setError('Pick the event date.')
+
     setBusy(true)
     try {
-      const team: TeamInfo | null =
-        type === 'teamup'
-          ? {
-              skills: skillsText
-                .split(',')
-                .map((s) => s.trim())
-                .filter(Boolean),
-              slots: Math.max(1, Number(slots) || 1),
-              deadline: deadline ? new Date(`${deadline}T23:59:00`).getTime() : null
-            }
-          : null
-      await createPost(
+      const id = await createPost(
         {
-          title,
-          body,
           type,
-          posterUrl,
-          eventDate: eventDate ? new Date(`${eventDate}T09:00:00`) : null,
-          lastDate: lastDate ? new Date(`${lastDate}T23:59:00`) : null,
-          link: link || null,
           audience,
-          kattaId,
-          masked: type === 'ask' && masked,
-          team,
-          poll: buildPoll()
+          title: title || null,
+          text,
+          subject: subject || null,
+          semester: type === 'notes' ? semester : null,
+          imageUrl,
+          link: link || null,
+          eventDate: eventDate ? new Date(`${eventDate}T09:00:00`).getTime() : null,
+          lastDate: lastDate ? new Date(`${lastDate}T23:59:00`).getTime() : null
         },
-        profile
+        profile,
+        isModerator
       )
-      setDone(true)
+      navigate(type === 'event' && !isModerator ? '/' : `/post/${id}`, { replace: true })
     } catch (err) {
-      setError((err as Error).message || 'Could not submit. Try again.')
+      setError(err instanceof Error ? err.message : 'Could not publish.')
     } finally {
       setBusy(false)
     }
   }
 
-  const draft: Post = {
-    id: 'preview',
-    title: title || 'Untitled post',
-    body,
-    type,
-    posterUrl,
-    eventDate: eventDate ? new Date(`${eventDate}T09:00:00`).getTime() : null,
-    lastDate: lastDate ? new Date(`${lastDate}T23:59:00`).getTime() : null,
-    link: link || null,
-    audience,
-    kattaId,
-    masked: type === 'ask' && masked,
-    team:
-      type === 'teamup'
-        ? {
-            skills: skillsText.split(',').map((s) => s.trim()).filter(Boolean),
-            slots: Math.max(1, Number(slots) || 1),
-            deadline: deadline ? new Date(`${deadline}T23:59:00`).getTime() : null
-          }
-        : null,
-    poll: buildPoll(),
-    organiserId: type === 'ask' && masked ? '' : profile?.uid ?? '',
-    organiserName: type === 'ask' && masked ? 'Student' : profile?.name ?? 'You',
-    organiserVerified: !(type === 'ask' && masked),
-    status: 'pending',
-    createdAt: null
-  }
+  const availableTypes = POST_TYPES.filter((t) => t.id !== 'notice' || isModerator)
 
   return (
-    <Sheet open onClose={close} title={done ? undefined : 'Create post'}>
-      {done ? (
-        <div className="stack center" style={{ padding: 'var(--sp-4) 0' }}>
-          <Check size={44} aria-hidden="true" style={{ color: 'var(--accent)', margin: '0 auto' }} />
-          <h2 className="section-title">Sent for approval</h2>
-          <p className="small">A moderator will review your post shortly.</p>
-          <button className="btn" onClick={close}>
-            Done
+    <div>
+      <TopBar
+        title="New post"
+        left={
+          <button className="iconbtn" onClick={() => navigate(-1)} aria-label="Close">
+            <X size={20} strokeWidth={2} aria-hidden="true" />
           </button>
-        </div>
-      ) : (
-        <div className="stack stack--3">
-          <div className="chip-row" role="radiogroup" aria-label="Post type">
-            {POST_TYPES.map((t) => (
-              <button
-                key={t.id}
-                className="chip"
-                role="radio"
-                aria-checked={type === t.id}
-                aria-pressed={type === t.id}
-                onClick={() => setType(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+        }
+      />
 
-          {type === 'ask' ? (
-            <button
-              className="chip"
-              aria-pressed={masked}
-              onClick={() => setMasked((v) => !v)}
-              style={{ alignSelf: 'flex-start' }}
-            >
-              <EyeOff size={15} aria-hidden="true" /> {masked ? 'Posting as Student' : 'Hide my name'}
-            </button>
-          ) : null}
-
-          {type === 'teamup' ? (
-            <div className="stack">
-              <div className="stack">
-                <label className="label" htmlFor="cp-skills">
-                  Skills you need (comma separated)
-                </label>
-                <input
-                  id="cp-skills"
-                  className="field"
-                  value={skillsText}
-                  onChange={(e) => setSkillsText(e.target.value)}
-                  placeholder="Flutter, UI design"
-                />
-              </div>
-              <div className="row" style={{ gap: 'var(--sp-2)' }}>
-                <div className="stack grow">
-                  <label className="label" htmlFor="cp-slots">
-                    Teammates needed
-                  </label>
-                  <input
-                    id="cp-slots"
-                    className="field"
-                    type="number"
-                    min={1}
-                    value={slots}
-                    onChange={(e) => setSlots(e.target.value)}
-                  />
-                </div>
-                <div className="stack grow">
-                  <label className="label" htmlFor="cp-deadline">
-                    Apply by
-                  </label>
-                  <input
-                    id="cp-deadline"
-                    className="field"
-                    type="date"
-                    value={deadline}
-                    onChange={(e) => setDeadline(e.target.value)}
-                  />
-                </div>
-              </div>
-            </div>
-          ) : null}
-
-          <div className="stack">
-            <p className="label" style={{ marginBottom: 0 }}>
-              Post to
-            </p>
-            <div className="chip-row" role="radiogroup" aria-label="Post to a Katta">
-              {kattas.slice(0, 12).map((k) => (
-                <button
-                  key={k.id}
-                  className="chip"
-                  role="radio"
-                  aria-checked={kattaId === k.id}
-                  aria-pressed={kattaId === k.id}
-                  onClick={() => setKattaId(k.id)}
-                >
-                  {k.name}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <label
-            className="card center"
-            style={{ border: '1px dashed var(--line)', cursor: 'pointer' }}
+      <div className="tabs" role="tablist" aria-label="Post type">
+        {availableTypes.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            className="tab-btn"
+            aria-selected={type === t.id}
+            onClick={() => setType(t.id)}
           >
-            {posterUrl ? (
-              <img className="poster" src={posterUrl} alt="Selected poster" />
-            ) : (
-              <span className="stack center" style={{ alignItems: 'center', padding: 'var(--sp-3) 0' }}>
-                <ImagePlus size={26} aria-hidden="true" />
-                <span className="small">{uploading ? 'Compressing…' : 'Add a poster'}</span>
-              </span>
-            )}
-            <input
-              type="file"
-              accept="image/*"
-              className="visually-hidden"
-              onChange={(e) => pickImage(e.target.files?.[0])}
-            />
-          </label>
+            {t.label}
+          </button>
+        ))}
+      </div>
 
-          <div className="stack">
+      <div className="pad stack">
+        <div>
+          <p className="label">Who sees it</p>
+          <div className="row">
+            <button
+              type="button"
+              className={audience === 'campus' ? 'btn btn--sm' : 'btn btn--secondary btn--sm'}
+              onClick={() => setAudience('campus')}
+            >
+              All campus
+            </button>
+            <button
+              type="button"
+              className={audience === 'katta' ? 'btn btn--sm' : 'btn btn--secondary btn--sm'}
+              onClick={() => setAudience('katta')}
+            >
+              Only {profile?.dept} Katta
+            </button>
+          </div>
+        </div>
+
+        {(type === 'event' || type === 'team' || type === 'notes' || type === 'notice' || type === 'doubt') ? (
+          <div>
             <label className="label" htmlFor="cp-title">
-              Title
+              {type === 'doubt' ? 'Question' : 'Title'}
             </label>
             <input
               id="cp-title"
               className="field"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="What is it about?"
+              placeholder={type === 'doubt' ? 'What are you stuck on?' : 'Short, clear title'}
             />
           </div>
+        ) : null}
 
-          <div className="stack">
-            <label className="label" htmlFor="cp-body">
-              Details
-            </label>
-            <textarea
-              id="cp-body"
-              className="field"
-              style={{ paddingTop: 'var(--sp-1)', minHeight: '6rem', resize: 'vertical' }}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              placeholder="Add the important details"
-            />
-          </div>
-
-          {type === 'post' ? (
-            <div className="stack">
-              <button
-                className="chip"
-                aria-pressed={pollOn}
-                style={{ alignSelf: 'flex-start' }}
-                onClick={() => setPollOn((v) => !v)}
-              >
-                {pollOn ? 'Remove poll' : 'Add a poll'}
+        {type === 'team' ? (
+          <>
+            <div className="row between">
+              <span className="label" style={{ margin: 0 }}>
+                Team bench ({seats.length} seats)
+              </span>
+              <button type="button" className="btn btn--secondary btn--sm" onClick={applySihPreset}>
+                SIH preset (6 seats)
               </button>
-
-              {pollOn ? (
-                <div className="card stack stack--2">
-                  <div className="stack">
-                    <label className="label" htmlFor="cp-poll-q">
-                      Poll question
-                    </label>
-                    <input
-                      id="cp-poll-q"
-                      className="field"
-                      value={pollQuestion}
-                      onChange={(e) => setPollQuestion(e.target.value)}
-                      placeholder="Which elective should we pick?"
-                    />
-                  </div>
-                  {pollOptions.map((opt, i) => (
-                    <div className="row" key={i} style={{ gap: 'var(--sp-1)' }}>
-                      <input
-                        className="field grow"
-                        value={opt}
-                        onChange={(e) =>
-                          setPollOptions((list) =>
-                            list.map((v, idx) => (idx === i ? e.target.value : v))
-                          )
-                        }
-                        placeholder={`Option ${i + 1}`}
-                        aria-label={`Option ${i + 1}`}
-                      />
-                      {pollOptions.length > 2 ? (
-                        <button
-                          className="iconbtn"
-                          aria-label={`Remove option ${i + 1}`}
-                          onClick={() =>
-                            setPollOptions((list) => list.filter((_, idx) => idx !== i))
-                          }
-                        >
-                          <X size={20} aria-hidden="true" />
-                        </button>
-                      ) : null}
-                    </div>
-                  ))}
-                  {pollOptions.length < 4 ? (
-                    <button
-                      className="btn btn--ghost btn--sm"
-                      style={{ alignSelf: 'flex-start' }}
-                      onClick={() => setPollOptions((list) => [...list, ''])}
-                    >
-                      Add option
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
             </div>
-          ) : null}
 
-          <div className="row" style={{ gap: 'var(--sp-2)' }}>
-            <div className="stack grow">
-              <label className="label" htmlFor="cp-event">
-                Event date
+            <Bench seats={seats} />
+
+            <div className="row">
+              <label className="label" htmlFor="seat-count" style={{ margin: 0 }}>
+                Seats (2–8)
               </label>
               <input
-                id="cp-event"
+                id="seat-count"
+                type="number"
+                min={2}
+                max={8}
                 className="field"
-                type="date"
-                value={eventDate}
-                onChange={(e) => setEventDate(e.target.value)}
+                style={{ width: 88 }}
+                value={seats.length}
+                onChange={(e) => setSeatCount(Number(e.target.value))}
+              />
+              <select
+                className="field"
+                value={teamKind}
+                onChange={(e) => setTeamKind(e.target.value as TeamKind)}
+              >
+                {TEAM_KINDS.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="stack--1">
+              <p className="label">Seat roles</p>
+              {seats.slice(1).map((s, idx) => (
+                <input
+                  key={idx + 1}
+                  className="field"
+                  placeholder={`Seat ${idx + 2} role (or Anyone)`}
+                  value={s.role}
+                  onChange={(e) =>
+                    setSeats((prev) =>
+                      prev.map((item, i) => (i === idx + 1 ? { ...item, role: e.target.value } : item))
+                    )
+                  }
+                />
+              ))}
+            </div>
+
+            <div>
+              <label className="label" htmlFor="cp-rule">
+                Optional rule
+              </label>
+              <input
+                id="cp-rule"
+                className="field"
+                value={teamRule}
+                onChange={(e) => setTeamRule(e.target.value)}
+                placeholder="e.g. At least one female member"
               />
             </div>
-            <div className="stack grow">
-              <label className="label" htmlFor="cp-last">
+
+            <div>
+              <label className="label" htmlFor="cp-skills">
+                Skills needed (comma-separated)
+              </label>
+              <input
+                id="cp-skills"
+                className="field"
+                value={teamSkills}
+                onChange={(e) => setTeamSkills(e.target.value)}
+                placeholder="React, Figma, Python"
+              />
+            </div>
+          </>
+        ) : null}
+
+        {(type === 'doubt' || type === 'notes') ? (
+          <div className="row">
+            <div className="grow">
+              <label className="label" htmlFor="cp-subject">
+                Subject
+              </label>
+              <input
+                id="cp-subject"
+                className="field"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                placeholder="e.g. Data Structures"
+              />
+            </div>
+            {type === 'notes' ? (
+              <div style={{ width: 110 }}>
+                <label className="label" htmlFor="cp-sem">
+                  Semester
+                </label>
+                <select
+                  id="cp-sem"
+                  className="field"
+                  value={semester}
+                  onChange={(e) => setSemester(Number(e.target.value))}
+                >
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
+                    <option key={s} value={s}>
+                      Sem {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div>
+          <label className="label" htmlFor="cp-text">
+            {type === 'team' ? 'Note' : 'Details'}
+          </label>
+          <textarea
+            id="cp-text"
+            className="field"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Write clearly for your classmates"
+          />
+        </div>
+
+        {(type === 'event' || type === 'team') ? (
+          <div className="row">
+            {type === 'event' ? (
+              <div className="grow">
+                <label className="label" htmlFor="cp-ev-date">
+                  Event date
+                </label>
+                <input
+                  id="cp-ev-date"
+                  type="date"
+                  className="field"
+                  value={eventDate}
+                  onChange={(e) => setEventDate(e.target.value)}
+                />
+              </div>
+            ) : null}
+            <div className="grow">
+              <label className="label" htmlFor="cp-last-date">
                 Last date
               </label>
               <input
-                id="cp-last"
-                className="field"
+                id="cp-last-date"
                 type="date"
+                className="field"
                 value={lastDate}
                 onChange={(e) => setLastDate(e.target.value)}
               />
             </div>
           </div>
+        ) : null}
 
-          <div className="stack">
+        {(type === 'event' || type === 'notes' || type === 'post') ? (
+          <div>
             <label className="label" htmlFor="cp-link">
-              Link (optional)
+              {type === 'notes' ? 'Google Drive link' : 'Link (optional)'}
             </label>
             <input
               id="cp-link"
               className="field"
               type="url"
-              inputMode="url"
               value={link}
               onChange={(e) => setLink(e.target.value)}
-              placeholder="https://"
+              placeholder="https://drive.google.com/..."
             />
           </div>
+        ) : null}
 
-          <div className="stack">
-            <p className="label" style={{ marginBottom: 0 }}>
-              Audience
-            </p>
-            <AudiencePicker value={audience} onChange={setAudience} />
-          </div>
+        {(type === 'post' || type === 'event') ? (
+          <label className="btn btn--secondary" style={{ cursor: 'pointer' }}>
+            <ImagePlus size={18} strokeWidth={2} aria-hidden="true" />
+            <span>{uploading ? 'Uploading image…' : imageUrl ? 'Change image' : 'Add 1 image'}</span>
+            <input
+              type="file"
+              accept="image/*"
+              className="visually-hidden"
+              onChange={(e) => void pickImage(e.target.files?.[0])}
+            />
+          </label>
+        ) : null}
 
-          {error ? (
-            <p className="error-text" role="alert">
-              {error}
-            </p>
-          ) : null}
+        {imageUrl ? <img className="post-image" src={imageUrl} alt="Preview" /> : null}
 
-          <div className="stack">
-            <button className="btn" onClick={() => setPreview(true)}>
-              Preview
-            </button>
-            <button className="btn btn--outline" onClick={submit} disabled={busy || uploading}>
-              {busy ? 'Submitting…' : 'Submit'}
-            </button>
-          </div>
-        </div>
-      )}
+        {type === 'event' && !isModerator ? (
+          <p className="small">Events go live after a moderator checks them.</p>
+        ) : null}
 
-      <Sheet open={preview} onClose={() => setPreview(false)} title="Preview">
-        <PostCard post={draft} />
-        <button className="btn" style={{ marginTop: 'var(--sp-2)' }} onClick={() => setPreview(false)}>
-          Back to editing
+        {error ? (
+          <p className="error-text" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        <button className="btn" onClick={() => void submit()} disabled={busy || uploading}>
+          {busy ? 'Posting…' : type === 'team' ? 'Publish team' : 'Publish'}
         </button>
-      </Sheet>
-    </Sheet>
+      </div>
+    </div>
   )
 }

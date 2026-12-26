@@ -1,10 +1,12 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app'
 import { getAuth, type Auth } from 'firebase/auth'
-import { getDatabase, type Database } from 'firebase/database'
-import { getStorage, type FirebaseStorage } from 'firebase/storage'
+import {
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  type Firestore
+} from 'firebase/firestore'
 
-// Firebase is configured from build-time env vars (see .env.example).
-// Analytics is intentionally NOT initialised — the app is private by default.
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -16,44 +18,26 @@ const firebaseConfig = {
 }
 
 export const isFirebaseConfigured = Boolean(
-  firebaseConfig.apiKey &&
-    firebaseConfig.projectId &&
-    firebaseConfig.appId &&
-    firebaseConfig.databaseURL
+  firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId
 )
 
 let app: FirebaseApp | undefined
 let authInstance: Auth | undefined
-let dbInstance: Database | undefined
-let storageInstance: FirebaseStorage | undefined
+let dbInstance: Firestore | undefined
 
 if (isFirebaseConfigured) {
   app = initializeApp(firebaseConfig)
   authInstance = getAuth(app)
-  dbInstance = getDatabase(app)
-  storageInstance = getStorage(app)
+  dbInstance = initializeFirestore(app, {
+    localCache: persistentLocalCache({
+      tabManager: persistentMultipleTabManager()
+    })
+  })
 } else {
-  // Fail loudly in the console but let the UI render a setup message.
   console.error(
     '[Katta] Firebase is not configured. Copy .env.example to .env and add your project keys.'
   )
 }
 
 export const auth = authInstance as Auth
-export const db = dbInstance as Database
-export const storage = storageInstance as FirebaseStorage
-
-export const MODERATOR_EMAILS = (import.meta.env.VITE_MODERATOR_EMAILS ?? '')
-  .split(',')
-  .map((e) => e.trim().toLowerCase())
-  .filter(Boolean)
-
-/**
- * Returns true only for emails explicitly listed in VITE_MODERATOR_EMAILS.
- * Moderator status is set by an admin (Firebase console) and can never be
- * self-granted from the client.
- */
-export function isModeratorEmail(email: string): boolean {
-  const lower = email.trim().toLowerCase()
-  return MODERATOR_EMAILS.includes(lower)
-}
+export const db = dbInstance as Firestore

@@ -1,123 +1,107 @@
-import { useState, type ReactNode } from 'react'
-import { Check, Copy, Download, MoreVertical, Plus, Share, Smartphone } from 'lucide-react'
-import { Sheet } from './Sheet'
+import { useEffect, useState } from 'react'
+import { Download, PlusSquare, Share } from 'lucide-react'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
+import { Sheet } from './Sheet'
 
-function Step({ n, icon, children }: { n: number; icon: ReactNode; children: ReactNode }) {
-  return (
-    <div className="install-step">
-      <span className="install-step__num" aria-hidden="true">{n}</span>
-      <span className="grow">
-        <span className="body" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-          {icon}
-          {children}
-        </span>
-      </span>
-    </div>
-  )
-}
-
-function CopyLinkButton() {
-  const [copied, setCopied] = useState(false)
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.origin)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      /* clipboard may be blocked; the URL is visible below anyway */
-    }
-  }
-  return (
-    <button className="btn btn--outline" onClick={copy}>
-      {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
-      {copied ? 'Link copied' : 'Copy link'}
-    </button>
-  )
-}
-
-interface InstallSheetProps {
-  open: boolean
-  onClose: () => void
-}
+const SNOOZE_KEY = 'katta_install_snooze_until'
+const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000
 
 /**
- * One install sheet used everywhere. It never blocks content: the parent decides
- * when to show it. Android gets the real install box, iPhone gets picture steps,
- * and in-app browsers are told to open in Safari or Chrome.
+ * Install flow:
+ * - Desktop: no popup (left rail shows "Install app" when supported).
+ * - Android: bottom sheet with Install (beforeinstallprompt) or menu steps.
+ * - iPhone: bottom sheet with Share -> Add to Home Screen -> Open as Web App -> Add.
+ * - In-app browsers: ask to open in Chrome or Safari first.
+ * - Never shown when already installed; snoozes 7 days after "Continue in browser".
  */
-export function InstallSheet({ open, onClose }: InstallSheetProps) {
-  const { isIOS, isAndroid, isInApp, canInstall, promptInstall } = useInstallPrompt()
+export function InstallSheet() {
+  const { installed, isIOS, isAndroid, isInApp, canInstall, promptInstall } = useInstallPrompt()
+  const [open, setOpen] = useState(false)
 
-  let title = 'Install Katta'
-  let body: ReactNode
+  useEffect(() => {
+    if (installed) return
+    if (!isIOS && !isAndroid && !isInApp) return
+    const until = Number(localStorage.getItem(SNOOZE_KEY) ?? '0')
+    if (Date.now() < until) return
+    setOpen(true)
+  }, [installed, isIOS, isAndroid, isInApp])
 
-  if (isInApp) {
-    title = 'Open in Safari or Chrome'
-    body = (
-      <div className="stack">
-        <p className="body">
-          You are in an in-app browser. Tap the menu and choose “Open in browser”, then add Katta to
-          your home screen.
-        </p>
-        <CopyLinkButton />
-        <p className="caption">{window.location.origin}</p>
-      </div>
-    )
-  } else if (isIOS) {
-    body = (
-      <div className="install-steps">
-        <Step n={1} icon={<Share size={18} aria-hidden="true" />}>
-          Tap the Share button in Safari.
-        </Step>
-        <Step n={2} icon={<Plus size={18} aria-hidden="true" />}>
-          Choose “Add to Home Screen”.
-        </Step>
-        <Step n={3} icon={<Smartphone size={18} aria-hidden="true" />}>
-          Open Katta from your home screen.
-        </Step>
-        <p className="caption">Notifications need iOS 16.4 or later, and only work once installed.</p>
-      </div>
-    )
-  } else if (isAndroid && canInstall) {
-    body = (
-      <div className="stack">
-        <button
-          className="btn"
-          onClick={async () => {
-            await promptInstall()
-            onClose()
-          }}
-        >
-          <Download size={18} aria-hidden="true" /> Install Katta
-        </button>
-        <button className="btn btn--ghost" onClick={onClose}>
-          Continue in browser
-        </button>
-      </div>
-    )
-  } else {
-    body = (
-      <div className="stack">
-        <p className="body">Open Katta in your phone's browser to install it.</p>
-        <div className="install-steps">
-          <Step n={1} icon={<Smartphone size={18} aria-hidden="true" />}>
-            Open this page on your phone.
-          </Step>
-          <Step n={2} icon={<MoreVertical size={18} aria-hidden="true" />}>
-            Open the browser menu.
-          </Step>
-          <Step n={3} icon={<Plus size={18} aria-hidden="true" />}>
-            Tap “Install app” or “Add to Home screen”.
-          </Step>
-        </div>
-      </div>
-    )
+  const dismiss = () => {
+    localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_MS))
+    setOpen(false)
   }
 
+  if (installed || !open) return null
+
   return (
-    <Sheet open={open} onClose={onClose} title={title}>
-      {body}
+    <Sheet open={open} onClose={dismiss} title="Install Katta">
+      <div className="stack">
+        {isInApp ? (
+          <>
+            <p>
+              You opened Katta inside an in-app browser. Open this link in{' '}
+              <strong>{isIOS ? 'Safari' : 'Chrome'}</strong> first to install it cleanly.
+            </p>
+            <button className="btn btn--secondary" onClick={dismiss}>
+              Continue in browser
+            </button>
+          </>
+        ) : isIOS ? (
+          <>
+            <p>Install Katta on your iPhone in four steps:</p>
+            <ol style={{ margin: 0, paddingLeft: 20 }} className="stack--1">
+              <li>
+                Tap <Share size={15} strokeWidth={2} style={{ display: 'inline', verticalAlign: 'middle' }} />{' '}
+                <strong>Share</strong> in Safari.
+              </li>
+              <li>
+                Tap <PlusSquare size={15} strokeWidth={2} style={{ display: 'inline', verticalAlign: 'middle' }} />{' '}
+                <strong>Add to Home Screen</strong>.
+              </li>
+              <li>
+                Keep <strong>Open as Web App</strong> switched on.
+              </li>
+              <li>
+                Tap <strong>Add</strong>.
+              </li>
+            </ol>
+            <button className="btn btn--secondary" onClick={dismiss}>
+              Continue in browser
+            </button>
+          </>
+        ) : (
+          <>
+            {canInstall ? (
+              <>
+                <p>Install Katta on your phone for one-tap access and offline reading.</p>
+                <button
+                  className="btn"
+                  onClick={async () => {
+                    await promptInstall()
+                    setOpen(false)
+                  }}
+                >
+                  <Download size={18} strokeWidth={2} aria-hidden="true" />
+                  <span>Install</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <p>To install Katta on Android:</p>
+                <ol style={{ margin: 0, paddingLeft: 20 }} className="stack--1">
+                  <li>Tap the browser menu (three dots) at the top right.</li>
+                  <li>
+                    Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.
+                  </li>
+                </ol>
+              </>
+            )}
+            <button className="btn btn--secondary" onClick={dismiss}>
+              Continue in browser
+            </button>
+          </>
+        )}
+      </div>
     </Sheet>
   )
 }

@@ -1,142 +1,161 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Check, X } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { TopBar } from '../components/TopBar'
 import { EmptyState, Spinner } from '../components/EmptyState'
-import {
-  resolveReport,
-  setPostStatus,
-  setUserBlocked,
-  subscribePendingPosts,
-  subscribeReports
-} from '../lib/db'
-import { formatDate, timeAgo } from '../lib/date'
+import { fetchModerationItems, moderatePost, resolveReport } from '../lib/firestore'
 import type { Post, Report } from '../data/types'
 
 export function Moderation() {
-  const { profile } = useAuth()
+  const { isModerator } = useAuth()
   const navigate = useNavigate()
-  const [pending, setPending] = useState<Post[]>([])
-  const [reports, setReports] = useState<Report[]>([])
+  const [pendingEvents, setPendingEvents] = useState<Post[]>([])
+  const [flaggedPosts, setFlaggedPosts] = useState<Post[]>([])
+  const [openReports, setOpenReports] = useState<Report[]>([])
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    if (!profile?.isModerator) return
-    const unsubPending = subscribePendingPosts((list) => {
-      setPending(list)
-      setLoading(false)
-    })
-    const unsubReports = subscribeReports((list) => setReports(list))
-    return () => {
-      unsubPending()
-      unsubReports()
-    }
-  }, [profile?.isModerator])
+  const load = useCallback(async () => {
+    if (!isModerator) return
+    setLoading(true)
+    const data = await fetchModerationItems()
+    setPendingEvents(data.pendingEvents)
+    setFlaggedPosts(data.flaggedPosts)
+    setOpenReports(data.openReports)
+    setLoading(false)
+  }, [isModerator])
 
-  if (!profile?.isModerator) {
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  if (!isModerator) {
     return (
-      <div className="screen stack stack--3">
-        <button className="iconbtn" onClick={() => navigate(-1)} aria-label="Back">
-          <ArrowLeft size={22} aria-hidden="true" />
-        </button>
-        <p className="body">Only moderators can open this screen.</p>
-        <Link to="/today" className="btn">
-          Back to Today
-        </Link>
-      </div>
+      <EmptyState
+        title="Only department moderators can open this screen."
+        actionLabel="Home"
+        onAction={() => navigate('/')}
+      />
     )
   }
 
   return (
-    <>
-      <header className="topbar">
-        <button className="iconbtn" onClick={() => navigate(-1)} aria-label="Back">
-          <ArrowLeft size={22} aria-hidden="true" />
-        </button>
-        <h1 className="section-title">Moderation</h1>
-        <span style={{ width: '2.75rem' }} />
-      </header>
+    <div>
+      <TopBar
+        title="Moderation"
+        left={
+          <button className="iconbtn" onClick={() => navigate(-1)} aria-label="Back">
+            <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
+          </button>
+        }
+      />
 
-      <div className="screen" style={{ paddingTop: 0 }}>
-        <div className="stack stack--3">
-          <section>
-            <p className="week-label">Pending queue</p>
-            {loading ? (
-              <Spinner />
-            ) : pending.length === 0 ? (
-              <EmptyState title="Queue is clear." />
-            ) : (
-              <div className="stack stack--3">
-                {pending.map((post) => (
-                  <div key={post.id} className="card stack">
-                    <p className="card-title">{post.title}</p>
-                    <p className="small">
-                      {post.organiserName} · {timeAgo(post.createdAt)}
-                    </p>
-                    {post.body ? <p className="body">{post.body}</p> : null}
-                    {post.posterUrl ? <img className="poster" src={post.posterUrl} alt="" /> : null}
-                    <div className="row" style={{ gap: 'var(--sp-1)' }}>
-                      <button
-                        className="btn"
-                        style={{ flex: 1 }}
-                        onClick={() => setPostStatus(post.id, 'approved')}
-                      >
-                        <Check size={18} aria-hidden="true" /> Approve
-                      </button>
-                      <button
-                        className="btn btn--outline"
-                        style={{ flex: 1 }}
-                        onClick={() => setPostStatus(post.id, 'rejected')}
-                      >
-                        <X size={18} aria-hidden="true" /> Reject
-                      </button>
-                    </div>
-                    <button
-                      className="btn btn--danger"
-                      onClick={() => setUserBlocked(post.organiserId, true)}
-                    >
-                      Block this user
-                    </button>
-                  </div>
-                ))}
+      {loading ? (
+        <Spinner />
+      ) : (
+        <>
+          <div className="pad">
+            <h2 className="heading" style={{ fontSize: 17 }}>
+              Pending events ({pendingEvents.length})
+            </h2>
+          </div>
+          {pendingEvents.length === 0 ? (
+            <p className="pad small">No pending events.</p>
+          ) : (
+            pendingEvents.map((ev) => (
+              <div key={ev.id} className="feed-row">
+                <p style={{ fontWeight: 700 }}>{ev.title || 'Event'}</p>
+                <p>{ev.text}</p>
+                <p className="small">By {ev.authorName} ({ev.authorDept})</p>
+                <div className="row">
+                  <button
+                    className="btn btn--sm"
+                    onClick={async () => {
+                      await moderatePost(ev.id, 'live')
+                      await load()
+                    }}
+                  >
+                    Approve
+                  </button>
+                  <button
+                    className="btn btn--danger btn--sm"
+                    onClick={async () => {
+                      await moderatePost(ev.id, 'removed')
+                      await load()
+                    }}
+                  >
+                    Reject
+                  </button>
+                </div>
               </div>
-            )}
-          </section>
+            ))
+          )}
 
-          <section>
-            <p className="week-label">Reports</p>
-            {reports.length === 0 ? (
-              <EmptyState title="No open reports." />
-            ) : (
-              <div className="list-group">
-                {reports.map((report) => (
-                  <div key={report.id} className="list-row" style={{ alignItems: 'flex-start' }}>
-                    <span className="grow stack" style={{ gap: '0.125rem' }}>
-                      <span className="body" style={{ fontWeight: 500 }}>
-                        {report.reason}
-                      </span>
-                      <span className="small">
-                        {report.targetType} · {formatDate(report.createdAt)}
-                      </span>
-                      <span className="row" style={{ gap: 'var(--sp-1)', marginTop: '0.25rem' }}>
-                        <button
-                          className="chip"
-                          onClick={() => setPostStatus(report.targetId, 'removed')}
-                        >
-                          Remove post
-                        </button>
-                        <button className="chip" onClick={() => resolveReport(report.id)}>
-                          Dismiss
-                        </button>
-                      </span>
-                    </span>
-                  </div>
-                ))}
+          <div className="pad">
+            <h2 className="heading" style={{ fontSize: 17 }}>
+              Hidden / reported posts ({flaggedPosts.length})
+            </h2>
+          </div>
+          {flaggedPosts.length === 0 ? (
+            <p className="pad small">No hidden posts.</p>
+          ) : (
+            flaggedPosts.map((p) => (
+              <div key={p.id} className="feed-row">
+                <p style={{ fontWeight: 700 }}>{p.title || p.text.slice(0, 60)}</p>
+                <p className="small">{p.reportCount} reports</p>
+                <div className="row">
+                  <button
+                    className="btn btn--secondary btn--sm"
+                    onClick={async () => {
+                      await moderatePost(p.id, 'live')
+                      await load()
+                    }}
+                  >
+                    Restore
+                  </button>
+                  <button
+                    className="btn btn--danger btn--sm"
+                    onClick={async () => {
+                      await moderatePost(p.id, 'removed')
+                      await load()
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
               </div>
-            )}
-          </section>
-        </div>
-      </div>
-    </>
+            ))
+          )}
+
+          <div className="pad">
+            <h2 className="heading" style={{ fontSize: 17 }}>
+              Open reports ({openReports.length})
+            </h2>
+          </div>
+          {openReports.length === 0 ? (
+            <p className="pad small">No open reports.</p>
+          ) : (
+            openReports.map((r) => (
+              <div key={r.id} className="feed-row">
+                <p style={{ fontWeight: 700 }}>
+                  {r.targetType} · {r.reason}
+                </p>
+                <p className="small">{r.targetPath}</p>
+                <button
+                  className="btn btn--secondary btn--sm"
+                  style={{ alignSelf: 'flex-start' }}
+                  onClick={async () => {
+                    await resolveReport(r.id)
+                    await load()
+                  }}
+                >
+                  Mark resolved
+                </button>
+              </div>
+            ))
+          )}
+        </>
+      )}
+    </div>
   )
 }

@@ -1,213 +1,89 @@
-/* Katta v2 — "Marigold and indigo" design tokens.
- *
- * Naming note for whoever reads this next:
- * the plan calls indigo the action colour and marigold the attention colour.
- * In this codebase the long-standing variable name for "action / link colour"
- * is --accent, so --accent IS indigo here. Marigold is exposed as --marigold
- * and is used only for unread, urgent and the create button. The plan's literal
- * names are kept as aliases (--primary === --accent, --attention === --marigold).
- *
- * No gradients, no glass. Solid surfaces that stay readable on cheap phones.
- */
+/* Katta v2 design tokens — flat, high-contrast, zero gradients/glass */
 
 :root {
   color-scheme: light dark;
 
-  /* ── Colour — light ─────────────────────────────────────────────────── */
-  --bg:            #F6F7FB;
-  --surface:       #FFFFFF;
-  --surface-solid: #FFFFFF;
-  --surface-2:     #EEF0F6;
-  --text:          #181B2E;
-  --text-2:        #3A3F57;
-  --muted:         #5B6078;
-  --line:          #E1E3EE;
-  --line-2:        #ECEEF5;
+  --surface: #FFFFFF;
+  --page:    #EDEDEA;
+  --ink:     #161616;
+  --muted:   #5E5E59;
+  --line:    #DEDED8;
+  --yellow:  #FFCC14;
+  --yellow-ink: #161616;
+  --danger:  #C81E3A;
 
-  /* Indigo — actions and links */
-  --primary:       #3A36DB;
-  --on-primary:    #FFFFFF;
-  --accent:        #3A36DB; /* alias of --primary in this codebase */
-  --accent-fg:     #FFFFFF;
-  --accent-soft:   rgba(58, 54, 219, 0.10);
-  --accent-grad:   #3A36DB; /* flat — kept so old rules do not show a gradient */
+  --comp: #1D4ED8;
+  --it:   #047857;
+  --aiml: #A81E63;
+  --ecs:  #B23A06;
+  --mech: #6D28D9;
 
-  /* Marigold — unread, urgent, create */
-  --attention:     #FFB000;
-  --marigold:      #FFB000;
-  --on-accent:     #181B2E;
-  --marigold-soft: rgba(255, 176, 0, 0.16);
+  --font: 'Anek Latin', 'Anek Devanagari', system-ui, -apple-system, sans-serif;
 
-  --danger:        #C81E3A;
-  --urgent:        #C81E3A;
-  --success:       #1F8A4C;
+  --radius-btn:    10px;
+  --radius-avatar: 10px;
+  --radius-seat:   8px;
+  --radius-sheet:  14px;
 
-  --ledge:         #B9BCCB;
-  --field-bg:      #FFFFFF;
-  --field:         #5B6078;
+  --tap: 44px;
+  --rail-tablet: 68px;
+  --rail-desktop: 232px;
+  --col-center: 640px;
+  --panel-right: 320px;
 
-  /* Department colours (assigned by an admin; fallbacks match the plan) */
-  --dept-comp: #0F8B8D;
-  --dept-it:   #C2185B;
-  --dept-aiml: #2E7D32;
-  --dept-ecs:  #7B3FB2;
-  --dept-mech: #C75100;
-
-  /* ── Spacing — 4-pt grid ───────────────────────────────────────────── */
-  --sp-1:  0.5rem;
-  --sp-2:  1rem;
-  --sp-3:  1.5rem;
-  --sp-4:  2rem;
-  --sp-5:  2.5rem;
-  --margin: 1rem;
-
-  /* ── Shape — images 12, sheets 20, buttons round ───────────────────── */
-  --radius-card:   0.75rem; /* 12px */
-  --radius-inset:  0.75rem;
-  --radius-field:  0.75rem;
-  --radius-pill:   999px;
-  --radius-sheet:  1.25rem; /* 20px */
-
-  /* ── Touch targets ─────────────────────────────────────────────────── */
-  --tap:    2.75rem; /* 44px */
-  --btn-h:  2.75rem;
-
-  /* ── Type scale (13, 15, 17, 22, 28) ───────────────────────────────── */
-  --t-caption2:  0.8125rem; /* 13 */
-  --t-caption1:  0.8125rem;
-  --t-footnote:  0.9375rem; /* 15 */
-  --t-subhead:   0.9375rem;
-  --t-callout:   0.9375rem;
-  --t-body:      1.0625rem; /* 17 */
-  --t-headline:  1.0625rem;
-  --t-card-title: 1.0625rem;
-  --t-title3:    1.0625rem;
-  --t-title2:    1.375rem;  /* 22 */
-  --t-section:   1.375rem;
-  --t-title1:    1.375rem;
-  --t-largetitle: 1.75rem;  /* 28 */
-  --t-large-title: 1.75rem;
-  --t-small:     0.9375rem;
-
-  /* ── Font — Anek for headings, Mukta for body ──────────────────────── */
-  --font:
-    'Mukta', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    'Noto Sans Devanagari', 'Helvetica Neue', sans-serif;
-  --font-heading:
-    'Anek Latin', 'Anek Devanagari', 'Mukta', -apple-system, BlinkMacSystemFont,
-    'Segoe UI', Roboto, 'Noto Sans Devanagari', sans-serif;
-
-  /* ── Motion — only in response to a tap ────────────────────────────── */
-  --motion: 200ms;
-  --ease:   cubic-bezier(0.32, 0.72, 0, 1);
-
-  /* ── Glass tokens kept as no-ops so old rules stay valid ───────────── */
-  --glass-border: var(--line);
-  --blur-thin:    none;
-  --blur-regular: none;
-  --bar-blur:     none;
-  --shadow-soft:  none;
-  --shadow-card:  none;
-
-  /* ── Desktop shell ─────────────────────────────────────────────────── */
-  --sidebar-w: 232px;
-  --rail-w:    72px;
-  --aside-w:   300px;
+  --sp-1: 8px;
+  --sp-2: 16px;
+  --sp-3: 24px;
+  --sp-4: 32px;
 }
 
-/* ── Colour — dark ───────────────────────────────────────────────────── */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg:            #11131F;
-    --surface:       #1A1D2C;
-    --surface-solid: #1A1D2C;
-    --surface-2:     #22263A;
-    --text:          #EEF0F8;
-    --text-2:        #C6CADD;
-    --muted:         #A3A8C0;
-    --line:          #2C3044;
-    --line-2:        #232739;
+    --surface: #1B1B1B;
+    --page:    #111111;
+    --ink:     #F2F2EE;
+    --muted:   #A6A6A0;
+    --line:    #333333;
+    --yellow:  #FFCC14;
+    --yellow-ink: #161616;
+    --danger:  #F87171;
 
-    --primary:       #9A97FF;
-    --on-primary:    #11131F;
-    --accent:        #9A97FF;
-    --accent-fg:     #11131F;
-    --accent-soft:   rgba(154, 151, 255, 0.14);
-    --accent-grad:   #9A97FF;
-
-    --attention:     #FFC23D;
-    --marigold:      #FFC23D;
-    --on-accent:     #181B2E;
-    --marigold-soft: rgba(255, 194, 61, 0.16);
-
-    --danger:        #FF7A8A;
-    --urgent:        #FF7A8A;
-    --success:       #6CD29A;
-
-    --ledge:         #3A3F57;
-    --field-bg:      #1A1D2C;
-    --field:         #A3A8C0;
+    --comp: #8FADFF;
+    --it:   #46D19D;
+    --aiml: #FF85B5;
+    --ecs:  #FF9B63;
+    --mech: #BEA2FF;
   }
 }
 
 :root[data-theme='light'] {
-  color-scheme: light;
-  --bg:            #F6F7FB;
-  --surface:       #FFFFFF;
-  --surface-solid: #FFFFFF;
-  --surface-2:     #EEF0F6;
-  --text:          #181B2E;
-  --text-2:        #3A3F57;
-  --muted:         #5B6078;
-  --line:          #E1E3EE;
-  --line-2:        #ECEEF5;
-  --primary:       #3A36DB;
-  --on-primary:    #FFFFFF;
-  --accent:        #3A36DB;
-  --accent-fg:     #FFFFFF;
-  --accent-soft:   rgba(58, 54, 219, 0.10);
-  --accent-grad:   #3A36DB;
-  --attention:     #FFB000;
-  --marigold:      #FFB000;
-  --on-accent:     #181B2E;
-  --marigold-soft: rgba(255, 176, 0, 0.16);
-  --danger:        #C81E3A;
-  --urgent:        #C81E3A;
-  --success:       #1F8A4C;
-  --ledge:         #B9BCCB;
-  --field-bg:      #FFFFFF;
-  --field:         #5B6078;
+  --surface: #FFFFFF;
+  --page:    #EDEDEA;
+  --ink:     #161616;
+  --muted:   #5E5E59;
+  --line:    #DEDED8;
+  --yellow:  #FFCC14;
+  --yellow-ink: #161616;
+  --danger:  #C81E3A;
+  --comp: #1D4ED8;
+  --it:   #047857;
+  --aiml: #A81E63;
+  --ecs:  #B23A06;
+  --mech: #6D28D9;
 }
 
 :root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg:            #11131F;
-  --surface:       #1A1D2C;
-  --surface-solid: #1A1D2C;
-  --surface-2:     #22263A;
-  --text:          #EEF0F8;
-  --text-2:        #C6CADD;
-  --muted:         #A3A8C0;
-  --line:          #2C3044;
-  --line-2:        #232739;
-  --primary:       #9A97FF;
-  --on-primary:    #11131F;
-  --accent:        #9A97FF;
-  --accent-fg:     #11131F;
-  --accent-soft:   rgba(154, 151, 255, 0.14);
-  --accent-grad:   #9A97FF;
-  --attention:     #FFC23D;
-  --marigold:      #FFC23D;
-  --on-accent:     #181B2E;
-  --marigold-soft: rgba(255, 194, 61, 0.16);
-  --danger:        #FF7A8A;
-  --urgent:        #FF7A8A;
-  --success:       #6CD29A;
-  --ledge:         #3A3F57;
-  --field-bg:      #1A1D2C;
-  --field:         #A3A8C0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root { --motion: 1ms; }
+  --surface: #1B1B1B;
+  --page:    #111111;
+  --ink:     #F2F2EE;
+  --muted:   #A6A6A0;
+  --line:    #333333;
+  --yellow:  #FFCC14;
+  --yellow-ink: #161616;
+  --danger:  #F87171;
+  --comp: #8FADFF;
+  --it:   #46D19D;
+  --aiml: #FF85B5;
+  --ecs:  #FF9B63;
+  --mech: #BEA2FF;
 }

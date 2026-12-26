@@ -1,52 +1,31 @@
+import { departmentById } from '../data/constants'
+
 interface AvatarProps {
   name?: string | null
   src?: string | null
+  dept?: string | null
   large?: boolean
   alt?: string
 }
 
-/** Circular avatar — photo if available, else first initial. */
-export function Avatar({ name, src, large, alt }: AvatarProps) {
-  const initial = (name ?? '').trim().charAt(0).toUpperCase()
-  const size = large ? '76px' : '32px'
-  const fontSize = large ? '1.75rem' : '0.875rem'
+function initials(name?: string | null): string {
+  if (!name) return '?'
+  const parts = name.trim().split(/\s+/)
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+}
 
-  const base: React.CSSProperties = {
-    width: size,
-    height: size,
-    minWidth: size,
-    borderRadius: '50%',
-    overflow: 'hidden',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontWeight: 700,
-    fontSize,
-    flexShrink: 0,
-    background: src ? 'transparent' : 'var(--field)',
-    color: 'var(--muted)',
-    // Instagram-style gradient ring
-    outline: '2px solid transparent',
-    outlineOffset: '2px',
-  }
+export function Avatar({ name, src, dept, large, alt }: AvatarProps) {
+  const color = departmentById(dept ?? undefined)?.cssVar ?? 'var(--ink)'
+  const cls = large ? 'avatar avatar--lg' : 'avatar'
 
   if (src) {
-    return (
-      <img
-        style={{ ...base, objectFit: 'cover' }}
-        src={src}
-        alt={alt ?? `${name ?? 'Student'} photo`}
-      />
-    )
+    return <img className={cls} src={src} alt={alt ?? name ?? 'Avatar'} />
   }
 
   return (
-    <span
-      style={base}
-      role="img"
-      aria-label={alt ?? `${name ?? 'Student'}'s avatar`}
-    >
-      {initial || '?'}
+    <span className={cls} style={{ background: color }} aria-label={alt ?? name ?? 'Avatar'}>
+      {initials(name)}
     </span>
   )
 }

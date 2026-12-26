@@ -1,163 +1,161 @@
-/** Milliseconds since epoch, as stored in Realtime Database. */
+import type { DeptId } from './constants'
+
 export type DbTime = number
 
-export interface AppUser {
+export type RequestPolicy = 'anyone' | 'dept' | 'nobody'
+
+export interface UserProfile {
   uid: string
   name: string
-  email: string // hidden from other students
-  department: string
+  dept: DeptId | string
   year: string
   skills: string[]
-  photoURL: string | null
-  isModerator: boolean
+  openToTeam: boolean
+  photoUrl: string | null
+  requestPolicy: RequestPolicy
+  lastPostAt: DbTime | null
   onboardingComplete: boolean
   createdAt: DbTime | null
 }
 
-/** Audience targeting: college-wide, or any mix of departments and years. */
-export interface Audience {
-  all: boolean
-  departments: string[]
-  years: string[]
+export interface PrivateUser {
+  email: string
 }
 
-export type PostStatus = 'pending' | 'approved' | 'rejected' | 'removed'
-export type PostType = 'post' | 'ask' | 'teamup' | 'event' | 'notice' | 'poster'
-
-/** What a Team-up post needs. */
-export interface TeamInfo {
-  skills: string[]
-  slots: number
-  deadline: DbTime | null
-}
-
-/** Cached totals written by Cloud Functions, never by clients. */
-export interface PostCounts {
-  replies: number
-  helpful: number
-}
+export type PostType = 'post' | 'doubt' | 'event' | 'team' | 'notes' | 'notice'
+export type PostAudience = 'campus' | 'katta'
+export type PostStatus = 'live' | 'pending' | 'hidden' | 'removed'
 
 export interface Post {
   id: string
-  title: string
-  body: string
   type: PostType
-  posterUrl: string | null
-  media?: string[]
+  audience: PostAudience
+  authorUid: string
+  authorName: string
+  authorDept: string
+  title?: string | null
+  text: string
   subject?: string | null
-  team?: TeamInfo | null
-  counts?: PostCounts | null
-  eventDate: DbTime | null
-  lastDate: DbTime | null // last date to apply / register
-  link: string | null
-  audience: Audience
-  kattaId?: string | null
-  /** The answer the asker marked as accepted, on an Ask. */
-  acceptedCommentId?: string | null
-  /** Poll attached to a Post. Counts come from Cloud Functions. */
-  poll?: Poll | null
-  /** Phase 4 — "hide my name" Ask. The real author lives in maskedAuthors/{pid}. */
-  masked?: boolean
-  organiserId: string
-  organiserName: string
-  organiserVerified: boolean
+  semester?: number | null
+  imageUrl?: string | null
+  link?: string | null
+  eventDate?: DbTime | null
+  lastDate?: DbTime | null
+  teamId?: string | null
+  acceptedReplyId?: string | null
+  likeCount: number
+  replyCount: number
+  reportCount: number
   status: PostStatus
-  createdAt: DbTime | null
+  createdAt: DbTime
 }
 
-export type KattaType = 'campus' | 'dept' | 'interest'
-
-/** A community. Campus and department Kattas always exist; interest Kattas are opt-in. */
-export interface Katta {
-  id: string
-  type: KattaType
-  name: string
-  about: string
-  deptId: string | null
-}
-
-/** One reply. `parentId` gives a single level of threading. */
-export interface Comment {
+export interface Reply {
   id: string
   authorUid: string
   authorName: string
-  body: string
-  parentId: string | null
-  /** Set on the one answer the asker accepted. */
-  accepted?: boolean
-  createdAt: DbTime | null
-}
-
-export interface PollOption {
-  id: string
+  authorDept: string
   text: string
-  votes: number
+  createdAt: DbTime
 }
 
-/** A simple poll attached to a Post. Counts are written by Cloud Functions. */
-export interface Poll {
-  question: string
-  options: PollOption[]
-  closesAt: DbTime | null
+export type TeamKind = 'event' | 'mini_project' | 'study_group' | 'sports'
+export type TeamStatus = 'open' | 'closed'
+
+export interface TeamSeat {
+  role: string
+  uid: string | null
+  name?: string | null
+  dept?: string | null
 }
 
-/** Someone asks the Library for material; another student fills it. */
-export interface NoteRequest {
-  id: string
-  department: string
-  year: string
-  semester: number
-  subject: string
-  note: string
-  requesterId: string
-  requesterName: string
-  filledBy: string | null
-  createdAt: DbTime | null
-}
-
-export type NotificationType = 'reply' | 'accepted' | 'team' | 'notice' | 'reminder'
-
-/** Written by Cloud Functions. A student reads only their own. */
-export interface AppNotification {
-  id: string
-  type: NotificationType
-  text: string
-  link: string | null
-  createdAt: DbTime | null
-  read: boolean
-}
-
-export type NoteType = 'notes' | 'paper' | 'lab' | 'syllabus'
-
-export interface Note {
+export interface Team {
   id: string
   title: string
-  department: string
+  kind: TeamKind
+  eventName?: string | null
+  eventPostId?: string | null
+  ownerUid: string
+  ownerName: string
+  ownerDept: string
+  ownerYear: string
+  seats: TeamSeat[]
+  memberUids: string[]
+  memberDepts: string[]
+  skills: string[]
+  openCount: number
+  note: string
+  rule?: string | null
+  lastDate: DbTime
+  status: TeamStatus
+  chatId?: string | null
+  createdAt: DbTime
+}
+
+export type TeamRequestStatus = 'pending' | 'accepted' | 'declined'
+
+export interface TeamRequest {
+  uid: string
+  name: string
+  dept: string
   year: string
-  semester: number
-  subject: string
-  type: NoteType
-  fileUrl: string
-  fileName: string
-  uploadedBy: string
-  uploadedByName: string
-  createdAt: DbTime | null
+  seatIndex: number
+  note: string
+  status: TeamRequestStatus
+  createdAt: DbTime
+}
+
+export type FriendshipStatus = 'pending' | 'accepted' | 'declined'
+
+export interface Friendship {
+  id: string // `${uidA}_${uidB}` sorted
+  uids: [string, string]
+  status: FriendshipStatus
+  requestedBy: string
+  note?: string | null
+  names?: Record<string, string>
+  depts?: Record<string, string>
+  updatedAt: DbTime
+}
+
+export type ChatType = 'dm' | 'team'
+
+export interface Chat {
+  id: string
+  type: ChatType
+  title?: string | null
+  teamId?: string | null
+  memberUids: string[]
+  memberNames?: Record<string, string>
+  memberDepts?: Record<string, string>
+  lastMessage: string
+  lastAt: DbTime
+  unread: Record<string, number>
+}
+
+export interface ChatMessage {
+  id: string
+  from: string
+  fromName: string
+  text: string
+  imageUrl?: string | null
+  replyToId?: string | null
+  replyToText?: string | null
+  at: DbTime
 }
 
 export interface Report {
   id: string
-  targetType: 'post' | 'comment'
-  targetId: string
+  targetPath: string
+  targetType: 'post' | 'reply' | 'chat' | 'user'
+  reporterUid: string
   reason: string
-  reporterId: string
-  createdAt: DbTime | null
+  snapshot?: unknown
   resolved: boolean
+  createdAt: DbTime
 }
 
-/** A campus event shown to logged-out visitors. No student names or photos. */
-export interface PublicEvent {
-  id: string
-  title: string
-  date: DbTime | null
-  venue: string | null
+export interface ModeratorDoc {
+  uid: string
+  dept: string
 }

@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { X } from 'lucide-react'
 
 interface SheetProps {
   open: boolean
@@ -7,19 +8,14 @@ interface SheetProps {
   children: ReactNode
 }
 
-/** A bottom sheet that slides up. Closes on scrim tap or Escape. */
 export function Sheet({ open, onClose, title, children }: SheetProps) {
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
     }
-    document.addEventListener('keydown', onKey)
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
-    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
   if (!open) return null
@@ -27,9 +23,18 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
   return (
     <>
       <div className="scrim" onClick={onClose} aria-hidden="true" />
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
-        <div className="sheet__grip" />
-        {title ? <h2 className="section-title" style={{ marginBottom: 'var(--sp-2)' }}>{title}</h2> : null}
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={title ?? 'Dialog'}>
+        <div className="sheet__grip" aria-hidden="true" />
+        {title ? (
+          <div className="row between" style={{ marginBottom: 12 }}>
+            <h2 className="heading" style={{ fontSize: 18 }}>
+              {title}
+            </h2>
+            <button className="iconbtn" onClick={onClose} aria-label="Close">
+              <X size={20} strokeWidth={2} aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
         {children}
       </div>
     </>
