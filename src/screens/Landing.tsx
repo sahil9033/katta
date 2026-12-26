@@ -17,6 +17,7 @@ import {
   TEAM_KINDS,
   YEARS
 } from '../data/constants'
+import { requestInstallPrompt } from '../lib/installPrompt'
 import '../styles/landing.css'
 
 const FEATURES = [
@@ -132,6 +133,9 @@ export function Landing() {
   const pageRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const magnetRef = useRef<HTMLAnchorElement>(null)
+
+  // On mobile, tapping a link pops the install popup (see InstallSheet).
+  const nudgeInstall = () => requestInstallPrompt()
 
   const currentDept = DEPARTMENTS.find((d) => d.id === activeDept) ?? DEPARTMENTS[0]
 
@@ -273,10 +277,20 @@ export function Landing() {
           </nav>
 
           <div className="dl-nav__actions">
-            <Link to="/login" className="dl-btn dl-btn--secondary" style={{ minHeight: 38 }}>
+            <Link
+              to="/login"
+              className="dl-btn dl-btn--secondary"
+              style={{ minHeight: 38 }}
+              onClick={nudgeInstall}
+            >
               Log in
             </Link>
-            <Link to="/signup" className="dl-btn dl-btn--primary" style={{ minHeight: 38 }}>
+            <Link
+              to="/signup"
+              className="dl-btn dl-btn--primary"
+              style={{ minHeight: 38 }}
+              onClick={nudgeInstall}
+            >
               Join Katta
             </Link>
           </div>
@@ -306,11 +320,12 @@ export function Landing() {
                   ref={magnetRef}
                   to="/signup"
                   className="dl-btn dl-btn--primary dl-btn--magnet"
+                  onClick={nudgeInstall}
                 >
                   <span>Join with college email</span>
                   <ArrowRight size={16} aria-hidden="true" />
                 </Link>
-                <Link to="/login" className="dl-btn dl-btn--secondary">
+                <Link to="/login" className="dl-btn dl-btn--secondary" onClick={nudgeInstall}>
                   Log in
                 </Link>
               </div>
@@ -447,7 +462,7 @@ export function Landing() {
                 join {currentDept.short} department chat.
               </p>
             </div>
-            <Link to="/signup" className="dl-btn dl-btn--primary">
+            <Link to="/signup" className="dl-btn dl-btn--primary" onClick={nudgeInstall}>
               Join {currentDept.short}
             </Link>
           </div>
@@ -502,10 +517,10 @@ export function Landing() {
               <p className="small">Sign up in under a minute with your @{EMAIL_DOMAIN} email.</p>
             </div>
             <div className="row wrap">
-              <Link to="/signup" className="dl-btn dl-btn--primary">
+              <Link to="/signup" className="dl-btn dl-btn--primary" onClick={nudgeInstall}>
                 Create account
               </Link>
-              <Link to="/login" className="dl-btn dl-btn--secondary">
+              <Link to="/login" className="dl-btn dl-btn--secondary" onClick={nudgeInstall}>
                 Log in
               </Link>
             </div>
