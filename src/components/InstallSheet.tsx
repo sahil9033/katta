@@ -34,19 +34,30 @@ export function InstallSheet() {
     setOpen(true)
   }, [installed, isPhone])
 
-  // Open on explicit tap (e.g. Landing page Android / iOS / Desktop buttons or link tap).
+  // Open on explicit tap (e.g. Landing page download button).
   useEffect(() => {
     const onRequest = (e: Event) => {
       const detail = (e as CustomEvent<{ platform?: InstallPlatform }>).detail
       const platform = detail?.platform ?? null
       if (!platform && (installed || !isPhone)) return
+      if (canInstall) {
+        void promptInstall()
+        return
+      }
       openedByTap.current = true
       setForcedPlatform(platform)
       setOpen(true)
     }
     window.addEventListener(INSTALL_PROMPT_EVENT, onRequest)
     return () => window.removeEventListener(INSTALL_PROMPT_EVENT, onRequest)
-  }, [installed, isPhone])
+  }, [installed, isPhone, canInstall, promptInstall])
+
+  // If native install prompt becomes ready while sheet is open from a tap, trigger it automatically.
+  useEffect(() => {
+    if (!open || !openedByTap.current || !canInstall) return
+    setOpen(false)
+    void promptInstall()
+  }, [open, canInstall, promptInstall])
 
   const dismiss = () => {
     if (!openedByTap.current) {

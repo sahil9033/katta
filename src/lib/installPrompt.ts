@@ -1,11 +1,64 @@
 export type InstallPlatform = 'android' | 'ios' | 'desktop'
 
+export interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+}
+
 /** Event fired when a tap/click should surface the app install popup. */
 export const INSTALL_PROMPT_EVENT = 'katta:install-prompt'
 
+let deferredPrompt: BeforeInstallPromptEvent | null = null
+let isAppInstalled = false
+const listeners = new Set<() => void>()
+
+function notifyListeners(): void {
+  listeners.forEach((fn) => fn())
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault()
+    deferredPrompt = e as BeforeInstallPromptEvent
+    notifyListeners()
+  })
+  window.addEventListener('appinstalled', () => {
+    isAppInstalled = true
+    deferredPrompt = null
+    notifyListeners()
+  })
+}
+
+export function getDeferredInstallPrompt(): BeforeInstallPromptEvent | null {
+  return deferredPrompt
+}
+
+export function getIsAppInstalled(): boolean {
+  return isAppInstalled
+}
+
+export async function triggerNativeInstall(): Promise<boolean> {
+  if (!deferredPrompt) return false
+  const promptEvent = deferredPrompt
+  await promptEvent.prompt()
+  const choice = await promptEvent.userChoice
+  if (choice.outcome === 'accepted') {
+    deferredPrompt = null
+    notifyListeners()
+  }
+  return choice.outcome === 'accepted'
+}
+
+export function subscribeInstallState(fn: () => void): () => void {
+  listeners.add(fn)
+  return () => {
+    listeners.delete(fn)
+  }
+}
+
 /**
  * Ask the install popup to open. When `platform` is passed, forces the sheet
- * open for that platform (used by the Landing page's Android / iOS / Desktop buttons).
+ * open for that platform (used when native beforeinstallprompt is unavailable).
  */
 export function requestInstallPrompt(platform?: InstallPlatform): void {
   if (typeof window === 'undefined') return

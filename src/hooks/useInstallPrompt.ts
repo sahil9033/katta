@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
-}
+import {
+  getDeferredInstallPrompt,
+  getIsAppInstalled,
+  subscribeInstallState,
+  triggerNativeInstall
+} from '../lib/installPrompt'
 
 function detectStandalone(): boolean {
   if (typeof window === 'undefined') return false
@@ -55,31 +56,23 @@ export interface InstallState {
   promptInstall: () => Promise<void>
 }
 
-/** Handles the PWA install box on Android and the Add-to-Home-Screen steps on iPhone. */
+/** Handles the PWA install box on Android/Desktop and the Add-to-Home-Screen steps on iPhone. */
 export function useInstallPrompt(): InstallState {
-  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
-  const [installed, setInstalled] = useState(detectStandalone())
+  const [canInstall, setCanInstall] = useState(() => Boolean(getDeferredInstallPrompt()))
+  const [installed, setInstalled] = useState(() => detectStandalone() || getIsAppInstalled())
 
   useEffect(() => {
-    const onPrompt = (e: Event) => {
-      e.preventDefault()
-      setDeferred(e as BeforeInstallPromptEvent)
+    const sync = () => {
+      setCanInstall(Boolean(getDeferredInstallPrompt()))
+      setInstalled(detectStandalone() || getIsAppInstalled())
     }
-    const onInstalled = () => setInstalled(true)
-    window.addEventListener('beforeinstallprompt', onPrompt)
-    window.addEventListener('appinstalled', onInstalled)
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onPrompt)
-      window.removeEventListener('appinstalled', onInstalled)
-    }
+    sync()
+    return subscribeInstallState(sync)
   }, [])
 
   const promptInstall = useCallback(async () => {
-    if (!deferred) return
-    await deferred.prompt()
-    await deferred.userChoice
-    setDeferred(null)
-  }, [deferred])
+    await triggerNativeInstall()
+  }, [])
 
   return {
     installed,
@@ -87,7 +80,7 @@ export function useInstallPrompt(): InstallState {
     isIOSDevice: detectIOSDevice(),
     isAndroid: detectAndroid(),
     isInApp: detectInApp(),
-    canInstall: Boolean(deferred),
+    canInstall,
     promptInstall
   }
 }
