@@ -5,7 +5,12 @@ import { useAuth } from '../context/AuthContext'
 import { TopBar } from '../components/TopBar'
 import { PostRow } from '../components/PostRow'
 import { Bench } from '../components/Bench'
+import { Avatar } from '../components/Avatar'
 import { EmptyState, Spinner } from '../components/EmptyState'
+import { IconButton } from '../components/ui/icon-button'
+import { Button } from '../components/ui/button'
+import { Card, CardContent, CardHeader } from '../components/ui/card'
+import { TextArea } from '../components/ui/text-area'
 import {
   addReply,
   fetchPostById,
@@ -69,9 +74,11 @@ export function PostDetail() {
       <TopBar
         title={post.type === 'doubt' ? 'Doubt' : 'Post'}
         left={
-          <button className="iconbtn" onClick={() => navigate(-1)} aria-label="Back">
-            <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
-          </button>
+          <IconButton
+            icon={<ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />}
+            label="Back"
+            onClick={() => navigate(-1)}
+          />
         }
       />
 
@@ -87,12 +94,18 @@ export function PostDetail() {
       />
 
       {team ? (
-        <div className="feed-row">
-          <Bench seats={team.seats} />
-          <Link to={`/teams/${team.id}`} className="btn btn--secondary btn--sm" style={{ alignSelf: 'flex-start' }}>
-            Open team
-          </Link>
-        </div>
+        <Card className="feed-card">
+          <CardContent>
+            <Bench seats={team.seats} />
+            <Link
+              to={`/teams/${team.id}`}
+              className="btn btn--secondary btn--sm"
+              style={{ alignSelf: 'flex-start' }}
+            >
+              Open team
+            </Link>
+          </CardContent>
+        </Card>
       ) : null}
 
       <div className="pad stack">
@@ -101,16 +114,19 @@ export function PostDetail() {
         </h2>
 
         <div className="row">
-          <input
-            className="field"
-            placeholder="Write a reply…"
-            value={replyText}
-            onChange={(e) => setReplyText(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && void sendReply()}
-          />
-          <button className="btn" onClick={() => void sendReply()} disabled={busy || !replyText.trim()}>
+          <div className="grow">
+            <TextArea
+              placeholder="Write a reply…"
+              value={replyText}
+              onChange={(e) => setReplyText(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && void sendReply()}
+              minRows={1}
+              maxRows={4}
+            />
+          </div>
+          <Button onClick={() => void sendReply()} disabled={busy || !replyText.trim()}>
             Reply
-          </button>
+          </Button>
         </div>
 
         {replies.length === 0 ? (
@@ -119,34 +135,40 @@ export function PostDetail() {
           replies.map((r) => {
             const accepted = post.acceptedReplyId === r.id
             return (
-              <div key={r.id} className="feed-row" style={{ paddingLeft: 0, paddingRight: 0 }}>
-                <div className="row between">
-                  <Link to={`/user/${r.authorUid}`} style={{ fontWeight: 700 }}>
-                    {r.authorName} · {r.authorDept}
-                  </Link>
-                  <span className="small">{formatShort(r.createdAt)}</span>
-                </div>
-                <p>{r.text}</p>
-                {accepted ? (
-                  <p className="row small" style={{ color: 'var(--it)', fontWeight: 700 }}>
-                    <CheckCircle2 size={15} strokeWidth={2} aria-hidden="true" />
-                    <span>Accepted answer</span>
-                  </p>
-                ) : null}
-                {post.type === 'doubt' && isAuthor ? (
-                  <button
-                    className="btn btn--secondary btn--sm"
-                    style={{ alignSelf: 'flex-start' }}
-                    onClick={async () => {
-                      const next = accepted ? null : r.id
-                      await markAcceptedReply(post.id, next)
-                      setPost((prev) => (prev ? { ...prev, acceptedReplyId: next } : prev))
-                    }}
-                  >
-                    {accepted ? 'Unmark accepted' : 'Mark as accepted answer'}
-                  </button>
-                ) : null}
-              </div>
+              <Card as="article" key={r.id}>
+                <CardHeader
+                  icon={<Avatar name={r.authorName} dept={r.authorDept} />}
+                  title={
+                    <Link to={`/user/${r.authorUid}`}>
+                      {r.authorName} · {r.authorDept}
+                    </Link>
+                  }
+                  description={formatShort(r.createdAt)}
+                />
+                <CardContent>
+                  <p>{r.text}</p>
+                  {accepted ? (
+                    <p className="row small" style={{ color: 'var(--it)', fontWeight: 700 }}>
+                      <CheckCircle2 size={15} strokeWidth={2} aria-hidden="true" />
+                      <span>Accepted answer</span>
+                    </p>
+                  ) : null}
+                  {post.type === 'doubt' && isAuthor ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      style={{ alignSelf: 'flex-start' }}
+                      onClick={async () => {
+                        const next = accepted ? null : r.id
+                        await markAcceptedReply(post.id, next)
+                        setPost((prev) => (prev ? { ...prev, acceptedReplyId: next } : prev))
+                      }}
+                    >
+                      {accepted ? 'Unmark accepted' : 'Mark as accepted answer'}
+                    </Button>
+                  ) : null}
+                </CardContent>
+              </Card>
             )
           })
         )}

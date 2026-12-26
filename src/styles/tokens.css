@@ -51,6 +51,41 @@
   --sp-2: 16px;
   --sp-3: 24px;
   --sp-4: 32px;
+
+  /* AffectUI bridge — every installed aui component reads these.
+     The layout/text tokens point at Katta tokens, so they follow light/dark on their own. */
+  --aui-font: var(--font);
+  --aui-ink: var(--ink);
+  --aui-muted: var(--muted);
+  --aui-placeholder: var(--muted);
+  --aui-surface: var(--surface);
+  --aui-overlay: var(--surface);
+  --aui-subtle: var(--surface-subtle);
+  --aui-border: var(--line);
+  --aui-border-strong: var(--line-strong);
+  --aui-focus: var(--focus-ring);
+  --aui-shadow-card: var(--shadow-card);
+  --aui-danger: var(--danger);
+  --aui-radius: var(--radius-btn);
+  --aui-radius-sm: 6px;
+  --aui-radius-lg: var(--radius-sheet);
+  --aui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Accents — light values; the dark blocks below restate them. */
+  --aui-primary: #0060E2;
+  --aui-blue: #0060E2;
+  --aui-pink: #E23E7A;
+  --aui-purple: #7C3AED;
+  --aui-green: #1E8A4F;
+  --aui-amber: #E8A400;
+  --aui-red: #C81E3A;
+  --aui-info: #0060E2;
+  --aui-info-soft: rgba(0, 96, 226, 0.10);
+  --aui-success: #1E8A4F;
+  --aui-success-soft: rgba(30, 138, 79, 0.12);
+  --aui-warning: #B25E00;
+  --aui-warning-soft: rgba(232, 164, 0, 0.16);
+  --aui-danger-soft: rgba(200, 30, 58, 0.10);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -77,6 +112,21 @@
     --aiml: #FF85B5;
     --ecs: #FF9B63;
     --mech: #BEA2FF;
+
+    --aui-primary: #4D8DFF;
+    --aui-blue: #4D8DFF;
+    --aui-pink: #F06DB5;
+    --aui-purple: #B98AF0;
+    --aui-green: #5FC88A;
+    --aui-amber: #FFC24D;
+    --aui-red: #FF6B5F;
+    --aui-info: #8AB4FF;
+    --aui-info-soft: rgba(77, 141, 255, 0.16);
+    --aui-success: #5FC88A;
+    --aui-success-soft: rgba(95, 200, 138, 0.16);
+    --aui-warning: #FFB35C;
+    --aui-warning-soft: rgba(255, 179, 92, 0.16);
+    --aui-danger-soft: rgba(255, 107, 95, 0.16);
   }
 }
 
@@ -103,6 +153,21 @@
   --aiml: #A81E63;
   --ecs: #B23A06;
   --mech: #6D28D9;
+
+  --aui-primary: #0060E2;
+  --aui-blue: #0060E2;
+  --aui-pink: #E23E7A;
+  --aui-purple: #7C3AED;
+  --aui-green: #1E8A4F;
+  --aui-amber: #E8A400;
+  --aui-red: #C81E3A;
+  --aui-info: #0060E2;
+  --aui-info-soft: rgba(0, 96, 226, 0.10);
+  --aui-success: #1E8A4F;
+  --aui-success-soft: rgba(30, 138, 79, 0.12);
+  --aui-warning: #B25E00;
+  --aui-warning-soft: rgba(232, 164, 0, 0.16);
+  --aui-danger-soft: rgba(200, 30, 58, 0.10);
 }
 
 :root[data-theme='dark'] {
@@ -126,4 +191,19 @@
   --aiml: #FF85B5;
   --ecs: #FF9B63;
   --mech: #BEA2FF;
+
+  --aui-primary: #4D8DFF;
+  --aui-blue: #4D8DFF;
+  --aui-pink: #F06DB5;
+  --aui-purple: #B98AF0;
+  --aui-green: #5FC88A;
+  --aui-amber: #FFC24D;
+  --aui-red: #FF6B5F;
+  --aui-info: #8AB4FF;
+  --aui-info-soft: rgba(77, 141, 255, 0.16);
+  --aui-success: #5FC88A;
+  --aui-success-soft: rgba(95, 200, 138, 0.16);
+  --aui-warning: #FFB35C;
+  --aui-warning-soft: rgba(255, 179, 92, 0.16);
+  --aui-danger-soft: rgba(255, 107, 95, 0.16);
 }

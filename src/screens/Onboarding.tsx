@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { DEPARTMENTS, SUGGESTED_SKILLS, YEARS } from '../data/constants'
+import { Button } from '../components/ui/button'
+import { TextField } from '../components/ui/text-field'
 
 type Step = 'identity' | 'skills' | 'team'
 
@@ -71,37 +73,33 @@ export function Onboarding() {
               <h1 className="heading" style={{ fontSize: 24 }}>
                 Tell classmates who you are
               </h1>
-              <div>
-                <label className="label" htmlFor="ob-name">
-                  Full name
-                </label>
-                <input
-                  id="ob-name"
-                  className="field"
-                  placeholder="Your name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </div>
+              <TextField
+                id="ob-name"
+                label="Full name"
+                placeholder="Your name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
 
               <div>
                 <p className="label">Department</p>
                 <div className="stack--1">
                   {DEPARTMENTS.map((d) => (
-                    <button
+                    <Button
                       key={d.id}
-                      type="button"
-                      className="btn btn--secondary"
-                      style={{
-                        justifyContent: 'flex-start',
-                        borderColor: dept === d.id ? 'var(--ink)' : 'var(--line)',
-                        borderWidth: dept === d.id ? 2 : 1
-                      }}
+                      variant={dept === d.id ? 'primary' : 'secondary'}
+                      icon={
+                        <span
+                          className="dept-dot"
+                          style={{ background: d.cssVar }}
+                          aria-hidden="true"
+                        />
+                      }
+                      style={{ justifyContent: 'flex-start' }}
                       onClick={() => setDept(d.id)}
                     >
-                      <span className="dept-dot" style={{ background: d.cssVar }} aria-hidden="true" />
-                      <span>{d.name}</span>
-                    </button>
+                      {d.name}
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -110,18 +108,14 @@ export function Onboarding() {
                 <p className="label">Year</p>
                 <div className="row wrap">
                   {YEARS.map((y) => (
-                    <button
+                    <Button
                       key={y.id}
-                      type="button"
-                      className="btn btn--secondary btn--sm"
-                      style={{
-                        borderColor: year === y.id ? 'var(--ink)' : 'var(--line)',
-                        borderWidth: year === y.id ? 2 : 1
-                      }}
+                      size="sm"
+                      variant={year === y.id ? 'primary' : 'secondary'}
                       onClick={() => setYear(y.id)}
                     >
                       {y.id} · {y.name}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -138,28 +132,29 @@ export function Onboarding() {
                 {SUGGESTED_SKILLS.map((s) => {
                   const selected = skills.includes(s)
                   return (
-                    <button
+                    <Button
                       key={s}
-                      type="button"
-                      className={selected ? 'btn btn--sm' : 'btn btn--secondary btn--sm'}
+                      size="sm"
+                      variant={selected ? 'primary' : 'secondary'}
                       onClick={() => toggleSkill(s)}
                     >
                       {s}
-                    </button>
+                    </Button>
                   )
                 })}
               </div>
               <div className="row">
-                <input
-                  className="field"
-                  placeholder="Add another skill"
-                  value={customSkill}
-                  onChange={(e) => setCustomSkill(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCustomSkill())}
-                />
-                <button type="button" className="btn btn--secondary" onClick={addCustomSkill}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <TextField
+                    placeholder="Add another skill"
+                    value={customSkill}
+                    onChange={(e) => setCustomSkill(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCustomSkill())}
+                  />
+                </div>
+                <Button variant="secondary" onClick={addCustomSkill}>
                   Add
-                </button>
+                </Button>
               </div>
             </>
           ) : null}
@@ -173,30 +168,20 @@ export function Onboarding() {
                 Students looking for hackathon, mini-project, or competition teammates can find you
                 in Teams.
               </p>
-              <button
-                type="button"
-                className="btn btn--secondary"
-                style={{
-                  justifyContent: 'flex-start',
-                  borderColor: openToTeam ? 'var(--ink)' : 'var(--line)',
-                  borderWidth: openToTeam ? 2 : 1
-                }}
+              <Button
+                variant={openToTeam ? 'primary' : 'secondary'}
+                style={{ justifyContent: 'flex-start' }}
                 onClick={() => setOpenToTeam(true)}
               >
                 Yes, show me in Looking for a team
-              </button>
-              <button
-                type="button"
-                className="btn btn--secondary"
-                style={{
-                  justifyContent: 'flex-start',
-                  borderColor: !openToTeam ? 'var(--ink)' : 'var(--line)',
-                  borderWidth: !openToTeam ? 2 : 1
-                }}
+              </Button>
+              <Button
+                variant={!openToTeam ? 'primary' : 'secondary'}
+                style={{ justifyContent: 'flex-start' }}
                 onClick={() => setOpenToTeam(false)}
               >
                 Not right now
-              </button>
+              </Button>
             </>
           ) : null}
 
@@ -206,21 +191,18 @@ export function Onboarding() {
             </p>
           ) : null}
 
-          <button className="btn" onClick={next} disabled={busy}>
+          <Button loading={busy} onClick={next}>
             {step === 'team' ? (busy ? 'Saving…' : 'Enter Katta') : 'Continue'}
-          </button>
+          </Button>
 
           {step !== 'identity' ? (
-            <button
-              className="btn btn--ghost"
-              onClick={() => setStep(step === 'team' ? 'skills' : 'identity')}
-            >
+            <Button variant="ghost" onClick={() => setStep(step === 'team' ? 'skills' : 'identity')}>
               Back
-            </button>
+            </Button>
           ) : (
-            <button className="btn btn--ghost" onClick={logOut}>
+            <Button variant="ghost" onClick={logOut}>
               Log out
-            </button>
+            </Button>
           )}
         </div>
       </div>

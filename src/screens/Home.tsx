@@ -7,6 +7,9 @@ import { TopBar } from '../components/TopBar'
 import { PostRow } from '../components/PostRow'
 import { EmptyState, Spinner } from '../components/EmptyState'
 import { Sheet } from '../components/Sheet'
+import { Button } from '../components/ui/button'
+import { Card, CardContent, CardHeader } from '../components/ui/card'
+import { SegmentedControl } from '../components/ui/segmented-control'
 import {
   fetchFeedPage,
   fetchLiveEvents,
@@ -167,89 +170,94 @@ export function Home({ onDeptChange }: { onDeptChange?: (dept: string | null) =>
     }
   }
 
+  const TYPE_LABEL: Record<string, string> = {
+    event: 'Events',
+    post: 'Posts',
+    doubt: 'Doubts',
+    team: 'Teams'
+  }
+
+  const deptOptions = useMemo(
+    () => [
+      { value: 'all', label: 'All campus' },
+      ...DEPARTMENTS.map((d) => ({
+        value: d.id,
+        label: d.short,
+        icon: (
+          <span className="dept-dot" style={{ background: d.cssVar }} aria-hidden="true" />
+        )
+      }))
+    ],
+    []
+  )
+
+  const typeOptions = useMemo(
+    () => [
+      { value: 'all', label: 'All' },
+      ...POST_TYPES.filter((t) => t.id !== 'notice').map((t) => ({
+        value: t.id,
+        label: TYPE_LABEL[t.id] ?? t.label
+      }))
+    ],
+    []
+  )
+
   return (
     <div>
       <TopBar
         title="Home"
         actions={
-          <button className="btn btn--sm" onClick={() => navigate('/create')}>
-            <Plus size={16} strokeWidth={2} aria-hidden="true" />
-            <span>Post</span>
-          </button>
+          <Button size="sm" icon={<Plus size={16} strokeWidth={2} />} onClick={() => navigate('/create')}>
+            Post
+          </Button>
         }
       />
 
-      <div className="tabs" role="tablist" aria-label="Department filter">
-        <button
-          role="tab"
-          className="tab-btn"
-          aria-selected={deptTab === null}
-          onClick={() => selectTab(null)}
-        >
-          All campus
-        </button>
-        {DEPARTMENTS.map((d) => (
-          <button
-            key={d.id}
-            role="tab"
-            className="tab-btn"
-            aria-selected={deptTab === d.id}
-            onClick={() => selectTab(d.id)}
-          >
-            <span className="dept-dot" style={{ background: d.cssVar }} aria-hidden="true" />
-            <span>{d.short}</span>
-          </button>
-        ))}
-      </div>
+      <div className="feed-filters">
+        <SegmentedControl<string>
+          aria-label="Department filter"
+          options={deptOptions}
+          value={deptTab ?? 'all'}
+          onChange={(v) => selectTab(v === 'all' ? null : v)}
+          variant="underline"
+          kind="tabs"
+          size="sm"
+        />
 
-      {/* Type filter row (All, Events, Posts, Doubts, Notes, Teams) */}
-      <div
-        className="row"
-        style={{
-          padding: '8px 14px 2px',
-          overflowX: 'auto',
-          scrollbarWidth: 'none'
-        }}
-      >
-        <button
-          className={typeFilter === 'all' ? 'btn btn--sm' : 'btn btn--secondary btn--sm'}
-          onClick={() => setTypeFilter('all')}
-        >
-          All
-        </button>
-        {POST_TYPES.filter((t) => t.id !== 'notice').map((t) => (
-          <button
-            key={t.id}
-            className={typeFilter === t.id ? 'btn btn--sm' : 'btn btn--secondary btn--sm'}
-            onClick={() => setTypeFilter(t.id)}
-          >
-            {t.id === 'event' ? 'Events' : t.id === 'post' ? 'Posts' : t.id === 'doubt' ? 'Doubts' : t.id === 'team' ? 'Teams' : t.label}
-          </button>
-        ))}
+        <SegmentedControl<string>
+          aria-label="Post type filter"
+          options={typeOptions}
+          value={typeFilter}
+          onChange={(v) => setTypeFilter(v as PostType | 'all')}
+          variant="tray"
+          size="sm"
+        />
       </div>
 
       {/* This week block */}
       {weekPosts.length > 0 ? (
-        <section className="aui-card" style={{ margin: '10px 14px 0' }} aria-label="This week">
-          <div className="row" style={{ gap: 6 }}>
-            <Calendar size={16} strokeWidth={2} aria-hidden="true" />
-            <h2 className="heading" style={{ fontSize: 15 }}>
-              This week
-            </h2>
-          </div>
-          <div className="stack--1">
-            {weekPosts.map((w) => (
-              <Link
-                key={w.id}
-                to={`/post/${w.id}`}
-                className="row between"
-                style={{ padding: '4px 0', borderBottom: '0.5px solid var(--line)' }}
-              >
-                <span style={{ fontWeight: 500 }}>{w.title || w.text.slice(0, 52)}</span>
-                <span className="small">{formatShort(w.lastDate ?? w.eventDate ?? w.createdAt)}</span>
-              </Link>
-            ))}
-          </div>
+        <section style={{ margin: '10px 14px 0' }} aria-label="This week">
+          <Card>
+            <CardHeader
+              icon={<Calendar size={16} strokeWidth={2} />}
+              title="This week"
+              titleAs="h2"
+            />
+            <CardContent>
+              <div className="stack--1">
+                {weekPosts.map((w) => (
+                  <Link
+                    key={w.id}
+                    to={`/post/${w.id}`}
+                    className="row between week-row"
+                  >
+                    <span style={{ fontWeight: 500 }}>{w.title || w.text.slice(0, 52)}</span>
+                    <span className="small">{formatShort(w.lastDate ?? w.eventDate ?? w.createdAt)}</span>
+                  </Link>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         </section>
       ) : null}
 
@@ -282,15 +290,10 @@ export function Home({ onDeptChange }: { onDeptChange?: (dept: string | null) =>
             />
           ))}
           {hasMore ? (
-            <div className="pad">
-              <button
-                className="btn btn--secondary"
-                style={{ width: '100%' }}
-                onClick={loadMore}
-                disabled={loadingMore}
-              >
-                {loadingMore ? 'Loading…' : 'Load more'}
-              </button>
+            <div className="pad" style={{ display: 'flex', justifyContent: 'center' }}>
+              <Button variant="secondary" loading={loadingMore} onClick={loadMore}>
+                Load more
+              </Button>
             </div>
           ) : null}
         </>
@@ -300,9 +303,9 @@ export function Home({ onDeptChange }: { onDeptChange?: (dept: string | null) =>
         <div className="stack">
           <p className="small">Why are you reporting this post?</p>
           {REPORT_REASONS.map((r) => (
-            <button key={r} className="btn btn--secondary" onClick={() => void handleReport(r)}>
+            <Button key={r} variant="secondary" onClick={() => void handleReport(r)}>
               {r}
-            </button>
+            </Button>
           ))}
         </div>
       </Sheet>

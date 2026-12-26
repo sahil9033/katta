@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react'
+import { EmptyState as AuiEmptyState } from './ui/empty-state'
+import { Spinner as AuiSpinner } from './ui/spinner'
+import { Button } from './ui/button'
 
 export function Spinner({ label = 'Loading…' }: { label?: string }) {
   return (
-    <div className="empty" role="status" aria-label={label}>
-      <div className="spinner" />
+    <div className="empty" role="status">
+      <AuiSpinner size={22} />
       <p className="small">{label}</p>
     </div>
   )
@@ -21,14 +24,17 @@ export function EmptyState({
   extra?: ReactNode
 }) {
   return (
-    <div className="empty">
-      <p>{title}</p>
-      {actionLabel && onAction ? (
-        <button className="btn btn--sm" onClick={onAction}>
-          {actionLabel}
-        </button>
-      ) : null}
-      {extra}
-    </div>
+    <AuiEmptyState
+      bare
+      title={title}
+      text={extra}
+      action={
+        actionLabel && onAction ? (
+          <Button variant="secondary" size="sm" onClick={onAction}>
+            {actionLabel}
+          </Button>
+        ) : undefined
+      }
+    />
   )
 }

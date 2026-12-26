@@ -9,6 +9,13 @@ import { DepartmentTag } from '../components/DepartmentTag'
 import { PostRow } from '../components/PostRow'
 import { EmptyState, Spinner } from '../components/EmptyState'
 import { Sheet } from '../components/Sheet'
+import { Button } from '../components/ui/button'
+import { IconButton } from '../components/ui/icon-button'
+import { Card, CardContent } from '../components/ui/card'
+import { Badge } from '../components/ui/badge'
+import { SegmentedControl } from '../components/ui/segmented-control'
+import { Switch } from '../components/ui/switch'
+import { TextField } from '../components/ui/text-field'
 import {
   blockUser,
   fetchSavedPosts,
@@ -101,84 +108,81 @@ function MyProfile() {
         }
       />
 
-      <div className="feed-row">
-        <div className="row" style={{ gap: 14 }}>
-          <label style={{ cursor: 'pointer' }} aria-label="Change profile photo">
-            <Avatar name={profile?.name} src={profile?.photoUrl} dept={profile?.dept} large />
-            <input
-              type="file"
-              accept="image/*"
-              className="visually-hidden"
-              onChange={(e) => void changePhoto(e.target.files?.[0])}
-            />
-          </label>
-          <div className="grow">
-            <h2 className="heading" style={{ fontSize: 20 }}>
-              {profile?.name}
-            </h2>
-            <div className="row">
-              <DepartmentTag id={profile?.dept} />
-              <span className="small">{profile?.year}</span>
+      <Card className="feed-card">
+        <CardContent>
+          <div className="stack">
+            <div className="row" style={{ gap: 14 }}>
+              <label style={{ cursor: 'pointer' }} aria-label="Change profile photo">
+                <Avatar name={profile?.name} src={profile?.photoUrl} dept={profile?.dept} large />
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="visually-hidden"
+                  onChange={(e) => void changePhoto(e.target.files?.[0])}
+                />
+              </label>
+              <div className="grow">
+                <h2 className="heading" style={{ fontSize: 20 }}>
+                  {profile?.name}
+                </h2>
+                <div className="row">
+                  <DepartmentTag id={profile?.dept} />
+                  <span className="small">{profile?.year}</span>
+                </div>
+                <p className="small">{photoBusy ? 'Uploading photo…' : 'Tap photo to change'}</p>
+                {photoError ? <p className="error-text">{photoError}</p> : null}
+              </div>
             </div>
-            <p className="small">{photoBusy ? 'Uploading photo…' : 'Tap photo to change'}</p>
-            {photoError ? <p className="error-text">{photoError}</p> : null}
+
+            <Switch
+              placement="end"
+              checked={Boolean(profile?.openToTeam)}
+              onChange={() => void toggleOpenToTeam()}
+              label="Looking for a team"
+            />
+
+            <div className="stack--1">
+              <div className="row between">
+                <span className="label" style={{ margin: 0 }}>
+                  Skills
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setEditSkills(profile?.skills ?? [])
+                    setSkillsOpen(true)
+                  }}
+                >
+                  Edit skills
+                </Button>
+              </div>
+              <p className="small">
+                {profile?.skills?.length ? profile.skills.join(' · ') : 'No skills added yet.'}
+              </p>
+            </div>
+
+            {isModerator ? (
+              <Link to="/moderation" className="btn btn--secondary">
+                Moderation queue
+              </Link>
+            ) : null}
           </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        <div className="row between">
-          <span>Looking for a team</span>
-          <button
-            className={profile?.openToTeam ? 'btn btn--sm' : 'btn btn--secondary btn--sm'}
-            onClick={() => void toggleOpenToTeam()}
-          >
-            {profile?.openToTeam ? 'On' : 'Off'}
-          </button>
-        </div>
-
-        <div className="stack--1">
-          <div className="row between">
-            <span className="label" style={{ margin: 0 }}>
-              Skills
-            </span>
-            <button
-              className="btn btn--ghost btn--sm"
-              onClick={() => {
-                setEditSkills(profile?.skills ?? [])
-                setSkillsOpen(true)
-              }}
-            >
-              Edit skills
-            </button>
-          </div>
-          <p className="small">
-            {profile?.skills?.length ? profile.skills.join(' · ') : 'No skills added yet.'}
-          </p>
-        </div>
-
-        {isModerator ? (
-          <Link to="/moderation" className="btn btn--secondary">
-            Moderation queue
-          </Link>
-        ) : null}
-      </div>
-
-      <div className="tabs" role="tablist">
-        <button
-          role="tab"
-          className="tab-btn"
-          aria-selected={tab === 'posts'}
-          onClick={() => setTab('posts')}
-        >
-          My posts
-        </button>
-        <button
-          role="tab"
-          className="tab-btn"
-          aria-selected={tab === 'saved'}
-          onClick={() => setTab('saved')}
-        >
-          Saved
-        </button>
+      <div style={{ padding: '0 14px' }}>
+        <SegmentedControl<'posts' | 'saved'>
+          aria-label="Profile tabs"
+          options={[
+            { value: 'posts', label: 'My posts' },
+            { value: 'saved', label: 'Saved' }
+          ]}
+          value={tab}
+          onChange={(v) => setTab(v)}
+          variant="underline"
+          kind="tabs"
+        />
       </div>
 
       {loading ? (
@@ -199,10 +203,11 @@ function MyProfile() {
             {SUGGESTED_SKILLS.map((s) => {
               const on = editSkills.includes(s)
               return (
-                <button
+                <Button
                   key={s}
                   type="button"
-                  className={on ? 'btn btn--sm' : 'btn btn--secondary btn--sm'}
+                  variant={on ? 'primary' : 'secondary'}
+                  size="sm"
                   onClick={() =>
                     setEditSkills((prev) =>
                       prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]
@@ -210,19 +215,19 @@ function MyProfile() {
                   }
                 >
                   {s}
-                </button>
+                </Button>
               )
             })}
           </div>
           <div className="row">
-            <input
-              className="field"
+            <TextField
+              className="grow"
               placeholder="Custom skill"
               value={newSkill}
               onChange={(e) => setNewSkill(e.target.value)}
             />
-            <button
-              className="btn btn--secondary"
+            <Button
+              variant="secondary"
               onClick={() => {
                 const t = newSkill.trim()
                 if (t && !editSkills.includes(t)) setEditSkills((prev) => [...prev, t])
@@ -230,11 +235,9 @@ function MyProfile() {
               }}
             >
               Add
-            </button>
+            </Button>
           </div>
-          <button className="btn" onClick={() => void saveSkills()}>
-            Save skills
-          </button>
+          <Button onClick={() => void saveSkills()}>Save skills</Button>
         </div>
       </Sheet>
     </div>
@@ -294,118 +297,123 @@ function OtherProfile({ uid }: { uid: string }) {
       <TopBar
         title={other.name}
         left={
-          <button className="iconbtn" onClick={() => navigate(-1)} aria-label="Back">
-            <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
-          </button>
+          <IconButton icon={<ArrowLeft size={20} strokeWidth={2} />} label="Back" onClick={() => navigate(-1)} />
         }
       />
 
-      <div className="feed-row">
-        <div className="row" style={{ gap: 14 }}>
-          <Avatar name={other.name} src={other.photoUrl} dept={other.dept} large />
-          <div>
-            <h2 className="heading" style={{ fontSize: 20 }}>
-              {other.name}
-            </h2>
-            <div className="row">
-              <DepartmentTag id={other.dept} />
-              <span className="small">{other.year}</span>
+      <Card className="feed-card">
+        <CardContent>
+          <div className="stack">
+            <div className="row" style={{ gap: 14 }}>
+              <Avatar name={other.name} src={other.photoUrl} dept={other.dept} large />
+              <div>
+                <h2 className="heading" style={{ fontSize: 20 }}>
+                  {other.name}
+                </h2>
+                <div className="row">
+                  <DepartmentTag id={other.dept} />
+                  <span className="small">{other.year}</span>
+                </div>
+                {other.openToTeam ? <Badge tone="success">Looking for a team</Badge> : null}
+              </div>
             </div>
-            {other.openToTeam ? <p className="small">Looking for a team</p> : null}
-          </div>
-        </div>
 
-        {other.skills.length > 0 ? (
-          <p className="small">Skills: {other.skills.join(' · ')}</p>
-        ) : null}
+            {other.skills.length > 0 ? (
+              <p className="small">Skills: {other.skills.join(' · ')}</p>
+            ) : null}
 
-        <div className="row wrap">
-          {friendship?.status === 'accepted' ? (
-            <>
-              <Link to={`/chats/dm_${friendship.id}`} className="btn btn--sm">
-                <MessageSquare size={16} strokeWidth={2} aria-hidden="true" />
-                <span>Message</span>
-              </Link>
-              <button
-                className="btn btn--secondary btn--sm"
-                onClick={() => void removeFriendship(friendship.id)}
+            <div className="row wrap">
+              {friendship?.status === 'accepted' ? (
+                <>
+                  <Link to={`/chats/dm_${friendship.id}`} className="btn btn--sm">
+                    <MessageSquare size={16} strokeWidth={2} aria-hidden="true" />
+                    <span>Message</span>
+                  </Link>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void removeFriendship(friendship.id)}
+                  >
+                    Remove friend
+                  </Button>
+                </>
+              ) : friendship?.status === 'pending' ? (
+                friendship.requestedBy === me?.uid ? (
+                  <span className="small">Friend request sent</span>
+                ) : (
+                  <>
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        me &&
+                        void respondFriendRequest(
+                          friendship.id,
+                          true,
+                          me,
+                          other.uid,
+                          other.name,
+                          other.dept
+                        )
+                      }
+                    >
+                      Accept friend request
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        me &&
+                        void respondFriendRequest(
+                          friendship.id,
+                          false,
+                          me,
+                          other.uid,
+                          other.name,
+                          other.dept
+                        )
+                      }
+                    >
+                      Decline
+                    </Button>
+                  </>
+                )
+              ) : canSendRequest ? (
+                <Button
+                  size="sm"
+                  icon={<UserPlus size={16} strokeWidth={2} />}
+                  onClick={() => setReqOpen(true)}
+                >
+                  Add friend
+                </Button>
+              ) : (
+                <span className="small">Not accepting friend requests</span>
+              )}
+
+              <Button
+                variant="destructive"
+                size="sm"
+                icon={<ShieldAlert size={16} strokeWidth={2} />}
+                onClick={async () => {
+                  if (!me) return
+                  await blockUser(me.uid, other.uid)
+                  navigate(-1)
+                }}
               >
-                Remove friend
-              </button>
-            </>
-          ) : friendship?.status === 'pending' ? (
-            friendship.requestedBy === me?.uid ? (
-              <span className="small">Friend request sent</span>
-            ) : (
-              <>
-                <button
-                  className="btn btn--sm"
-                  onClick={() =>
-                    me &&
-                    void respondFriendRequest(
-                      friendship.id,
-                      true,
-                      me,
-                      other.uid,
-                      other.name,
-                      other.dept
-                    )
-                  }
-                >
-                  Accept friend request
-                </button>
-                <button
-                  className="btn btn--secondary btn--sm"
-                  onClick={() =>
-                    me &&
-                    void respondFriendRequest(
-                      friendship.id,
-                      false,
-                      me,
-                      other.uid,
-                      other.name,
-                      other.dept
-                    )
-                  }
-                >
-                  Decline
-                </button>
-              </>
-            )
-          ) : canSendRequest ? (
-            <button className="btn btn--sm" onClick={() => setReqOpen(true)}>
-              <UserPlus size={16} strokeWidth={2} aria-hidden="true" />
-              <span>Add friend</span>
-            </button>
-          ) : (
-            <span className="small">Not accepting friend requests</span>
-          )}
-
-          <button
-            className="btn btn--danger btn--sm"
-            onClick={async () => {
-              if (!me) return
-              await blockUser(me.uid, other.uid)
-              navigate(-1)
-            }}
-          >
-            <ShieldAlert size={16} strokeWidth={2} aria-hidden="true" />
-            <span>Block</span>
-          </button>
-        </div>
-      </div>
+                Block
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <Sheet open={reqOpen} onClose={() => setReqOpen(false)} title={`Add ${other.name}`}>
         <div className="stack">
-          <input
-            className="field"
+          <TextField
             placeholder="Optional note (e.g. Same AI&ML project batch)"
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
-          <button className="btn" onClick={() => void sendReq()}>
-            Send friend request
-          </button>
+          <Button onClick={() => void sendReq()}>Send friend request</Button>
         </div>
       </Sheet>
     </div>

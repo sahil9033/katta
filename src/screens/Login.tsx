@@ -3,6 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { EMAIL_DOMAIN } from '../data/constants'
+import { Button } from '../components/ui/button'
+import { IconButton } from '../components/ui/icon-button'
+import { TextField } from '../components/ui/text-field'
+import { Card, CardContent } from '../components/ui/card'
 
 export function Login() {
   const { signIn, sendPasswordReset } = useAuth()
@@ -45,58 +49,58 @@ export function Login() {
     <div className="shell">
       <div className="shell__center" style={{ margin: '0 auto', borderLeft: '1px solid var(--line)' }}>
         <div className="pad stack">
-          <Link to="/" className="iconbtn" style={{ alignSelf: 'flex-start' }} aria-label="Back">
-            <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
-          </Link>
+          <div style={{ alignSelf: 'flex-start' }}>
+            <IconButton
+              icon={<ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />}
+              label="Back"
+              onClick={() => navigate('/')}
+            />
+          </div>
 
           <h1 className="heading" style={{ fontSize: 26 }}>
             Log in
           </h1>
 
-          <div>
-            <label className="label" htmlFor="login-email">
-              College email
-            </label>
-            <input
-              id="login-email"
-              className="field"
-              type="email"
-              autoComplete="email"
-              placeholder={`you@${EMAIL_DOMAIN}`}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
+          <Card>
+            <CardContent>
+              <div className="stack">
+                <TextField
+                  id="login-email"
+                  label="College email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder={`you@${EMAIL_DOMAIN}`}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
 
-          <div>
-            <label className="label" htmlFor="login-password">
-              Password
-            </label>
-            <input
-              id="login-password"
-              className="field"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && submit()}
-            />
-          </div>
+                <TextField
+                  id="login-password"
+                  label="Password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && submit()}
+                />
 
-          {error ? (
-            <p className="error-text" role="alert">
-              {error}
-            </p>
-          ) : null}
-          {notice ? <p className="small">{notice}</p> : null}
+                {error ? (
+                  <p className="error-text" role="alert">
+                    {error}
+                  </p>
+                ) : null}
+                {notice ? <p className="small">{notice}</p> : null}
 
-          <button className="btn" onClick={submit} disabled={busy}>
-            {busy ? 'Logging in…' : 'Log in'}
-          </button>
+                <Button loading={busy} onClick={submit}>
+                  {busy ? 'Logging in…' : 'Log in'}
+                </Button>
 
-          <button className="btn btn--ghost" onClick={reset} disabled={busy}>
-            Forgot password?
-          </button>
+                <Button variant="ghost" onClick={reset} disabled={busy}>
+                  Forgot password?
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
 
           <p className="small" style={{ textAlign: 'center' }}>
             New here? <Link to="/signup" style={{ fontWeight: 700 }}>Create account</Link>

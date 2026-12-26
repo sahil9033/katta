@@ -4,6 +4,11 @@ import { ArrowLeft } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { TopBar } from '../components/TopBar'
 import { Sheet } from '../components/Sheet'
+import { Button } from '../components/ui/button'
+import { IconButton } from '../components/ui/icon-button'
+import { Card, CardContent } from '../components/ui/card'
+import { SegmentedControl } from '../components/ui/segmented-control'
+import { Separator } from '../components/ui/separator'
 import { applyTheme, getTheme, type ThemeChoice } from '../lib/theme'
 import { updateUserProfile } from '../lib/firestore'
 import type { RequestPolicy } from '../data/types'
@@ -42,61 +47,68 @@ export function Settings() {
       <TopBar
         title="Settings"
         left={
-          <button className="iconbtn" onClick={() => navigate(-1)} aria-label="Back">
-            <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
-          </button>
+          <IconButton
+            icon={<ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />}
+            label="Back"
+            onClick={() => navigate(-1)}
+          />
         }
       />
 
-      <div className="feed-row">
-        <p className="label">Theme</p>
-        <div className="row">
-          {(['system', 'light', 'dark'] as const).map((t) => (
-            <button
-              key={t}
-              className={theme === t ? 'btn btn--sm' : 'btn btn--secondary btn--sm'}
-              onClick={() => changeTheme(t)}
-            >
-              {t === 'system' ? 'System' : t === 'light' ? 'Light' : 'Dark'}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Card className="feed-card">
+        <CardContent>
+          <div className="stack">
+            <p className="label">Theme</p>
+            <SegmentedControl<ThemeChoice>
+              aria-label="Theme"
+              fullWidth
+              options={[
+                { value: 'system', label: 'System' },
+                { value: 'light', label: 'Light' },
+                { value: 'dark', label: 'Dark' }
+              ]}
+              value={theme}
+              onChange={(v) => changeTheme(v)}
+            />
+          </div>
+        </CardContent>
+      </Card>
 
-      <div className="feed-row">
-        <p className="label">Who can send friend requests</p>
-        <div className="row wrap">
-          {(
-            [
-              ['anyone', 'Anyone in college'],
-              ['dept', 'My department'],
-              ['nobody', 'Nobody']
-            ] as const
-          ).map(([val, label]) => (
-            <button
-              key={val}
-              className={profile?.requestPolicy === val ? 'btn btn--sm' : 'btn btn--secondary btn--sm'}
-              onClick={() => void changePolicy(val)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Card className="feed-card">
+        <CardContent>
+          <div className="stack">
+            <p className="label">Who can send friend requests</p>
+            <SegmentedControl<RequestPolicy>
+              aria-label="Who can send friend requests"
+              options={[
+                { value: 'anyone', label: 'Anyone in college' },
+                { value: 'dept', label: 'My department' },
+                { value: 'nobody', label: 'Nobody' }
+              ]}
+              value={profile?.requestPolicy ?? 'anyone'}
+              onChange={(v) => void changePolicy(v)}
+            />
+          </div>
+        </CardContent>
+      </Card>
 
-      <div className="feed-row">
-        <Link to="/about" style={{ fontWeight: 600 }}>
-          About &amp; Privacy
-        </Link>
-      </div>
+      <Card className="feed-card">
+        <CardContent>
+          <Link to="/about" style={{ fontWeight: 600 }}>
+            About &amp; Privacy
+          </Link>
+        </CardContent>
+      </Card>
+
+      <Separator />
 
       <div className="pad stack">
-        <button className="btn btn--secondary" onClick={() => void logOut()}>
+        <Button variant="secondary" onClick={() => void logOut()}>
           Log out
-        </button>
-        <button className="btn btn--danger" onClick={() => setConfirmDelete(true)}>
+        </Button>
+        <Button variant="destructive" onClick={() => setConfirmDelete(true)}>
           Delete account
-        </button>
+        </Button>
       </div>
 
       <Sheet
@@ -109,9 +121,14 @@ export function Settings() {
             This removes your profile, posts, and friendships. This cannot be undone.
           </p>
           {error ? <p className="error-text">{error}</p> : null}
-          <button className="btn btn--danger" onClick={() => void handleDelete()} disabled={busy}>
+          <Button
+            variant="destructive"
+            loading={busy}
+            disabled={busy}
+            onClick={() => void handleDelete()}
+          >
             {busy ? 'Deleting…' : 'Delete account permanently'}
-          </button>
+          </Button>
         </div>
       </Sheet>
     </div>

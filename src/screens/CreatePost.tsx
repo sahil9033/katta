@@ -1,10 +1,15 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ImagePlus, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { POST_TYPES, TEAM_KINDS } from '../data/constants'
 import { TopBar } from '../components/TopBar'
 import { Bench } from '../components/Bench'
+import { Button } from '../components/ui/button'
+import { IconButton } from '../components/ui/icon-button'
+import { TextField } from '../components/ui/text-field'
+import { TextArea } from '../components/ui/text-area'
+import { SegmentedControl } from '../components/ui/segmented-control'
 import { createPost, createTeam } from '../lib/firestore'
 import { uploadPoster } from '../lib/storage'
 import type { PostAudience, PostType, TeamKind, TeamSeat } from '../data/types'
@@ -40,6 +45,7 @@ export function CreatePost() {
   const [uploading, setUploading] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   const pickImage = async (file?: File) => {
     if (!file || !profile) return
@@ -151,60 +157,47 @@ export function CreatePost() {
       <TopBar
         title="New post"
         left={
-          <button className="iconbtn" onClick={() => navigate(-1)} aria-label="Close">
-            <X size={20} strokeWidth={2} aria-hidden="true" />
-          </button>
+          <IconButton
+            icon={<X size={20} strokeWidth={2} aria-hidden="true" />}
+            label="Close"
+            onClick={() => navigate(-1)}
+          />
         }
       />
 
-      <div className="tabs" role="tablist" aria-label="Post type">
-        {availableTypes.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            className="tab-btn"
-            aria-selected={type === t.id}
-            onClick={() => setType(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        variant="underline"
+        kind="tabs"
+        aria-label="Post type"
+        value={type}
+        onChange={(v) => setType(v)}
+        options={availableTypes.map((t) => ({ value: t.id, label: t.label }))}
+      />
 
       <div className="pad stack">
         <div>
           <p className="label">Who sees it</p>
-          <div className="row">
-            <button
-              type="button"
-              className={audience === 'campus' ? 'btn btn--sm' : 'btn btn--secondary btn--sm'}
-              onClick={() => setAudience('campus')}
-            >
-              All campus
-            </button>
-            <button
-              type="button"
-              className={audience === 'katta' ? 'btn btn--sm' : 'btn btn--secondary btn--sm'}
-              onClick={() => setAudience('katta')}
-            >
-              Only {profile?.dept} Katta
-            </button>
-          </div>
+          <SegmentedControl
+            variant="tray"
+            size="sm"
+            aria-label="Who sees it"
+            value={audience}
+            onChange={(v) => setAudience(v as PostAudience)}
+            options={[
+              { value: 'campus', label: 'All campus' },
+              { value: 'katta', label: `Only ${profile?.dept} Katta` }
+            ]}
+          />
         </div>
 
         {(type === 'event' || type === 'team' || type === 'notes' || type === 'notice' || type === 'doubt') ? (
-          <div>
-            <label className="label" htmlFor="cp-title">
-              {type === 'doubt' ? 'Question' : 'Title'}
-            </label>
-            <input
-              id="cp-title"
-              className="field"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={type === 'doubt' ? 'What are you stuck on?' : 'Short, clear title'}
-            />
-          </div>
+          <TextField
+            id="cp-title"
+            label={type === 'doubt' ? 'Question' : 'Title'}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={type === 'doubt' ? 'What are you stuck on?' : 'Short, clear title'}
+          />
         ) : null}
 
         {type === 'team' ? (
@@ -213,27 +206,25 @@ export function CreatePost() {
               <span className="label" style={{ margin: 0 }}>
                 Team bench ({seats.length} seats)
               </span>
-              <button type="button" className="btn btn--secondary btn--sm" onClick={applySihPreset}>
+              <Button variant="secondary" size="sm" onClick={applySihPreset}>
                 SIH preset (6 seats)
-              </button>
+              </Button>
             </div>
 
             <Bench seats={seats} />
 
             <div className="row">
-              <label className="label" htmlFor="seat-count" style={{ margin: 0 }}>
-                Seats (2–8)
-              </label>
-              <input
-                id="seat-count"
-                type="number"
-                min={2}
-                max={8}
-                className="field"
-                style={{ width: 88 }}
-                value={seats.length}
-                onChange={(e) => setSeatCount(Number(e.target.value))}
-              />
+              <div style={{ width: 120 }}>
+                <TextField
+                  id="seat-count"
+                  type="number"
+                  min={2}
+                  max={8}
+                  label="Seats (2–8)"
+                  value={seats.length}
+                  onChange={(e) => setSeatCount(Number(e.target.value))}
+                />
+              </div>
               <select
                 className="field"
                 value={teamKind}
@@ -250,9 +241,8 @@ export function CreatePost() {
             <div className="stack--1">
               <p className="label">Seat roles</p>
               {seats.slice(1).map((s, idx) => (
-                <input
+                <TextField
                   key={idx + 1}
-                  className="field"
                   placeholder={`Seat ${idx + 2} role (or Anyone)`}
                   value={s.role}
                   onChange={(e) =>
@@ -264,43 +254,30 @@ export function CreatePost() {
               ))}
             </div>
 
-            <div>
-              <label className="label" htmlFor="cp-rule">
-                Optional rule
-              </label>
-              <input
-                id="cp-rule"
-                className="field"
-                value={teamRule}
-                onChange={(e) => setTeamRule(e.target.value)}
-                placeholder="e.g. At least one female member"
-              />
-            </div>
+            <TextField
+              id="cp-rule"
+              label="Optional rule"
+              value={teamRule}
+              onChange={(e) => setTeamRule(e.target.value)}
+              placeholder="e.g. At least one female member"
+            />
 
-            <div>
-              <label className="label" htmlFor="cp-skills">
-                Skills needed (comma-separated)
-              </label>
-              <input
-                id="cp-skills"
-                className="field"
-                value={teamSkills}
-                onChange={(e) => setTeamSkills(e.target.value)}
-                placeholder="React, Figma, Python"
-              />
-            </div>
+            <TextField
+              id="cp-skills"
+              label="Skills needed (comma-separated)"
+              value={teamSkills}
+              onChange={(e) => setTeamSkills(e.target.value)}
+              placeholder="React, Figma, Python"
+            />
           </>
         ) : null}
 
         {(type === 'doubt' || type === 'notes') ? (
           <div className="row">
             <div className="grow">
-              <label className="label" htmlFor="cp-subject">
-                Subject
-              </label>
-              <input
+              <TextField
                 id="cp-subject"
-                className="field"
+                label="Subject"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="e.g. Data Structures"
@@ -328,43 +305,32 @@ export function CreatePost() {
           </div>
         ) : null}
 
-        <div>
-          <label className="label" htmlFor="cp-text">
-            {type === 'team' ? 'Note' : 'Details'}
-          </label>
-          <textarea
-            id="cp-text"
-            className="field"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Write clearly for your classmates"
-          />
-        </div>
+        <TextArea
+          id="cp-text"
+          label={type === 'team' ? 'Note' : 'Details'}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Write clearly for your classmates"
+        />
 
         {(type === 'event' || type === 'team') ? (
           <div className="row">
             {type === 'event' ? (
               <div className="grow">
-                <label className="label" htmlFor="cp-ev-date">
-                  Event date
-                </label>
-                <input
+                <TextField
                   id="cp-ev-date"
                   type="date"
-                  className="field"
+                  label="Event date"
                   value={eventDate}
                   onChange={(e) => setEventDate(e.target.value)}
                 />
               </div>
             ) : null}
             <div className="grow">
-              <label className="label" htmlFor="cp-last-date">
-                Last date
-              </label>
-              <input
+              <TextField
                 id="cp-last-date"
                 type="date"
-                className="field"
+                label="Last date"
                 value={lastDate}
                 onChange={(e) => setLastDate(e.target.value)}
               />
@@ -373,32 +339,33 @@ export function CreatePost() {
         ) : null}
 
         {(type === 'event' || type === 'notes' || type === 'post') ? (
-          <div>
-            <label className="label" htmlFor="cp-link">
-              {type === 'notes' ? 'Google Drive link' : 'Link (optional)'}
-            </label>
-            <input
-              id="cp-link"
-              className="field"
-              type="url"
-              value={link}
-              onChange={(e) => setLink(e.target.value)}
-              placeholder="https://drive.google.com/..."
-            />
-          </div>
+          <TextField
+            id="cp-link"
+            type="url"
+            label={type === 'notes' ? 'Google Drive link' : 'Link (optional)'}
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="https://drive.google.com/..."
+          />
         ) : null}
 
         {(type === 'post' || type === 'event') ? (
-          <label className="btn btn--secondary" style={{ cursor: 'pointer' }}>
-            <ImagePlus size={18} strokeWidth={2} aria-hidden="true" />
-            <span>{uploading ? 'Uploading image…' : imageUrl ? 'Change image' : 'Add 1 image'}</span>
+          <>
             <input
+              ref={fileRef}
               type="file"
               accept="image/*"
               className="visually-hidden"
               onChange={(e) => void pickImage(e.target.files?.[0])}
             />
-          </label>
+            <Button
+              variant="secondary"
+              icon={<ImagePlus size={18} strokeWidth={2} aria-hidden="true" />}
+              onClick={() => fileRef.current?.click()}
+            >
+              {uploading ? 'Uploading image…' : imageUrl ? 'Change image' : 'Add 1 image'}
+            </Button>
+          </>
         ) : null}
 
         {imageUrl ? <img className="post-image" src={imageUrl} alt="Preview" /> : null}
@@ -413,9 +380,9 @@ export function CreatePost() {
           </p>
         ) : null}
 
-        <button className="btn" onClick={() => void submit()} disabled={busy || uploading}>
+        <Button onClick={() => void submit()} disabled={busy || uploading} loading={busy}>
           {busy ? 'Posting…' : type === 'team' ? 'Publish team' : 'Publish'}
-        </button>
+        </Button>
       </div>
     </div>
   )

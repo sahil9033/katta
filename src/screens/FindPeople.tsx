@@ -9,6 +9,12 @@ import { DepartmentTag } from '../components/DepartmentTag'
 import { Bench } from '../components/Bench'
 import { EmptyState, Spinner } from '../components/EmptyState'
 import { Sheet } from '../components/Sheet'
+import { Button } from '../components/ui/button'
+import { IconButton } from '../components/ui/icon-button'
+import { TextField } from '../components/ui/text-field'
+import { Card, CardContent, CardFooter, CardHeader } from '../components/ui/card'
+import { Badge } from '../components/ui/badge'
+import { SegmentedControl } from '../components/ui/segmented-control'
 import {
   decideTeamRequest,
   fetchMyTeams,
@@ -157,125 +163,114 @@ function FindAndTeams() {
       <TopBar
         title="Find people"
         actions={
-          <button className="btn btn--sm" onClick={() => navigate('/create?type=team')}>
-            <Plus size={16} strokeWidth={2} aria-hidden="true" />
-            <span>Create team</span>
-          </button>
+          <Button
+            size="sm"
+            icon={<Plus size={16} strokeWidth={2} aria-hidden="true" />}
+            onClick={() => navigate('/create?type=team')}
+          >
+            Create team
+          </Button>
         }
       />
 
-      <div className="tabs" role="tablist" aria-label="Find people and teams">
-        <button
-          role="tab"
-          className="tab-btn"
-          aria-selected={tab === 'people'}
-          onClick={() => setTab('people')}
-        >
-          People
-        </button>
-        <button
-          role="tab"
-          className="tab-btn"
-          aria-selected={tab === 'teams'}
-          onClick={() => setTab('teams')}
-        >
-          Open teams ({openTeams.length})
-        </button>
-        <button
-          role="tab"
-          className="tab-btn"
-          aria-selected={tab === 'mine'}
-          onClick={() => setTab('mine')}
-        >
-          My teams ({myTeams.length})
-        </button>
-      </div>
+      <SegmentedControl
+        variant="underline"
+        kind="tabs"
+        aria-label="Find people and teams"
+        value={tab}
+        onChange={(v) => setTab(v as FindTab)}
+        options={[
+          { value: 'people', label: 'People' },
+          { value: 'teams', label: 'Open teams', count: openTeams.length },
+          { value: 'mine', label: 'My teams', count: myTeams.length }
+        ]}
+      />
 
       {incomingRequests.length > 0 ? (
-        <div className="aui-card" style={{ margin: '10px 14px 0' }}>
-          <h2 className="heading" style={{ fontSize: 15 }}>
-            Friend requests ({incomingRequests.length})
-          </h2>
-          {incomingRequests.map((req) => {
-            const otherUid = req.uids.find((id) => id !== profile?.uid) ?? ''
-            const otherName = req.names?.[otherUid] ?? 'Student'
-            const otherDept = req.depts?.[otherUid] ?? ''
-            return (
-              <div key={req.id} className="row between" style={{ padding: '4px 0' }}>
-                <div>
-                  <Link to={`/user/${otherUid}`} style={{ fontWeight: 600 }}>
-                    {otherName}
-                  </Link>
-                  {req.note ? <p className="small">{req.note}</p> : null}
+        <Card style={{ margin: '10px 14px 0' }}>
+          <CardHeader title={`Friend requests (${incomingRequests.length})`} titleAs="h2" />
+          <CardContent>
+            {incomingRequests.map((req) => {
+              const otherUid = req.uids.find((id) => id !== profile?.uid) ?? ''
+              const otherName = req.names?.[otherUid] ?? 'Student'
+              const otherDept = req.depts?.[otherUid] ?? ''
+              return (
+                <div key={req.id} className="row between" style={{ padding: '4px 0' }}>
+                  <div>
+                    <Link to={`/user/${otherUid}`} style={{ fontWeight: 600 }}>
+                      {otherName}
+                    </Link>
+                    {req.note ? <p className="small">{req.note}</p> : null}
+                  </div>
+                  <div className="row">
+                    <Button
+                      size="sm"
+                      icon={<Check size={15} strokeWidth={2} aria-hidden="true" />}
+                      onClick={() =>
+                        profile &&
+                        void respondFriendRequest(req.id, true, profile, otherUid, otherName, otherDept)
+                      }
+                    >
+                      Accept
+                    </Button>
+                    <IconButton
+                      icon={<X size={15} strokeWidth={2} aria-hidden="true" />}
+                      label="Decline friend request"
+                      size="sm"
+                      onClick={() =>
+                        profile &&
+                        void respondFriendRequest(req.id, false, profile, otherUid, otherName, otherDept)
+                      }
+                    />
+                  </div>
                 </div>
-                <div className="row">
-                  <button
-                    className="btn btn--sm"
-                    onClick={() =>
-                      profile &&
-                      void respondFriendRequest(req.id, true, profile, otherUid, otherName, otherDept)
-                    }
-                  >
-                    <Check size={15} strokeWidth={2} aria-hidden="true" />
-                    <span>Accept</span>
-                  </button>
-                  <button
-                    className="btn btn--secondary btn--sm"
-                    onClick={() =>
-                      profile &&
-                      void respondFriendRequest(req.id, false, profile, otherUid, otherName, otherDept)
-                    }
-                  >
-                    <X size={15} strokeWidth={2} aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            )
-          })}
-        </div>
+              )
+            })}
+          </CardContent>
+        </Card>
       ) : null}
 
       {/* Unified Filter Bar */}
-      <div className="aui-card" style={{ margin: '10px 14px 0' }}>
-        <input
-          className="field"
-          placeholder={tab === 'people' ? 'Search classmates by name…' : 'Search teams by title…'}
-          value={queryText}
-          onChange={(e) => setQueryText(e.target.value)}
-        />
-        <div className="row">
-          <select
-            className="field"
-            value={deptFilter}
-            onChange={(e) => setDeptFilter(e.target.value)}
-          >
-            <option value="">All depts</option>
-            {DEPARTMENTS.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.short}
-              </option>
-            ))}
-          </select>
-          <select
-            className="field"
-            value={yearFilter}
-            onChange={(e) => setYearFilter(e.target.value)}
-          >
-            <option value="">All years</option>
-            {YEARS.map((y) => (
-              <option key={y.id} value={y.id}>
-                {y.id}
-              </option>
-            ))}
-          </select>
-          <input
-            className="field"
-            placeholder="Skill"
-            value={skillFilter}
-            onChange={(e) => setSkillFilter(e.target.value)}
+      <Card style={{ margin: '10px 14px 0' }}>
+        <CardContent>
+          <TextField
+            placeholder={tab === 'people' ? 'Search classmates by name…' : 'Search teams by title…'}
+            value={queryText}
+            onChange={(e) => setQueryText(e.target.value)}
+            clearable
           />
-        </div>
-      </div>
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            <SegmentedControl
+              variant="tray"
+              size="sm"
+              aria-label="Filter by department"
+              value={deptFilter}
+              onChange={setDeptFilter}
+              options={[
+                { value: '', label: 'All depts' },
+                ...DEPARTMENTS.map((d) => ({ value: d.id as string, label: d.short }))
+              ]}
+            />
+            <SegmentedControl
+              variant="tray"
+              size="sm"
+              aria-label="Filter by year"
+              value={yearFilter}
+              onChange={setYearFilter}
+              options={[
+                { value: '', label: 'All years' },
+                ...YEARS.map((y) => ({ value: y.id, label: y.id }))
+              ]}
+            />
+            <TextField
+              size="sm"
+              placeholder="Skill"
+              value={skillFilter}
+              onChange={(e) => setSkillFilter(e.target.value)}
+            />
+          </div>
+        </CardContent>
+      </Card>
 
       {loading ? (
         <Spinner />
@@ -295,40 +290,47 @@ function FindAndTeams() {
           filteredUsers.map((u) => {
             const existing = friendships.find((f) => f.uids.includes(u.uid))
             return (
-              <div key={u.uid} className="feed-row">
-                <div className="row between">
-                  <Link to={`/user/${u.uid}`} className="row grow">
-                    <Avatar name={u.name} src={u.photoUrl} dept={u.dept} />
-                    <div className="grow" style={{ minWidth: 0 }}>
-                      <p style={{ fontWeight: 600 }}>{u.name}</p>
-                      <div className="row wrap">
-                        <DepartmentTag id={u.dept} />
-                        <span className="small">
-                          {u.year} · {reasonFor(u)}
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-                  {!existing && profile && u.requestPolicy !== 'nobody' ? (
-                    <button
-                      className="btn btn--secondary btn--sm"
-                      onClick={() => void sendFriendRequest(profile, u)}
-                    >
-                      <UserPlus size={15} strokeWidth={2} aria-hidden="true" />
-                      <span>Add</span>
-                    </button>
-                  ) : existing?.status === 'accepted' ? (
-                    <Link to={`/chats/dm_${existing.id}`} className="btn btn--secondary btn--sm">
-                      Chat
+              <Card as="li" key={u.uid}>
+                <CardHeader
+                  icon={
+                    <Link to={`/user/${u.uid}`} aria-label={`Open ${u.name} profile`}>
+                      <Avatar name={u.name} src={u.photoUrl} dept={u.dept} />
                     </Link>
-                  ) : existing?.status === 'pending' ? (
-                    <span className="small">Pending</span>
-                  ) : null}
-                </div>
+                  }
+                  title={<Link to={`/user/${u.uid}`}>{u.name}</Link>}
+                  description={
+                    <span className="row wrap">
+                      <DepartmentTag id={u.dept} />
+                      <span className="small">
+                        {u.year} · {reasonFor(u)}
+                      </span>
+                    </span>
+                  }
+                  action={
+                    !existing && profile && u.requestPolicy !== 'nobody' ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon={<UserPlus size={15} strokeWidth={2} aria-hidden="true" />}
+                        onClick={() => void sendFriendRequest(profile, u)}
+                      >
+                        Add
+                      </Button>
+                    ) : existing?.status === 'accepted' ? (
+                      <Link to={`/chats/dm_${existing.id}`} className="btn btn--secondary btn--sm">
+                        Chat
+                      </Link>
+                    ) : existing?.status === 'pending' ? (
+                      <span className="small">Pending</span>
+                    ) : null
+                  }
+                />
                 {u.skills.length > 0 ? (
-                  <p className="small">Skills: {u.skills.slice(0, 5).join(', ')}</p>
+                  <CardContent>
+                    <p className="small">Skills: {u.skills.slice(0, 5).join(', ')}</p>
+                  </CardContent>
                 ) : null}
-              </div>
+              </Card>
             )
           })
         )
@@ -342,38 +344,43 @@ function FindAndTeams() {
         filteredTeams.map((team) => {
           const isMember = profile ? team.memberUids.includes(profile.uid) : false
           return (
-            <article key={team.id} className="feed-row">
-              <div className="row between">
-                <Link to={`/teams/${team.id}`} className="heading" style={{ fontSize: 16 }}>
-                  {team.title}
-                </Link>
-                <span className="badge-pill">{team.openCount} open</span>
-              </div>
-
-              <p className="small">
-                {TEAM_KINDS.find((k) => k.id === team.kind)?.label ?? 'Team'}
-                {team.eventName ? ` · ${team.eventName}` : ''} · Closes {formatShort(team.lastDate)}
-              </p>
-
-              <p>{team.note}</p>
-              {team.rule ? <p className="small">Rule: {team.rule}</p> : null}
-
-              <Bench
-                seats={team.seats}
-                disabled={isMember || team.status === 'closed'}
-                onTapEmptySeat={(seatIndex, seat) => setJoinTarget({ team, seatIndex, seat })}
+            <Card as="article" key={team.id}>
+              <CardHeader
+                title={<Link to={`/teams/${team.id}`}>{team.title}</Link>}
+                description={
+                  <>
+                    {TEAM_KINDS.find((k) => k.id === team.kind)?.label ?? 'Team'}
+                    {team.eventName ? ` · ${team.eventName}` : ''} · Closes {formatShort(team.lastDate)}
+                  </>
+                }
+                action={<Badge tone="neutral">{team.openCount} open</Badge>}
               />
 
-              <div className="row between">
+              <CardContent>
+                <p>{team.note}</p>
+                {team.rule ? <p className="small">Rule: {team.rule}</p> : null}
+
+                <Bench
+                  seats={team.seats}
+                  disabled={isMember || team.status === 'closed'}
+                  onTapEmptySeat={(seatIndex, seat) => setJoinTarget({ team, seatIndex, seat })}
+                />
+              </CardContent>
+
+              <CardFooter>
                 <Link to={`/teams/${team.id}`} className="btn btn--secondary btn--sm">
                   View team
                 </Link>
-                <button className="btn btn--ghost btn--sm" onClick={() => void shareWhatsApp(team)}>
-                  <Share2 size={15} strokeWidth={2} aria-hidden="true" />
-                  <span>Share</span>
-                </button>
-              </div>
-            </article>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Share2 size={15} strokeWidth={2} aria-hidden="true" />}
+                  onClick={() => void shareWhatsApp(team)}
+                >
+                  Share
+                </Button>
+              </CardFooter>
+            </Card>
           )
         })
       )}
@@ -385,16 +392,15 @@ function FindAndTeams() {
       >
         <div className="stack">
           <p className="small">Send a one-line note to {joinTarget?.team.ownerName}.</p>
-          <input
-            className="field"
+          <TextField
             placeholder="e.g. I know React & can build the frontend"
             value={joinNote}
             onChange={(e) => setJoinNote(e.target.value)}
             maxLength={140}
           />
-          <button className="btn" onClick={() => void sendJoinRequest()} disabled={joinBusy}>
+          <Button onClick={() => void sendJoinRequest()} disabled={joinBusy}>
             {joinBusy ? 'Sending…' : 'Send request'}
-          </button>
+          </Button>
         </div>
       </Sheet>
 
@@ -461,75 +467,89 @@ function TeamDetail({ teamId }: { teamId: string }) {
       <TopBar
         title={team.title}
         left={
-          <button className="iconbtn" onClick={() => navigate(-1)} aria-label="Back">
-            <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
-          </button>
+          <IconButton
+            icon={<ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />}
+            label="Back"
+            onClick={() => navigate(-1)}
+          />
         }
       />
 
-      <div className="feed-row">
-        <p className="small">
-          Owner: {team.ownerName} ({team.ownerDept}) · Closes {formatShort(team.lastDate)}
-        </p>
-        <p>{team.note}</p>
-        {team.rule ? <p className="small">Rule: {team.rule}</p> : null}
+      <Card style={{ margin: '10px 14px 0' }}>
+        <CardContent>
+          <p className="small">
+            Owner: {team.ownerName} ({team.ownerDept}) · Closes {formatShort(team.lastDate)}
+          </p>
+          <p>{team.note}</p>
+          {team.rule ? <p className="small">Rule: {team.rule}</p> : null}
 
-        <Bench
-          seats={team.seats}
-          disabled={isMember || team.status === 'closed'}
-          onTapEmptySeat={(seatIndex, seat) => setJoinSeat({ seatIndex, seat })}
-        />
+          <Bench
+            seats={team.seats}
+            disabled={isMember || team.status === 'closed'}
+            onTapEmptySeat={(seatIndex, seat) => setJoinSeat({ seatIndex, seat })}
+          />
 
-        {isMember && team.chatId ? (
-          <Link to={`/chats/${team.chatId}`} className="btn" style={{ alignSelf: 'flex-start' }}>
-            <MessageSquare size={17} strokeWidth={2} aria-hidden="true" />
-            <span>Open team chat</span>
-          </Link>
-        ) : null}
-      </div>
+          {isMember && team.chatId ? (
+            <Link
+              to={`/chats/${team.chatId}`}
+              style={{
+                alignSelf: 'flex-start',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                fontWeight: 600
+              }}
+            >
+              <MessageSquare size={17} strokeWidth={2} aria-hidden="true" />
+              <span>Open team chat</span>
+            </Link>
+          ) : null}
+        </CardContent>
+      </Card>
 
       {isOwner ? (
-        <div className="feed-row">
-          <h2 className="heading" style={{ fontSize: 16 }}>
-            Join requests ({requests.length})
-          </h2>
-          {requests.length === 0 ? (
-            <p className="small">No pending requests.</p>
-          ) : (
-            requests.map((r) => (
-              <div key={r.uid} className="row between" style={{ padding: '6px 0' }}>
-                <div>
-                  <p style={{ fontWeight: 600 }}>{r.name}</p>
-                  <p className="small">
-                    {r.dept} · {r.year} · Seat: {team.seats[r.seatIndex]?.role ?? 'Anyone'}
-                  </p>
-                  {r.note ? <p>{r.note}</p> : null}
+        <Card style={{ margin: '10px 14px 0' }}>
+          <CardHeader title={`Join requests (${requests.length})`} titleAs="h2" />
+          <CardContent>
+            {requests.length === 0 ? (
+              <p className="small">No pending requests.</p>
+            ) : (
+              requests.map((r) => (
+                <div key={r.uid} className="row between" style={{ padding: '6px 0' }}>
+                  <div>
+                    <p style={{ fontWeight: 600 }}>{r.name}</p>
+                    <p className="small">
+                      {r.dept} · {r.year} · Seat: {team.seats[r.seatIndex]?.role ?? 'Anyone'}
+                    </p>
+                    {r.note ? <p>{r.note}</p> : null}
+                  </div>
+                  <div className="row">
+                    <Button
+                      size="sm"
+                      icon={<Check size={15} strokeWidth={2} aria-hidden="true" />}
+                      onClick={async () => {
+                        await decideTeamRequest(team, r, true)
+                        await load()
+                      }}
+                    >
+                      Accept
+                    </Button>
+                    <IconButton
+                      icon={<X size={15} strokeWidth={2} aria-hidden="true" />}
+                      label="Decline join request"
+                      variant="secondary"
+                      size="sm"
+                      onClick={async () => {
+                        await decideTeamRequest(team, r, false)
+                        await load()
+                      }}
+                    />
+                  </div>
                 </div>
-                <div className="row">
-                  <button
-                    className="btn btn--sm"
-                    onClick={async () => {
-                      await decideTeamRequest(team, r, true)
-                      await load()
-                    }}
-                  >
-                    <Check size={15} strokeWidth={2} aria-hidden="true" />
-                    <span>Accept</span>
-                  </button>
-                  <button
-                    className="btn btn--secondary btn--sm"
-                    onClick={async () => {
-                      await decideTeamRequest(team, r, false)
-                      await load()
-                    }}
-                  >
-                    <X size={15} strokeWidth={2} aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
       ) : null}
 
       <Sheet
@@ -538,15 +558,13 @@ function TeamDetail({ teamId }: { teamId: string }) {
         title={`Ask to join (${joinSeat?.seat.role ?? 'Seat'})`}
       >
         <div className="stack">
-          <input
-            className="field"
+          <TextField
             placeholder="One line about what you bring"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={140}
           />
-          <button
-            className="btn"
+          <Button
             onClick={async () => {
               if (!profile || !joinSeat) return
               setBusy(true)
@@ -562,7 +580,7 @@ function TeamDetail({ teamId }: { teamId: string }) {
             disabled={busy}
           >
             {busy ? 'Sending…' : 'Send request'}
-          </button>
+          </Button>
         </div>
       </Sheet>
     </div>

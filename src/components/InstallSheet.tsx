@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Download, PlusSquare, Share } from 'lucide-react'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { Sheet } from './Sheet'
+import { Button } from './ui/button'
+import { Card, CardContent } from './ui/card'
 
 const SNOOZE_KEY = 'katta_install_snooze_until'
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000
@@ -35,73 +37,76 @@ export function InstallSheet() {
 
   return (
     <Sheet open={open} onClose={dismiss} title="Install Katta">
-      <div className="stack">
-        {isInApp ? (
-          <>
-            <p>
-              You opened Katta inside an in-app browser. Open this link in{' '}
-              <strong>{isIOS ? 'Safari' : 'Chrome'}</strong> first to install it cleanly.
-            </p>
-            <button className="btn btn--secondary" onClick={dismiss}>
-              Continue in browser
-            </button>
-          </>
-        ) : isIOS ? (
-          <>
-            <p>Install Katta on your iPhone in four steps:</p>
-            <ol style={{ margin: 0, paddingLeft: 20 }} className="stack--1">
-              <li>
-                Tap <Share size={15} strokeWidth={2} style={{ display: 'inline', verticalAlign: 'middle' }} />{' '}
-                <strong>Share</strong> in Safari.
-              </li>
-              <li>
-                Tap <PlusSquare size={15} strokeWidth={2} style={{ display: 'inline', verticalAlign: 'middle' }} />{' '}
-                <strong>Add to Home Screen</strong>.
-              </li>
-              <li>
-                Keep <strong>Open as Web App</strong> switched on.
-              </li>
-              <li>
-                Tap <strong>Add</strong>.
-              </li>
-            </ol>
-            <button className="btn btn--secondary" onClick={dismiss}>
-              Continue in browser
-            </button>
-          </>
-        ) : (
-          <>
-            {canInstall ? (
+      <Card>
+        <CardContent>
+          <div className="stack">
+            {isInApp ? (
               <>
-                <p>Install Katta on your phone for one-tap access and offline reading.</p>
-                <button
-                  className="btn"
-                  onClick={async () => {
-                    await promptInstall()
-                    setOpen(false)
-                  }}
-                >
-                  <Download size={18} strokeWidth={2} aria-hidden="true" />
-                  <span>Install</span>
-                </button>
+                <p>
+                  You opened Katta inside an in-app browser. Open this link in{' '}
+                  <strong>{isIOS ? 'Safari' : 'Chrome'}</strong> first to install it cleanly.
+                </p>
+                <Button variant="secondary" onClick={dismiss}>
+                  Continue in browser
+                </Button>
+              </>
+            ) : isIOS ? (
+              <>
+                <p>Install Katta on your iPhone in four steps:</p>
+                <ol style={{ margin: 0, paddingLeft: 20 }} className="stack--1">
+                  <li>
+                    Tap <Share size={15} strokeWidth={2} style={{ display: 'inline', verticalAlign: 'middle' }} />{' '}
+                    <strong>Share</strong> in Safari.
+                  </li>
+                  <li>
+                    Tap <PlusSquare size={15} strokeWidth={2} style={{ display: 'inline', verticalAlign: 'middle' }} />{' '}
+                    <strong>Add to Home Screen</strong>.
+                  </li>
+                  <li>
+                    Keep <strong>Open as Web App</strong> switched on.
+                  </li>
+                  <li>
+                    Tap <strong>Add</strong>.
+                  </li>
+                </ol>
+                <Button variant="secondary" onClick={dismiss}>
+                  Continue in browser
+                </Button>
               </>
             ) : (
               <>
-                <p>To install Katta on Android:</p>
-                <ol style={{ margin: 0, paddingLeft: 20 }} className="stack--1">
-                  <li>Tap the browser menu (three dots) at the top right.</li>
-                  <li>
-                    Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.
-                  </li>
-                </ol>
+                {canInstall ? (
+                  <>
+                    <p>Install Katta on your phone for one-tap access and offline reading.</p>
+                    <Button
+                      icon={<Download size={18} strokeWidth={2} aria-hidden="true" />}
+                      onClick={async () => {
+                        await promptInstall()
+                        setOpen(false)
+                      }}
+                    >
+                      Install
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <p>To install Katta on Android:</p>
+                    <ol style={{ margin: 0, paddingLeft: 20 }} className="stack--1">
+                      <li>Tap the browser menu (three dots) at the top right.</li>
+                      <li>
+                        Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.
+                      </li>
+                    </ol>
+                  </>
+                )}
+                <Button variant="secondary" onClick={dismiss}>
+                  Continue in browser
+                </Button>
               </>
             )}
-            <button className="btn btn--secondary" onClick={dismiss}>
-              Continue in browser
-            </button>
-          </>
-        )}
-      </div>
+          </div>
+        </CardContent>
+      </Card>
     </Sheet>
   )
 }

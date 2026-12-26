@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MailCheck } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { Button } from '../components/ui/button'
 
 export function VerifyEmail() {
   const { firebaseUser, resendVerification, reloadUser, logOut } = useAuth()
@@ -63,15 +64,15 @@ export function VerifyEmail() {
           </p>
           {message ? <p className="small">{message}</p> : null}
 
-          <button className="btn" onClick={check} disabled={busy}>
+          <Button loading={busy} onClick={check}>
             {busy ? 'Checking…' : 'I have verified'}
-          </button>
-          <button className="btn btn--secondary" onClick={resend} disabled={busy}>
+          </Button>
+          <Button variant="secondary" onClick={resend} disabled={busy}>
             Resend link
-          </button>
-          <button className="btn btn--ghost" onClick={logOut}>
+          </Button>
+          <Button variant="ghost" onClick={logOut}>
             Log out
-          </button>
+          </Button>
         </div>
       </div>
     </div>

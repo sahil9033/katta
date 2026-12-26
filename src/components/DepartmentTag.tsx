@@ -1,12 +1,20 @@
-import { departmentById } from '../data/constants'
+import { Badge, type BadgeTone } from './ui/badge'
+import { departmentById, type DeptId } from '../data/constants'
+
+const TONE: Record<DeptId, BadgeTone> = {
+  COMP: 'info',
+  IT: 'success',
+  AIML: 'danger',
+  ECS: 'warning',
+  MECH: 'purple'
+}
 
 export function DepartmentTag({ id }: { id?: string | null }) {
   const dept = departmentById(id ?? undefined)
   if (!dept) return null
   return (
-    <span className="dept-badge">
-      <span className="dept-dot" style={{ background: dept.cssVar }} aria-hidden="true" />
-      <span>{dept.short}</span>
-    </span>
+    <Badge tone={TONE[dept.id]} dot>
+      {dept.short}
+    </Badge>
   )
 }

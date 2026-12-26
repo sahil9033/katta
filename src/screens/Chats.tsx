@@ -7,6 +7,12 @@ import { TopBar } from '../components/TopBar'
 import { Avatar } from '../components/Avatar'
 import { EmptyState, Spinner } from '../components/EmptyState'
 import { Sheet } from '../components/Sheet'
+import { Button } from '../components/ui/button'
+import { IconButton } from '../components/ui/icon-button'
+import { TextField } from '../components/ui/text-field'
+import { Card, CardHeader } from '../components/ui/card'
+import { Badge } from '../components/ui/badge'
+import { SegmentedControl } from '../components/ui/segmented-control'
 import {
   blockUser,
   ensurePublicRoom,
@@ -83,40 +89,28 @@ export function Chats() {
         title="Chat"
         left={
           directActive ? (
-            <button className="iconbtn" onClick={() => navigate('/chats')} aria-label="Back to chats">
-              <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
-            </button>
+            <IconButton
+              icon={<ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />}
+              label="Back to chats"
+              onClick={() => navigate('/chats')}
+            />
           ) : null
         }
       />
 
       {!directActive ? (
-        <div className="tabs" role="tablist" aria-label="Chat rooms">
-          <button
-            role="tab"
-            className="tab-btn"
-            aria-selected={tab === 'campus'}
-            onClick={() => setTab('campus')}
-          >
-            All campus
-          </button>
-          <button
-            role="tab"
-            className="tab-btn"
-            aria-selected={tab === 'dept'}
-            onClick={() => setTab('dept')}
-          >
-            Department
-          </button>
-          <button
-            role="tab"
-            className="tab-btn"
-            aria-selected={tab === 'friends'}
-            onClick={() => setTab('friends')}
-          >
-            Friends ({chats.length})
-          </button>
-        </div>
+        <SegmentedControl
+          variant="underline"
+          kind="tabs"
+          aria-label="Chat rooms"
+          value={tab}
+          onChange={(v) => setTab(v as ChatTab)}
+          options={[
+            { value: 'campus', label: 'All campus' },
+            { value: 'dept', label: 'Department' },
+            { value: 'friends', label: `Friends (${chats.length})` }
+          ]}
+        />
       ) : null}
 
       {directActive ? (
@@ -151,39 +145,34 @@ export function Chats() {
         chats.map((c) => {
           const unread = (profile && c.unread?.[profile.uid]) || 0
           return (
-            <Link key={c.id} to={`/chats/${c.id}`} className="feed-row">
-              <div className="row between">
-                <div className="row grow" style={{ minWidth: 0 }}>
-                  <Avatar name={chatTitle(c)} dept={chatDept(c)} />
-                  <div className="grow" style={{ minWidth: 0 }}>
-                    <p style={{ fontWeight: unread > 0 ? 700 : 600 }}>{chatTitle(c)}</p>
-                    <p
-                      className="small"
-                      style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                    >
-                      {c.lastMessage}
-                    </p>
+            <Card key={c.id} interactive>
+              <CardHeader
+                icon={<Avatar name={chatTitle(c)} dept={chatDept(c)} />}
+                title={
+                  <Link to={`/chats/${c.id}`} style={{ fontWeight: unread > 0 ? 700 : 600 }}>
+                    {chatTitle(c)}
+                  </Link>
+                }
+                description={
+                  <span
+                    style={{
+                      display: 'block',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {c.lastMessage}
+                  </span>
+                }
+                action={
+                  <div className="stack--1" style={{ alignItems: 'flex-end' }}>
+                    <span className="small">{formatShort(c.lastAt)}</span>
+                    {unread > 0 ? <Badge tone="warning" count={unread} /> : null}
                   </div>
-                </div>
-                <div className="stack--1" style={{ alignItems: 'flex-end' }}>
-                  <span className="small">{formatShort(c.lastAt)}</span>
-                  {unread > 0 ? (
-                    <span
-                      style={{
-                        background: 'var(--yellow)',
-                        color: 'var(--yellow-ink)',
-                        borderRadius: 6,
-                        padding: '1px 6px',
-                        fontSize: 11,
-                        fontWeight: 700
-                      }}
-                    >
-                      {unread}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            </Link>
+                }
+              />
+            </Card>
           )
         })
       )}
@@ -209,6 +198,7 @@ function ChatThread({
   const [reportReason, setReportReason] = useState('Harassment')
   const [sending, setSending] = useState(false)
   const endRef = useRef<HTMLDivElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (profile && (chat.type === 'dm' || chat.type === 'team')) {
@@ -272,21 +262,21 @@ function ChatThread({
           <p style={{ fontWeight: 600 }}>{title}</p>
           <div className="row">
             {otherUid ? (
-              <button
-                className="iconbtn"
-                aria-label="Block user"
+              <IconButton
+                icon={<ShieldAlert size={18} strokeWidth={2} aria-hidden="true" />}
+                label="Block user"
                 onClick={async () => {
                   if (!profile) return
                   await blockUser(profile.uid, otherUid)
                   navigate('/chats')
                 }}
-              >
-                <ShieldAlert size={18} strokeWidth={2} aria-hidden="true" />
-              </button>
+              />
             ) : null}
-            <button className="iconbtn" aria-label="Report chat" onClick={() => setReportOpen(true)}>
-              <Flag size={18} strokeWidth={2} aria-hidden="true" />
-            </button>
+            <IconButton
+              icon={<Flag size={18} strokeWidth={2} aria-hidden="true" />}
+              label="Report chat"
+              onClick={() => setReportOpen(true)}
+            />
           </div>
         </div>
       ) : null}
@@ -367,9 +357,12 @@ function ChatThread({
           }}
         >
           <span className="small">Replying to: {replyTo.text.slice(0, 50)}</span>
-          <button className="iconbtn" onClick={() => setReplyTo(null)} aria-label="Cancel reply">
-            <X size={16} strokeWidth={2} aria-hidden="true" />
-          </button>
+          <IconButton
+            icon={<X size={16} strokeWidth={2} aria-hidden="true" />}
+            label="Cancel reply"
+            size="sm"
+            onClick={() => setReplyTo(null)}
+          />
         </div>
       ) : null}
 
@@ -381,30 +374,33 @@ function ChatThread({
           background: 'var(--surface)'
         }}
       >
-        <label className="iconbtn" aria-label="Attach image" style={{ cursor: 'pointer' }}>
-          <ImagePlus size={19} strokeWidth={2} aria-hidden="true" />
-          <input
-            type="file"
-            accept="image/*"
-            className="visually-hidden"
-            onChange={(e) => void pickImage(e.target.files?.[0])}
-          />
-        </label>
         <input
-          className="field"
-          placeholder={`Message ${title}…`}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && void send()}
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="visually-hidden"
+          onChange={(e) => void pickImage(e.target.files?.[0])}
         />
-        <button
-          className="btn btn--sm"
+        <IconButton
+          icon={<ImagePlus size={19} strokeWidth={2} aria-hidden="true" />}
+          label="Attach image"
+          onClick={() => fileRef.current?.click()}
+        />
+        <div className="grow">
+          <TextField
+            placeholder={`Message ${title}…`}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && void send()}
+          />
+        </div>
+        <IconButton
+          icon={<Send size={16} strokeWidth={2} aria-hidden="true" />}
+          label="Send"
+          variant="primary"
           onClick={() => void send()}
           disabled={sending || !text.trim()}
-          aria-label="Send"
-        >
-          <Send size={16} strokeWidth={2} aria-hidden="true" />
-        </button>
+        />
       </div>
 
       <Sheet open={reportOpen} onClose={() => setReportOpen(false)} title="Report chat">
@@ -423,9 +419,9 @@ function ChatThread({
             <option value="Fake information">Fake information</option>
             <option value="Other">Other</option>
           </select>
-          <button className="btn btn--danger" onClick={() => void submitChatReport()}>
+          <Button variant="destructive" onClick={() => void submitChatReport()}>
             Send report with last 10 messages
-          </button>
+          </Button>
         </div>
       </Sheet>
     </>

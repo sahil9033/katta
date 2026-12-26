@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { IconButton } from './ui/icon-button'
 
 interface SheetProps {
   open: boolean
@@ -30,9 +31,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
             <h2 className="heading" style={{ fontSize: 18 }}>
               {title}
             </h2>
-            <button className="iconbtn" onClick={onClose} aria-label="Close">
-              <X size={20} strokeWidth={2} aria-hidden="true" />
-            </button>
+            <IconButton icon={<X size={20} strokeWidth={2} />} label="Close" size="sm" onClick={onClose} />
           </div>
         ) : null}
         {children}
