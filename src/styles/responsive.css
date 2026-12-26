@@ -1,8 +1,6 @@
 .app-frame {
   min-height: 100dvh;
-  background-color: var(--page);
-  background-image: var(--page-gradient);
-  background-attachment: fixed;
+  background: transparent;
 }
 
 .app-workspace {
@@ -139,9 +137,26 @@
 }
 
 .bottombar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
-  background: var(--surface);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: var(--shadow);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .bottombar {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .bottombar__tab {
@@ -175,9 +190,9 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  background-color: var(--page);
-  background-image: var(--page-gradient);
-  background-attachment: fixed;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
 }
 
 .feed-filters {
@@ -945,9 +960,9 @@
     gap: 4px;
     padding: 12px 8px;
     border-right: 1px solid var(--line);
-    background-color: var(--page);
-    background-image: var(--page-gradient);
-    background-attachment: fixed;
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
   }
 
   .auth-center {
@@ -985,9 +1000,9 @@
   .app-content .topbar {
     padding: 16px 16px 12px;
     border-bottom: 1px solid var(--line);
-    background-color: var(--page);
-    background-image: var(--page-gradient);
-    background-attachment: fixed;
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
   }
 
   .app-content .topbar__title {
@@ -1328,6 +1343,53 @@
 }
 
 /* ── Global alignment & 8px spacing system ────────────────────────────── */
+.topbar__title {
+  font-size: 32px;
+  line-height: 1.15;
+  transform-origin: left center;
+  transition: transform 220ms var(--ease-ios), opacity 220ms var(--ease-ios);
+}
+
+.topbar[data-scrolled="true"] .topbar__title {
+  transform: scale(0.625);
+  opacity: 0.96;
+}
+
+.next-up-card {
+  background: var(--grad) !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+}
+
+.next-up-card *,
+.next-up-card .small,
+.next-up-card .right-panel__row span {
+  color: #FFFFFF !important;
+}
+
+.rail__cta,
+.mobile-create,
+.ui-btnc[data-variant="primary"] {
+  background: var(--grad) !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+  transition: transform 160ms var(--ease-ios), opacity 140ms ease;
+}
+
+.rail__cta:active,
+.mobile-create:active,
+.ui-btnc:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar__title,
+  .rail__cta,
+  .mobile-create,
+  .ui-btnc {
+    transition: none;
+  }
+}
 .chat-thread-shell {
   display: flex;
   flex: 1;

@@ -60,7 +60,7 @@ export function RightPanel({ deptTab }: { deptTab: string | null }) {
 
   return (
     <aside className="right-panel" aria-label="Campus highlights">
-      <Card as="section">
+      <Card as="section" className="next-up-card">
         <CardHeader title="Next up" titleAs="h2" />
         <CardContent>
           {nextUp.length ? (

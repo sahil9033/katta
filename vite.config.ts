@@ -22,8 +22,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#FAFAFA',
-        theme_color: '#FAFAFA',
+        background_color: '#F5F5FA',
+        theme_color: '#F5F5FA',
         categories: ['education', 'social'],
         icons: [
           { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },

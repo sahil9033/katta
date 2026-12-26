@@ -1,32 +1,57 @@
 :root {
   color-scheme: light;
 
+  --page: #F5F5FA;
   --surface: #FFFFFF;
-  --page: #FAFAFA;
-  --page-gradient:
-    radial-gradient(76rem 52rem at 0% 0%, rgba(160, 179, 255, 0.15), transparent 74%),
-    radial-gradient(62rem 46rem at 100% 4%, rgba(218, 204, 255, 0.11), transparent 75%),
-    linear-gradient(145deg, #FCFCFD 0%, #F8F8FB 48%, #F2F4F8 100%);
-  --surface-subtle: #F5F5F5;
-  --ink: rgba(0, 0, 0, 0.88);
-  --strong: rgba(0, 0, 0, 0.88);
-  --muted: rgba(0, 0, 0, 0.45);
-  --line: rgba(0, 0, 0, 0.06);
-  --line-strong: rgba(0, 0, 0, 0.10);
-  --shadow-card: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-card-hover: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 2px 5px rgba(0, 0, 0, 0.06);
-  --focus-ring: rgba(0, 0, 0, 0.38);
-  --danger: #B42318;
+  --surface-subtle: #EFEFF6;
+  --ink: #16162A;
+  --strong: #16162A;
+  --muted: #5E5E76;
+  --line: rgba(22, 22, 42, 0.08);
+  --line-strong: rgba(22, 22, 42, 0.14);
+  --primary: #4B55E8;
+  --grad: linear-gradient(135deg, #2F5FEF, #7A4DFF);
+  --glass: rgba(255, 255, 255, 0.72);
+  --shadow: 0 1px 2px rgba(22, 22, 60, 0.05), 0 10px 28px -14px rgba(22, 22, 60, 0.2);
+  --shadow-card: var(--shadow);
+  --shadow-card-hover: 0 4px 12px rgba(22, 22, 60, 0.08), 0 14px 32px -14px rgba(22, 22, 60, 0.24);
+  --mesh:
+    radial-gradient(60% 45% at 0% 0%, rgba(110, 140, 255, 0.24), transparent 70%),
+    radial-gradient(55% 40% at 100% 8%, rgba(255, 140, 200, 0.18), transparent 70%),
+    radial-gradient(70% 45% at 50% 100%, rgba(90, 210, 255, 0.18), transparent 70%);
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
 
-  --font: "Inter Variable", system-ui, sans-serif;
-  --font-display: "Inter Variable", system-ui, sans-serif;
-  --aui-font: "Inter Variable", system-ui, sans-serif;
+  --focus-ring: var(--primary);
+  --danger: #C81E3A;
+  --yellow: #FFCC14;
+  --yellow-ink: #161616;
 
-  --radius-btn: 7px;
-  --radius-card: 10px;
+  --comp: #1D4ED8;
+  --it: #047857;
+  --aiml: #A81E63;
+  --ecs: #B23A06;
+  --mech: #6D28D9;
+
+  --aui-font: -apple-system, BlinkMacSystemFont, "Inter Variable", system-ui, sans-serif;
+  --font: var(--aui-font);
+  --font-display: var(--aui-font);
+  --aui-primary: var(--primary);
+  --aui-on-primary: #FFFFFF;
+  --aui-focus: var(--primary);
+  --aui-ink: var(--ink);
+  --aui-muted: var(--muted);
+  --aui-surface: var(--surface);
+  --aui-border: var(--line);
+  --aui-radius-sm: 8px;
+  --aui-radius: 12px;
+  --aui-radius-lg: 20px;
+  --aui-shadow-card: var(--shadow);
+
+  --radius-btn: 12px;
+  --radius-card: 20px;
   --radius-avatar: 999px;
-  --radius-seat: 7px;
-  --radius-sheet: 10px;
+  --radius-seat: 8px;
+  --radius-sheet: 20px;
 
   --tap: 44px;
   --rail-tablet: 68px;
@@ -40,23 +65,64 @@
   --sp-4: 32px;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --page: #0B0B12;
+    --surface: #17171F;
+    --surface-subtle: rgba(255, 255, 255, 0.06);
+    --ink: #F2F2F8;
+    --strong: #F2F2F8;
+    --muted: #A4A4BA;
+    --line: rgba(255, 255, 255, 0.08);
+    --line-strong: rgba(255, 255, 255, 0.14);
+    --primary: #A3A8FF;
+    --glass: rgba(22, 22, 32, 0.72);
+    --shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 12px 30px -14px rgba(0, 0, 0, 0.7);
+    --shadow-card: var(--shadow);
+    --shadow-card-hover: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 16px 36px -14px rgba(0, 0, 0, 0.8);
+    --mesh:
+      radial-gradient(60% 45% at 0% 0%, rgba(90, 80, 255, 0.28), transparent 70%),
+      radial-gradient(55% 40% at 100% 8%, rgba(190, 70, 180, 0.18), transparent 70%),
+      radial-gradient(70% 45% at 50% 100%, rgba(30, 160, 200, 0.16), transparent 70%);
+    --aui-on-primary: #12122A;
+    --danger: #F97066;
+
+    --comp: #8FADFF;
+    --it: #46D19D;
+    --aiml: #FF85B5;
+    --ecs: #FF9B63;
+    --mech: #BEA2FF;
+  }
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --surface: #1C1C1E;
-  --page: #111113;
-  --page-gradient:
-    radial-gradient(76rem 52rem at 0% 0%, rgba(91, 82, 169, 0.22), transparent 74%),
-    radial-gradient(62rem 46rem at 100% 4%, rgba(55, 91, 145, 0.17), transparent 75%),
-    linear-gradient(145deg, #111113 0%, #17181E 48%, #111216 100%);
-  --surface-subtle: rgba(255, 255, 255, 0.05);
-  --ink: rgba(255, 255, 255, 0.90);
-  --strong: rgba(255, 255, 255, 0.90);
-  --muted: rgba(255, 255, 255, 0.46);
+  --page: #0B0B12;
+  --surface: #17171F;
+  --surface-subtle: rgba(255, 255, 255, 0.06);
+  --ink: #F2F2F8;
+  --strong: #F2F2F8;
+  --muted: #A4A4BA;
   --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.12);
-  --shadow-card: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.24);
-  --shadow-card-hover: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 2px 5px rgba(0, 0, 0, 0.30);
-  --focus-ring: rgba(255, 255, 255, 0.42);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --primary: #A3A8FF;
+  --glass: rgba(22, 22, 32, 0.72);
+  --shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 12px 30px -14px rgba(0, 0, 0, 0.7);
+  --shadow-card: var(--shadow);
+  --shadow-card-hover: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 16px 36px -14px rgba(0, 0, 0, 0.8);
+  --mesh:
+    radial-gradient(60% 45% at 0% 0%, rgba(90, 80, 255, 0.28), transparent 70%),
+    radial-gradient(55% 40% at 100% 8%, rgba(190, 70, 180, 0.18), transparent 70%),
+    radial-gradient(70% 45% at 50% 100%, rgba(30, 160, 200, 0.16), transparent 70%);
+  --aui-on-primary: #12122A;
   --danger: #F97066;
+
+  --comp: #8FADFF;
+  --it: #46D19D;
+  --aiml: #FF85B5;
+  --ecs: #FF9B63;
+  --mech: #BEA2FF;
 }
