@@ -151,7 +151,7 @@ export function Chats() {
       ) : null}
 
       {directActive ? (
-        <div style={{ height: 'calc(100dvh - 118px)', display: 'flex', flexDirection: 'column' }}>
+        <div className="chat-thread-shell">
           <ChatThread chat={directActive} title={chatTitle(directActive)} />
         </div>
       ) : roomError && (tab === 'campus' || tab === 'dept') ? (
@@ -162,7 +162,7 @@ export function Chats() {
         />
       ) : tab === 'campus' ? (
         campusRoom ? (
-          <div style={{ height: 'calc(100dvh - 160px)', display: 'flex', flexDirection: 'column' }}>
+          <div className="chat-thread-shell">
             <ChatThread chat={campusRoom} title="All Campus Chat" hideHeader />
           </div>
         ) : (
@@ -170,7 +170,7 @@ export function Chats() {
         )
       ) : tab === 'dept' ? (
         deptRoom ? (
-          <div style={{ height: 'calc(100dvh - 160px)', display: 'flex', flexDirection: 'column' }}>
+          <div className="chat-thread-shell">
             <ChatThread chat={deptRoom} title={deptRoom.title || 'Department Chat'} hideHeader />
           </div>
         ) : (
@@ -342,81 +342,60 @@ function ChatThread({
         </div>
       ) : null}
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: '12px 14px' }} className="stack--1">
-        {messagesLoading ? (
-          <Spinner label="Loading messages…" />
-        ) : messages.length === 0 ? (
-          <div className="empty">
-            <p className="small">No messages yet in {title}. Say hello!</p>
-          </div>
-        ) : (
-          messages.map((m) => {
-            const mine = m.from === profile?.uid
-            return (
-              <div
-                key={m.id}
-                style={{
-                  alignSelf: mine ? 'flex-end' : 'flex-start',
-                  maxWidth: '82%',
-                  padding: '8px 12px',
-                  borderRadius: 10,
-                  boxShadow: 'var(--shadow-card)',
-                  background: mine ? 'var(--surface-subtle)' : 'var(--surface)'
-                }}
-              >
-                {!mine ? (
-                  <p className="small" style={{ fontWeight: 600, color: 'var(--strong)' }}>
-                    {m.fromName}
-                  </p>
-                ) : null}
-                {m.replyToText ? (
-                  <p
-                    className="small"
-                    style={{
-                      borderLeft: '2px solid var(--strong)',
-                      paddingLeft: 6,
-                      marginBottom: 4
-                    }}
-                  >
-                    {m.replyToText.slice(0, 60)}
-                  </p>
-                ) : null}
-                {m.imageUrl ? (
-                  <img
-                    className="post-image"
-                    src={m.imageUrl}
-                    alt="Chat attachment"
-                    style={{ marginBottom: 4 }}
-                  />
-                ) : null}
-                {m.text ? <p>{m.text}</p> : null}
-                <div className="row between" style={{ marginTop: 2 }}>
-                  <span className="small" style={{ fontSize: 11 }}>
-                    {formatShort(m.at)}
-                  </span>
-                  <IconButton
-                    icon={<Reply size={14} aria-hidden="true" />}
-                    label="Reply to message"
-                    size="sm"
-                    onClick={() => setReplyTo(m)}
-                  />
+      <div className="chat-messages">
+        <div className="chat-messages__inner">
+          {messagesLoading ? (
+            <Spinner label="Loading messages…" />
+          ) : messages.length === 0 ? (
+            <div className="empty">
+              <p className="small">No messages yet in {title}. Say hello!</p>
+            </div>
+          ) : (
+            messages.map((m) => {
+              const mine = m.from === profile?.uid
+              return (
+                <div
+                  key={m.id}
+                  className={`chat-bubble${mine ? ' chat-bubble--mine' : ''}`}
+                >
+                  {!mine ? (
+                    <p className="small chat-bubble__sender">{m.fromName}</p>
+                  ) : null}
+                  {m.replyToText ? (
+                    <p className="small chat-bubble__reply">
+                      {m.replyToText.slice(0, 60)}
+                    </p>
+                  ) : null}
+                  {m.imageUrl ? (
+                    <img
+                      className="post-image"
+                      src={m.imageUrl}
+                      alt="Chat attachment"
+                      style={{ marginBottom: 4 }}
+                    />
+                  ) : null}
+                  {m.text ? <p className="chat-bubble__text">{m.text}</p> : null}
+                  <div className="chat-bubble__footer">
+                    <span className="small chat-bubble__time">
+                      {formatShort(m.at)}
+                    </span>
+                    <IconButton
+                      icon={<Reply size={14} aria-hidden="true" />}
+                      label="Reply to message"
+                      size="sm"
+                      onClick={() => setReplyTo(m)}
+                    />
+                  </div>
                 </div>
-              </div>
-            )
-          })
-        )}
-        <div ref={endRef} />
+              )
+            })
+          )}
+          <div ref={endRef} />
+        </div>
       </div>
 
       {replyTo ? (
-        <div
-          className="row between"
-          style={{
-            padding: '6px 14px',
-            borderTop: '1px solid var(--line)',
-            background: 'var(--surface-subtle)'
-          }}
-        >
+        <div className="chat-reply-bar">
           <span className="small">Replying to: {replyTo.text.slice(0, 50)}</span>
           <IconButton
             icon={<X size={16} strokeWidth={2} aria-hidden="true" />}
@@ -427,14 +406,7 @@ function ChatThread({
         </div>
       ) : null}
 
-      <div
-        className="row"
-        style={{
-          padding: '8px 14px',
-          borderTop: '1px solid var(--line)',
-          background: 'var(--surface)'
-        }}
-      >
+      <div className="chat-composer">
         <input
           ref={fileRef}
           type="file"
@@ -447,7 +419,7 @@ function ChatThread({
           label="Attach image"
           onClick={() => fileRef.current?.click()}
         />
-        <div className="grow">
+        <div className="grow chat-composer__input">
           <TextField
             placeholder={`Message ${title}…`}
             value={text}

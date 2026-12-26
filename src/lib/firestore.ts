@@ -75,6 +75,7 @@ function toPost(id: string, d: DocumentData): Post {
     authorUid: String(d.authorUid ?? ''),
     authorName: String(d.authorName ?? ''),
     authorDept: String(d.authorDept ?? ''),
+    authorPhotoUrl: typeof d.authorPhotoUrl === 'string' ? d.authorPhotoUrl : null,
     title: typeof d.title === 'string' ? d.title : null,
     text: String(d.text ?? ''),
     subject: typeof d.subject === 'string' ? d.subject : null,
@@ -329,11 +330,13 @@ export async function fetchUserPosts(uid: string): Promise<Post[]> {
   const q = query(
     collection(db, 'posts'),
     where('authorUid', '==', uid),
-    orderBy('createdAt', 'desc'),
-    limit(30)
+    limit(50)
   )
   const snap = await getDocs(q)
-  return snap.docs.map((d) => toPost(d.id, d.data()))
+  return snap.docs
+    .map((d) => toPost(d.id, d.data()))
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .slice(0, 30)
 }
 
 export async function fetchPostById(id: string): Promise<Post | null> {
@@ -369,6 +372,7 @@ export async function createPost(
     authorUid: author.uid,
     authorName: author.name,
     authorDept: author.dept,
+    authorPhotoUrl: author.photoUrl ?? null,
     title: input.title?.trim() || null,
     text: input.text.trim(),
     subject: input.subject?.trim() || null,
@@ -461,6 +465,7 @@ export async function addReply(
     authorUid: author.uid,
     authorName: author.name,
     authorDept: author.dept,
+    authorPhotoUrl: author.photoUrl ?? null,
     text: text.trim(),
     createdAt: Date.now()
   })

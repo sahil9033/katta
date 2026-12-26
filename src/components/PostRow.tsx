@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { Bookmark, Download, ExternalLink, Flag, Heart, MessageCircle, MoreHorizontal, Share2 } from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
 import { Card, CardContent, CardFooter, CardHeader } from './ui/card-clean'
 import { IconButton } from './ui/icon-button-clean'
 import { Button } from './ui/button-clean'
@@ -39,7 +40,10 @@ export function PostRow({
   onShare,
   onReport
 }: PostRowProps) {
+  const { profile } = useAuth()
   const navigate = useNavigate()
+  const authorPhoto =
+    post.authorPhotoUrl || (profile?.uid === post.authorUid ? profile.photoUrl : null)
   const downloadUrl = post.type === 'notes' ? notesDownloadUrl(post.link) : null
   const moreMenu = onReport ? (
     <DropdownMenu
@@ -62,7 +66,7 @@ export function PostRow({
       <CardHeader
         icon={
           <Link to={`/user/${post.authorUid}`} aria-label={`Open ${post.authorName || 'student'} profile`}>
-            <Avatar name={post.authorName} dept={post.authorDept} />
+            <Avatar name={post.authorName} src={authorPhoto} dept={post.authorDept} />
           </Link>
         }
         title={<Link to={`/user/${post.authorUid}`}>{post.authorName || 'Student'}</Link>}

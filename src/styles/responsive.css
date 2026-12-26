@@ -1175,16 +1175,290 @@
     overflow: hidden;
   }
 
-  .chat-workspace__main > div[style] {
-    height: auto !important;
+  .chat-workspace__main > .chat-thread-shell {
+    height: auto;
     min-height: 0;
     flex: 1;
+    display: flex;
+    flex-direction: column;
   }
 }
 
-@media (max-width: 1023px) {
-  .chat-workspace__main > div[style] {
-    height: calc(100dvh - 220px) !important;
-    min-height: 220px;
+/* ── Global alignment & 8px spacing system ────────────────────────────── */
+.chat-thread-shell {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.chat-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-messages__inner {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat-bubble {
+  align-self: flex-start;
+  max-width: 82%;
+  padding: 12px;
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+  background: var(--surface);
+}
+
+.chat-bubble--mine {
+  align-self: flex-end;
+  background: var(--surface-subtle);
+}
+
+.chat-bubble__sender {
+  font-weight: 600;
+  color: var(--strong);
+  margin-bottom: 2px;
+}
+
+.chat-bubble__reply {
+  border-left: 2px solid var(--strong);
+  padding-left: 8px;
+  margin-bottom: 4px;
+}
+
+.chat-bubble__text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.chat-bubble__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.chat-bubble__time {
+  font-size: 11px;
+  line-height: 1;
+}
+
+.chat-bubble__footer .ui-ibc {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+}
+
+.chat-reply-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-subtle);
+}
+
+.chat-composer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.chat-composer .ui-ibc {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  flex: none;
+}
+
+.chat-composer__input {
+  min-width: 0;
+}
+
+.chat-composer__input .ui-tfc__box {
+  height: 44px;
+  min-height: 44px;
+  padding-inline: 10px;
+}
+
+.chat-composer__input input {
+  height: 42px;
+  padding-inline: 0;
+}
+
+.chat-composer__input input::placeholder {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Mobile alignment & layout (320px - 767px) ────────────────────────── */
+@media (max-width: 767px) {
+  .app-frame,
+  .app-workspace,
+  .app-content {
+    overflow-x: clip;
+  }
+
+  .app-content {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+
+  /* Global header: fixed height, vertically centered, 40px action + 40px avatar with 12px gap */
+  .topbar {
+    height: calc(56px + env(safe-area-inset-top));
+    min-height: calc(56px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 16px 0;
+    align-items: center;
+  }
+
+  .topbar__actions {
+    gap: 12px;
+    align-items: center;
+  }
+
+  .topbar__actions .ui-btnc {
+    height: 40px;
+    min-height: 40px;
+  }
+
+  .topbar__avatar {
+    width: 40px;
+    height: 40px;
+  }
+
+  .topbar__avatar .avatar {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Global underline tabs: 16px left gutter, full-width divider, underline under label */
+  .ui-segc--underline {
+    width: 100%;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ui-segc--underline .ui-segc__scroller {
+    padding-inline: 16px;
+  }
+
+  .ui-segc--underline .ui-segc__track {
+    gap: 20px;
+  }
+
+  .ui-segc--underline .ui-segc__opt {
+    padding-inline: 0;
+  }
+
+  /* Find People: unified labels, equal-width segments, 40px height, 24px before centered empty state */
+  .people-filters {
+    margin: 12px 16px 0;
+  }
+
+  .people-filter-controls {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .people-filter-label,
+  .people-filter-controls .ui-tfc__label {
+    margin: 0 0 6px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+  }
+
+  .people-filters .ui-tfc__box,
+  .people-filter-controls .ui-segc--tray {
+    width: 100%;
+    min-height: 40px;
+  }
+
+  .people-filter-controls .ui-segc--tray .ui-segc__track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+
+  .people-filter-controls .ui-segc--tray .ui-segc__opt {
+    min-width: 0;
+    padding-inline: 4px;
+    justify-content: center;
+  }
+
+  .app-content[data-page="find"] .empty,
+  .app-content[data-page="teams"] .empty,
+  .app-content[data-page="search"] .empty {
+    margin: 24px 16px 0;
+    padding: 24px 16px;
+    text-align: center;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mobile-create {
+    right: 16px;
+    bottom: calc(64px + env(safe-area-inset-bottom) + 16px);
+  }
+
+  /* Chat: flex column filling viewport above bottom nav, docked composer, zero bottom gap */
+  .app-content[data-page="chats"] {
+    padding-bottom: calc(56px + env(safe-area-inset-bottom));
+    height: 100dvh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .chat-page {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  .chat-workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  .chat-workspace__main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  .chat-workspace__main > .chat-thread-shell {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .chat-workspace__main .card-stack {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px 16px;
   }
 }

@@ -33,6 +33,7 @@ export interface Post {
   authorUid: string
   authorName: string
   authorDept: string
+  authorPhotoUrl?: string | null
   title?: string | null
   text: string
   subject?: string | null
@@ -55,6 +56,7 @@ export interface Reply {
   authorUid: string
   authorName: string
   authorDept: string
+  authorPhotoUrl?: string | null
   text: string
   createdAt: DbTime
 }
