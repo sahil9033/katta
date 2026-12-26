@@ -8,7 +8,6 @@ import {
   Globe,
   MessageCircleQuestion,
   MessageSquare,
-  Monitor,
   Smartphone,
   UsersRound
 } from 'lucide-react'
@@ -258,14 +257,20 @@ export function Landing() {
     return () => bound.forEach(([card, fn]) => card.removeEventListener('pointermove', fn))
   }, [])
 
-  const { canInstall, promptInstall } = useInstallPrompt()
+  const { isIOSDevice, isAndroid, canInstall, promptInstall } = useInstallPrompt()
+  const detectedPlatform: 'android' | 'ios' | 'desktop' = isIOSDevice
+    ? 'ios'
+    : isAndroid
+      ? 'android'
+      : 'desktop'
+  const detectedLabel = isIOSDevice ? 'iPhone' : isAndroid ? 'Android' : 'Desktop'
 
-  const handleInstall = (platform: 'android' | 'ios' | 'desktop') => {
-    if ((platform === 'android' || platform === 'desktop') && canInstall) {
+  const handleAutoInstall = () => {
+    if (canInstall) {
       void promptInstall()
       return
     }
-    requestInstallPrompt(platform)
+    requestInstallPrompt(detectedPlatform)
   }
 
   return (
@@ -344,19 +349,14 @@ export function Landing() {
                 <Link to="/login" className="dl-btn dl-btn--secondary" onClick={nudgeInstall}>
                   Log in
                 </Link>
-                <a
-                  href="#download"
+                <button
+                  type="button"
                   className="dl-btn dl-btn--secondary"
-                  onClick={(e) => {
-                    if (canInstall) {
-                      e.preventDefault()
-                      void promptInstall()
-                    }
-                  }}
+                  onClick={handleAutoInstall}
                 >
                   <Download size={16} aria-hidden="true" />
                   <span>Download App</span>
-                </a>
+                </button>
               </div>
 
               <div className="dl-stats" data-reveal>
@@ -548,44 +548,14 @@ export function Landing() {
             <button
               type="button"
               className="dl-install-card"
-              onClick={() => handleInstall('android')}
+              onClick={handleAutoInstall}
             >
               <div className="dl-feature-icon">
                 <Smartphone size={20} aria-hidden="true" />
               </div>
               <div className="stack--1" style={{ textAlign: 'left' }}>
-                <strong style={{ fontSize: 15 }}>Android</strong>
-                <span className="small">Install web app to Home Screen</span>
-              </div>
-              <Download size={16} aria-hidden="true" style={{ marginLeft: 'auto' }} />
-            </button>
-
-            <button
-              type="button"
-              className="dl-install-card"
-              onClick={() => handleInstall('ios')}
-            >
-              <div className="dl-feature-icon">
-                <Smartphone size={20} aria-hidden="true" />
-              </div>
-              <div className="stack--1" style={{ textAlign: 'left' }}>
-                <strong style={{ fontSize: 15 }}>iPhone (iOS)</strong>
-                <span className="small">Add to Home Screen via Safari</span>
-              </div>
-              <Download size={16} aria-hidden="true" style={{ marginLeft: 'auto' }} />
-            </button>
-
-            <button
-              type="button"
-              className="dl-install-card"
-              onClick={() => handleInstall('desktop')}
-            >
-              <div className="dl-feature-icon">
-                <Monitor size={20} aria-hidden="true" />
-              </div>
-              <div className="stack--1" style={{ textAlign: 'left' }}>
-                <strong style={{ fontSize: 15 }}>Desktop</strong>
-                <span className="small">Install in Chrome or Edge</span>
+                <strong style={{ fontSize: 15 }}>Download for {detectedLabel}</strong>
+                <span className="small">Auto-detected · installs straight to Home Screen</span>
               </div>
               <Download size={16} aria-hidden="true" style={{ marginLeft: 'auto' }} />
             </button>

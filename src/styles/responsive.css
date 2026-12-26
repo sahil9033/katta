@@ -141,7 +141,7 @@
   left: 12px;
   right: 12px;
   bottom: calc(12px + env(safe-area-inset-bottom));
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid var(--line);

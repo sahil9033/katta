@@ -4,7 +4,7 @@ const KEY = 'katta-theme'
 
 export function getTheme(): ThemeChoice {
   const saved = localStorage.getItem(KEY)
-  return saved === 'light' || saved === 'dark' ? saved : 'system'
+  return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'light'
 }
 
 function resolvedTheme(choice: ThemeChoice): 'light' | 'dark' {
@@ -17,7 +17,7 @@ export function applyTheme(choice: ThemeChoice): void {
   const theme = resolvedTheme(choice)
   root.setAttribute('data-theme', theme)
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
-    meta.content = theme === 'dark' ? '#111113' : '#FAFAFA'
+    meta.content = theme === 'dark' ? '#0B0B12' : '#F5F5FA'
   })
   localStorage.setItem(KEY, choice)
 }

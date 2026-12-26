@@ -1,5 +1,5 @@
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarDays, Download, FileText, House, MessageSquare, Plus, Search, ShieldCheck, UserRound } from 'lucide-react'
+import { CalendarDays, Download, House, MessageSquare, Plus, Search, ShieldCheck, UserRound } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { Avatar } from './Avatar'
@@ -44,14 +44,11 @@ export function Sidebar({
 
       {([
         { value: 'all', label: 'Today', icon: <House size={19} aria-hidden="true" /> },
-        { value: 'event', label: 'Events', icon: <CalendarDays size={19} aria-hidden="true" /> },
-        { value: 'notes', label: 'Notes', icon: <FileText size={19} aria-hidden="true" /> }
+        { value: 'event', label: 'Events', icon: <CalendarDays size={19} aria-hidden="true" /> }
       ] as const).map((item) => {
         const active =
           pathname === '/' &&
-          (item.value === 'all'
-            ? feedFilter !== 'event' && feedFilter !== 'notes'
-            : feedFilter === item.value)
+          (item.value === 'all' ? feedFilter !== 'event' : feedFilter === item.value)
         return (
           <button
             key={item.value}

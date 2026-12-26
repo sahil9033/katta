@@ -1,4 +1,4 @@
-import { CalendarDays, FileText, House, MessageSquare, Search } from 'lucide-react'
+import { CalendarDays, House, MessageSquare, Search } from 'lucide-react'
 import type { PostType } from '../data/types'
 
 type FeedFilter = PostType | 'all'
@@ -25,9 +25,8 @@ export function BottomBar({
     pathname === '/teams' ||
     pathname.startsWith('/teams/')
   const onChats = pathname === '/chats' || pathname.startsWith('/chats/')
-  const isHomeActive = onHome && value !== 'event' && value !== 'notes'
+  const isHomeActive = onHome && value !== 'event'
   const isEventActive = onHome && value === 'event'
-  const isNotesActive = onHome && value === 'notes'
 
   return (
     <nav className="bottombar" aria-label="Main navigation">
@@ -78,18 +77,6 @@ export function BottomBar({
       >
         <CalendarDays size={18} aria-hidden="true" />
         <span>Events</span>
-      </button>
-      <button
-        type="button"
-        className="bottombar__tab"
-        aria-current={isNotesActive ? 'page' : undefined}
-        onClick={() => {
-          if (isNotesActive) scrollToTop()
-          onChange('notes')
-        }}
-      >
-        <FileText size={18} aria-hidden="true" />
-        <span>Notes</span>
       </button>
     </nav>
   )
