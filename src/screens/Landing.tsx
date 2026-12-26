@@ -4,8 +4,12 @@ import {
   ArrowRight,
   CalendarDays,
   ChevronDown,
+  Download,
+  Globe,
   MessageCircleQuestion,
   MessageSquare,
+  Monitor,
+  Smartphone,
   UsersRound
 } from 'lucide-react'
 import {
@@ -17,6 +21,7 @@ import {
   TEAM_KINDS,
   YEARS
 } from '../data/constants'
+import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { requestInstallPrompt } from '../lib/installPrompt'
 import '../styles/landing.css'
 
@@ -252,6 +257,16 @@ export function Landing() {
     })
     return () => bound.forEach(([card, fn]) => card.removeEventListener('pointermove', fn))
   }, [])
+
+  const { canInstall, promptInstall } = useInstallPrompt()
+
+  const handleInstall = (platform: 'android' | 'ios' | 'desktop') => {
+    if ((platform === 'android' || platform === 'desktop') && canInstall) {
+      void promptInstall()
+      return
+    }
+    requestInstallPrompt(platform)
+  }
 
   return (
     <div className="dl-page" ref={pageRef}>
@@ -504,6 +519,73 @@ export function Landing() {
                 </div>
               )
             })}
+          </div>
+        </section>
+
+        {/* Get Katta: Android, iOS, Desktop or Continue in browser */}
+        <section id="download" className="dl-section">
+          <div className="dl-section__head" data-reveal>
+            <h2 className="dl-section__title">Get Katta on your device</h2>
+            <p className="small">
+              Install Katta on Android, iPhone, or Desktop—or continue straight in your browser.
+            </p>
+          </div>
+          <div className="dl-install-grid">
+            <button
+              type="button"
+              className="dl-install-card"
+              onClick={() => handleInstall('android')}
+            >
+              <div className="dl-feature-icon">
+                <Smartphone size={20} aria-hidden="true" />
+              </div>
+              <div className="stack--1" style={{ textAlign: 'left' }}>
+                <strong style={{ fontSize: 15 }}>Android</strong>
+                <span className="small">Install web app to Home Screen</span>
+              </div>
+              <Download size={16} aria-hidden="true" style={{ marginLeft: 'auto' }} />
+            </button>
+
+            <button
+              type="button"
+              className="dl-install-card"
+              onClick={() => handleInstall('ios')}
+            >
+              <div className="dl-feature-icon">
+                <Smartphone size={20} aria-hidden="true" />
+              </div>
+              <div className="stack--1" style={{ textAlign: 'left' }}>
+                <strong style={{ fontSize: 15 }}>iPhone (iOS)</strong>
+                <span className="small">Add to Home Screen via Safari</span>
+              </div>
+              <Download size={16} aria-hidden="true" style={{ marginLeft: 'auto' }} />
+            </button>
+
+            <button
+              type="button"
+              className="dl-install-card"
+              onClick={() => handleInstall('desktop')}
+            >
+              <div className="dl-feature-icon">
+                <Monitor size={20} aria-hidden="true" />
+              </div>
+              <div className="stack--1" style={{ textAlign: 'left' }}>
+                <strong style={{ fontSize: 15 }}>Desktop</strong>
+                <span className="small">Install in Chrome or Edge</span>
+              </div>
+              <Download size={16} aria-hidden="true" style={{ marginLeft: 'auto' }} />
+            </button>
+
+            <Link to="/signup" className="dl-install-card">
+              <div className="dl-feature-icon">
+                <Globe size={20} aria-hidden="true" />
+              </div>
+              <div className="stack--1" style={{ textAlign: 'left' }}>
+                <strong style={{ fontSize: 15 }}>Continue in browser</strong>
+                <span className="small">Use Katta without installing</span>
+              </div>
+              <ArrowRight size={16} aria-hidden="true" style={{ marginLeft: 'auto' }} />
+            </Link>
           </div>
         </section>
 

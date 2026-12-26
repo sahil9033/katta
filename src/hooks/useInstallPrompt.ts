@@ -48,6 +48,7 @@ function detectIOSSafari(): boolean {
 export interface InstallState {
   installed: boolean
   isIOS: boolean
+  isIOSDevice: boolean
   isAndroid: boolean
   isInApp: boolean
   canInstall: boolean
@@ -83,6 +84,7 @@ export function useInstallPrompt(): InstallState {
   return {
     installed,
     isIOS: detectIOSSafari(),
+    isIOSDevice: detectIOSDevice(),
     isAndroid: detectAndroid(),
     isInApp: detectInApp(),
     canInstall: Boolean(deferred),

@@ -390,6 +390,39 @@
   animation: dlFadeUp 200ms ease both;
 }
 
+/* ── Install Options Grid ──────────────────────────────────────────────── */
+.dl-install-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .dl-install-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.dl-install-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--strong);
+  box-shadow: var(--shadow-card);
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.dl-install-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--strong);
+}
+
 /* ── CTA Banner & Footer ───────────────────────────────────────────────── */
 .dl-banner {
   background: var(--surface);
