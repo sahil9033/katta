@@ -1678,3 +1678,125 @@
     padding: 12px 16px;
   }
 }
+
+/* ── Part 2: gradient theme — effects ───────────────────────────────────
+   These rules wire up the token spec.
+   Glass is only on: header, bottom bar, desktop rail, bottom sheets.
+   Gradient is only on: the one main CTA per screen, the Next-up card.
+   Cards use solid --surface with --shadow.
+   Animate only transform and opacity; respect reduced-motion.
+*/
+
+/* Body mesh layer (spec: body::before) is in global.css */
+
+/* Rail on desktop: glass */
+@media (min-width: 1100px) {
+  .app-workspace .rail {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+    border-right: 1px solid var(--line);
+  }
+}
+
+/* Cards: solid surface, shadow, 20px radius, no gradient */
+.ui-cardc,
+.card,
+.card-clean {
+  background: var(--surface) !important;
+  box-shadow: var(--shadow-card) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 20px !important;
+}
+
+/* Next-up card: gradient background, white text */
+.next-up-card,
+.next-up-card .small,
+.next-up-card .right-panel__row span,
+.next-up-card * {
+  background: var(--grad);
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+}
+.next-up-card {
+  border-radius: 20px !important;
+}
+
+/* Primary button and Create FAB: gradient */
+.ui-btnc[data-variant="primary"],
+.rail__cta,
+.mobile-create {
+  background: var(--grad) !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+}
+
+/* Press scale — only transform and opacity */
+.ui-btnc:active,
+.rail__cta:active,
+.mobile-create:active {
+  transform: scale(0.97);
+  opacity: 0.9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-btnc,
+  .rail__cta,
+  .mobile-create,
+  .topbar__title {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Sheet slide-up: 350ms --ease-ios */
+.sheet {
+  animation: sheetSlideUp 350ms var(--ease-ios) both;
+}
+
+/* Large 32px screen title that collapses on scroll */
+.topbar__title {
+  font-size: 32px;
+  line-height: 1.15;
+  transform-origin: left center;
+  transition: transform 220ms var(--ease-ios), opacity 220ms var(--ease-ios);
+}
+
+.topbar[data-scrolled="true"] .topbar__title {
+  transform: scale(0.625);
+  opacity: 0.96;
+}
+
+/* Floating pill bottom bar: 12px from sides, glass */
+.bottombar {
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: var(--shadow);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .bottombar {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Yellow accent: unread badges only */
+.badge--unread {
+  background: var(--yellow, #FFCC14);
+  color: var(--yellow-ink, #161616);
+}
+
+/* Department colours: dots only, never filled backgrounds */
+.dept-dot--comp { background: var(--comp); }
+.dept-dot--it   { background: var(--it);   }
+.dept-dot--aiml { background: var(--aiml); }
+.dept-dot--ecs  { background: var(--ecs);  }
+.dept-dot--mech { background: var(--mech); }
