@@ -137,7 +137,7 @@
 }
 
 .bottombar {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 4px 12px calc(4px + env(safe-area-inset-bottom));
   background: var(--surface);
 }

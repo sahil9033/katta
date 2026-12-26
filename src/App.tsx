@@ -131,10 +131,12 @@ function Shell() {
       {pathname !== '/create' ? (
         <BottomBar
           value={feedFilter}
+          pathname={pathname}
           onChange={(value) => {
             setFeedFilter(value)
             navigate('/')
           }}
+          onNavigate={(path) => navigate(path)}
         />
       ) : null}
       <InstallSheet />
