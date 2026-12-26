@@ -1,6 +1,8 @@
 .app-frame {
   min-height: 100dvh;
-  background: var(--page);
+  background-color: var(--page);
+  background-image: var(--page-gradient);
+  background-attachment: fixed;
 }
 
 .app-workspace {
@@ -173,7 +175,9 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--page);
+  background-color: var(--page);
+  background-image: var(--page-gradient);
+  background-attachment: fixed;
 }
 
 .feed-filters {
@@ -546,7 +550,9 @@
 .create-dialog-content {
   display: flex;
   flex-direction: column;
-  background: var(--page);
+  background-color: var(--page);
+  background-image: var(--page-gradient);
+  background-attachment: fixed;
 }
 
 .compose-layout {
@@ -602,7 +608,9 @@
 
 .welcome-page {
   min-height: 100dvh;
-  background: var(--page);
+  background-color: var(--page);
+  background-image: var(--page-gradient);
+  background-attachment: fixed;
 }
 
 .welcome-nav {
@@ -807,7 +815,9 @@
     gap: 4px;
     padding: 12px 8px;
     border-right: 1px solid var(--line);
-    background: var(--page);
+    background-color: var(--page);
+    background-image: var(--page-gradient);
+    background-attachment: fixed;
   }
 
   .auth-center {
@@ -845,7 +855,9 @@
   .app-content .topbar {
     padding: 16px 16px 12px;
     border-bottom: 1px solid var(--line);
-    background: var(--page);
+    background-color: var(--page);
+    background-image: var(--page-gradient);
+    background-attachment: fixed;
   }
 
   .app-content .topbar__title {

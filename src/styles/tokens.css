@@ -3,6 +3,10 @@
 
   --surface: #FFFFFF;
   --page: #FAFAFA;
+  --page-gradient:
+    radial-gradient(76rem 52rem at 0% 0%, rgba(160, 179, 255, 0.15), transparent 74%),
+    radial-gradient(62rem 46rem at 100% 4%, rgba(218, 204, 255, 0.11), transparent 75%),
+    linear-gradient(145deg, #FCFCFD 0%, #F8F8FB 48%, #F2F4F8 100%);
   --surface-subtle: #F5F5F5;
   --ink: rgba(0, 0, 0, 0.88);
   --strong: rgba(0, 0, 0, 0.88);
@@ -41,6 +45,10 @@
 
   --surface: #1C1C1E;
   --page: #111113;
+  --page-gradient:
+    radial-gradient(76rem 52rem at 0% 0%, rgba(91, 82, 169, 0.22), transparent 74%),
+    radial-gradient(62rem 46rem at 100% 4%, rgba(55, 91, 145, 0.17), transparent 75%),
+    linear-gradient(145deg, #111113 0%, #17181E 48%, #111216 100%);
   --surface-subtle: rgba(255, 255, 255, 0.05);
   --ink: rgba(255, 255, 255, 0.90);
   --strong: rgba(255, 255, 255, 0.90);
