@@ -18,7 +18,6 @@ import { EmptyState, FeedSkeleton, Spinner } from '../components/EmptyState'
 import { Sheet } from '../components/Sheet'
 import { Button } from '../components/ui/button-clean'
 import { Card, CardContent, CardHeader } from '../components/ui/card-clean'
-import { SegmentedControl } from '../components/ui/segmented-control-clean'
 import { Select } from '../components/ui/select-clean'
 import { Badge } from '../components/ui/badge-clean'
 import { IconButton } from '../components/ui/icon-button-clean'
@@ -226,11 +225,6 @@ export function Home({
     ],
     []
   )
-  const feedTabs: { value: FeedFilter; label: string }[] = [
-    { value: 'all', label: 'Today' },
-    { value: 'event', label: 'Events' },
-    { value: 'notes', label: 'Notes' }
-  ]
   const eventGroups = useMemo(() => {
     const groups = new Map<string, Post[]>()
     for (const post of filteredPosts) {
@@ -252,6 +246,7 @@ export function Home({
       }]
     })
   }, [filteredPosts])
+
   const pageTitle =
     feedFilter === 'event' ? 'Events' : feedFilter === 'notes' ? 'Notes' : 'Today'
 
@@ -260,15 +255,6 @@ export function Home({
       <TopBar title={pageTitle} />
 
       <div className="feed-filters">
-        <SegmentedControl<FeedFilter>
-          aria-label="Feed view"
-          className="feed-view-toggle"
-          options={feedTabs}
-          value={feedFilter === 'event' || feedFilter === 'notes' ? feedFilter : 'all'}
-          onChange={(value) => onFeedFilterChange(value)}
-          variant="tray"
-          fullWidth
-        />
         {feedFilter === 'notes' ? (
           <FilterMenu
             title="Filter notes"

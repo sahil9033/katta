@@ -1,7 +1,11 @@
-import { CalendarDays, House, MessageSquare, Search } from 'lucide-react'
+import { CalendarDays, FileText, House, MessageSquare, Search } from 'lucide-react'
 import type { PostType } from '../data/types'
 
 type FeedFilter = PostType | 'all'
+
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
 
 export function BottomBar({
   value,
@@ -21,14 +25,20 @@ export function BottomBar({
     pathname === '/teams' ||
     pathname.startsWith('/teams/')
   const onChats = pathname === '/chats' || pathname.startsWith('/chats/')
+  const isHomeActive = onHome && value !== 'event' && value !== 'notes'
+  const isEventActive = onHome && value === 'event'
+  const isNotesActive = onHome && value === 'notes'
 
   return (
     <nav className="bottombar" aria-label="Main navigation">
       <button
         type="button"
         className="bottombar__tab"
-        aria-current={onHome && value !== 'event' ? 'page' : undefined}
-        onClick={() => onChange('all')}
+        aria-current={isHomeActive ? 'page' : undefined}
+        onClick={() => {
+          if (isHomeActive) scrollToTop()
+          onChange('all')
+        }}
       >
         <House size={18} aria-hidden="true" />
         <span>Home</span>
@@ -37,7 +47,10 @@ export function BottomBar({
         type="button"
         className="bottombar__tab"
         aria-current={onFind ? 'page' : undefined}
-        onClick={() => onNavigate('/find')}
+        onClick={() => {
+          if (onFind) scrollToTop()
+          onNavigate('/find')
+        }}
       >
         <Search size={18} aria-hidden="true" />
         <span>Find</span>
@@ -46,7 +59,10 @@ export function BottomBar({
         type="button"
         className="bottombar__tab"
         aria-current={onChats ? 'page' : undefined}
-        onClick={() => onNavigate('/chats')}
+        onClick={() => {
+          if (onChats) scrollToTop()
+          onNavigate('/chats')
+        }}
       >
         <MessageSquare size={18} aria-hidden="true" />
         <span>Chat</span>
@@ -54,11 +70,26 @@ export function BottomBar({
       <button
         type="button"
         className="bottombar__tab"
-        aria-current={onHome && value === 'event' ? 'page' : undefined}
-        onClick={() => onChange('event')}
+        aria-current={isEventActive ? 'page' : undefined}
+        onClick={() => {
+          if (isEventActive) scrollToTop()
+          onChange('event')
+        }}
       >
         <CalendarDays size={18} aria-hidden="true" />
-        <span>Event</span>
+        <span>Events</span>
+      </button>
+      <button
+        type="button"
+        className="bottombar__tab"
+        aria-current={isNotesActive ? 'page' : undefined}
+        onClick={() => {
+          if (isNotesActive) scrollToTop()
+          onChange('notes')
+        }}
+      >
+        <FileText size={18} aria-hidden="true" />
+        <span>Notes</span>
       </button>
     </nav>
   )

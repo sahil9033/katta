@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { useAuth } from './context/AuthContext'
@@ -16,14 +16,15 @@ import { VerifyEmail } from './screens/VerifyEmail'
 import { Onboarding } from './screens/Onboarding'
 import { Home } from './screens/Home'
 import { FindPeople } from './screens/FindPeople'
-import { CreatePost } from './screens/CreatePost'
 import { Chats } from './screens/Chats'
-import { PostDetail } from './screens/PostDetail'
-import { Profile } from './screens/Profile'
-import { Settings } from './screens/Settings'
-import { About } from './screens/About'
-import { Moderation } from './screens/Moderation'
 import type { PostType } from './data/types'
+
+const CreatePost = lazy(() => import('./screens/CreatePost').then((m) => ({ default: m.CreatePost })))
+const PostDetail = lazy(() => import('./screens/PostDetail').then((m) => ({ default: m.PostDetail })))
+const Profile = lazy(() => import('./screens/Profile').then((m) => ({ default: m.Profile })))
+const Settings = lazy(() => import('./screens/Settings').then((m) => ({ default: m.Settings })))
+const About = lazy(() => import('./screens/About').then((m) => ({ default: m.About })))
+const Moderation = lazy(() => import('./screens/Moderation').then((m) => ({ default: m.Moderation })))
 
 type FeedFilter = PostType | 'all'
 
@@ -89,33 +90,35 @@ function Shell() {
       >
         <Sidebar feedFilter={feedFilter} onFeedFilterChange={setFeedFilter} />
         <main className="shell__center app-content" data-page={pathname.split('/')[1] || 'home'}>
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <Home
-                  feedFilter={feedFilter}
-                  onFeedFilterChange={setFeedFilter}
-                  onDeptChange={setDeptTab}
-                />
-              }
-            />
-            <Route path="/find" element={<FindPeople />} />
-            <Route path="/teams" element={<FindPeople />} />
-            <Route path="/teams/:teamId" element={<FindPeople />} />
-            <Route path="/search" element={<FindPeople />} />
-            <Route path="/create" element={<CreatePost />} />
-            <Route path="/chats" element={<Chats />} />
-            <Route path="/chats/:chatId" element={<Chats />} />
-            <Route path="/post/:id" element={<PostDetail />} />
-            <Route path="/me" element={<Profile />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/user/:uid" element={<Profile />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/moderation" element={<Moderation />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <Suspense fallback={<Spinner label="Loading…" />}>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <Home
+                    feedFilter={feedFilter}
+                    onFeedFilterChange={setFeedFilter}
+                    onDeptChange={setDeptTab}
+                  />
+                }
+              />
+              <Route path="/find" element={<FindPeople />} />
+              <Route path="/teams" element={<FindPeople />} />
+              <Route path="/teams/:teamId" element={<FindPeople />} />
+              <Route path="/search" element={<FindPeople />} />
+              <Route path="/create" element={<CreatePost />} />
+              <Route path="/chats" element={<Chats />} />
+              <Route path="/chats/:chatId" element={<Chats />} />
+              <Route path="/post/:id" element={<PostDetail />} />
+              <Route path="/me" element={<Profile />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/user/:uid" element={<Profile />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/moderation" element={<Moderation />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
         </main>
         {pathname === '/' ? <RightPanel deptTab={deptTab} /> : null}
       </div>
