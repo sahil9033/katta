@@ -40,13 +40,35 @@ export function getIsAppInstalled(): boolean {
 export async function triggerNativeInstall(): Promise<boolean> {
   if (!deferredPrompt) return false
   const promptEvent = deferredPrompt
-  await promptEvent.prompt()
-  const choice = await promptEvent.userChoice
-  if (choice.outcome === 'accepted') {
-    deferredPrompt = null
-    notifyListeners()
+  deferredPrompt = null
+  notifyListeners()
+  try {
+    await promptEvent.prompt()
+    const choice = await promptEvent.userChoice
+    return choice.outcome === 'accepted'
+  } catch {
+    return false
   }
-  return choice.outcome === 'accepted'
+}
+
+export function waitForInstallPrompt(timeoutMs = 1500): Promise<boolean> {
+  if (deferredPrompt) return Promise.resolve(true)
+  return new Promise((resolve) => {
+    let settled = false
+    const timer = window.setTimeout(() => {
+      if (settled) return
+      settled = true
+      unsub()
+      resolve(Boolean(deferredPrompt))
+    }, timeoutMs)
+    const unsub = subscribeInstallState(() => {
+      if (settled || !deferredPrompt) return
+      settled = true
+      window.clearTimeout(timer)
+      unsub()
+      resolve(true)
+    })
+  })
 }
 
 export function subscribeInstallState(fn: () => void): () => void {

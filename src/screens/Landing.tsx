@@ -21,7 +21,7 @@ import {
   YEARS
 } from '../data/constants'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
-import { requestInstallPrompt } from '../lib/installPrompt'
+import { requestInstallPrompt, triggerNativeInstall, waitForInstallPrompt } from '../lib/installPrompt'
 import '../styles/landing.css'
 
 const FEATURES = [
@@ -257,7 +257,8 @@ export function Landing() {
     return () => bound.forEach(([card, fn]) => card.removeEventListener('pointermove', fn))
   }, [])
 
-  const { isIOSDevice, isAndroid, canInstall, promptInstall } = useInstallPrompt()
+  const { installed, isIOSDevice, isAndroid, canInstall, promptInstall } = useInstallPrompt()
+  const [installing, setInstalling] = useState(false)
   const detectedPlatform: 'android' | 'ios' | 'desktop' = isIOSDevice
     ? 'ios'
     : isAndroid
@@ -265,10 +266,20 @@ export function Landing() {
       : 'desktop'
   const detectedLabel = isIOSDevice ? 'iPhone' : isAndroid ? 'Android' : 'Desktop'
 
-  const handleAutoInstall = () => {
+  const handleAutoInstall = async () => {
+    if (installed || installing) return
     if (canInstall) {
-      void promptInstall()
+      await promptInstall()
       return
+    }
+    if (!isIOSDevice) {
+      setInstalling(true)
+      const ready = await waitForInstallPrompt(1500)
+      setInstalling(false)
+      if (ready) {
+        await triggerNativeInstall()
+        return
+      }
     }
     requestInstallPrompt(detectedPlatform)
   }
@@ -352,10 +363,11 @@ export function Landing() {
                 <button
                   type="button"
                   className="dl-btn dl-btn--secondary"
-                  onClick={handleAutoInstall}
+                  onClick={() => void handleAutoInstall()}
+                  disabled={installing || installed}
                 >
                   <Download size={16} aria-hidden="true" />
-                  <span>Download App</span>
+                  <span>{installed ? 'App Installed' : installing ? 'Downloading…' : 'Download App'}</span>
                 </button>
               </div>
 
@@ -548,13 +560,20 @@ export function Landing() {
             <button
               type="button"
               className="dl-install-card"
-              onClick={handleAutoInstall}
+              onClick={() => void handleAutoInstall()}
+              disabled={installing || installed}
             >
               <div className="dl-feature-icon">
                 <Smartphone size={20} aria-hidden="true" />
               </div>
               <div className="stack--1" style={{ textAlign: 'left' }}>
-                <strong style={{ fontSize: 15 }}>Download for {detectedLabel}</strong>
+                <strong style={{ fontSize: 15 }}>
+                  {installed
+                    ? `Installed on ${detectedLabel}`
+                    : installing
+                      ? `Preparing ${detectedLabel} download…`
+                      : `Download for ${detectedLabel}`}
+                </strong>
                 <span className="small">Auto-detected · installs straight to Home Screen</span>
               </div>
               <Download size={16} aria-hidden="true" style={{ marginLeft: 'auto' }} />

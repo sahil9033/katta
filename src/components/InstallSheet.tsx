@@ -140,16 +140,9 @@ export function InstallSheet() {
                     </Button>
                   </>
                 ) : (
-                  <>
-                    <p>Install Katta on your computer:</p>
-                    <ol style={{ margin: 0, paddingLeft: 20 }} className="stack--1">
-                      <li>Open this page in Chrome or Microsoft Edge.</li>
-                      <li>
-                        Click the <strong>Install</strong> icon in the right side of the address
-                        bar (or Menu → <strong>Cast, save, and share → Install Katta</strong>).
-                      </li>
-                    </ol>
-                  </>
+                  <p>
+                    Install directly from your browser&apos;s address bar or menu (<strong>Install Katta</strong>).
+                  </p>
                 )}
                 <Button variant="secondary" onClick={dismiss}>
                   Continue in browser
@@ -171,18 +164,10 @@ export function InstallSheet() {
                     </Button>
                   </>
                 ) : (
-                  <>
-                    <p>Install Katta directly to your Android Home Screen:</p>
-                    <ol style={{ margin: 0, paddingLeft: 20 }} className="stack--1">
-                      <li>
-                        Tap the <Smartphone size={14} style={{ display: 'inline', verticalAlign: 'middle' }} />{' '}
-                        Chrome menu (three dots) at the top right.
-                      </li>
-                      <li>
-                        Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.
-                      </li>
-                    </ol>
-                  </>
+                  <p>
+                    Tap your browser&apos;s menu and choose <strong>Install app</strong> or{' '}
+                    <strong>Add to Home screen</strong>.
+                  </p>
                 )}
                 <Button variant="secondary" onClick={dismiss}>
                   Continue in browser
