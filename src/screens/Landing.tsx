@@ -288,6 +288,7 @@ export function Landing() {
           <nav className="dl-nav__links" aria-label="Landing sections">
             <a href="#features">Features</a>
             <a href="#departments">Departments</a>
+            <a href="#download">Download</a>
             <a href="#faq">FAQ</a>
           </nav>
 
@@ -343,6 +344,19 @@ export function Landing() {
                 <Link to="/login" className="dl-btn dl-btn--secondary" onClick={nudgeInstall}>
                   Log in
                 </Link>
+                <a
+                  href="#download"
+                  className="dl-btn dl-btn--secondary"
+                  onClick={(e) => {
+                    if (canInstall) {
+                      e.preventDefault()
+                      void promptInstall()
+                    }
+                  }}
+                >
+                  <Download size={16} aria-hidden="true" />
+                  <span>Download App</span>
+                </a>
               </div>
 
               <div className="dl-stats" data-reveal>

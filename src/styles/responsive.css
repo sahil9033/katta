@@ -595,9 +595,17 @@
   gap: 20px;
 }
 
+.ig-profile-avatar-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-avatar);
+  flex: none;
+}
+
 .ig-profile-top .avatar--lg {
-  width: 76px;
-  height: 76px;
+  width: 78px;
+  height: 78px;
   font-size: 24px;
 }
 

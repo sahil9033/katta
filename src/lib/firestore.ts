@@ -146,6 +146,17 @@ function toChat(id: string, d: DocumentData): Chat {
 
 /* ------------------------------------------------------------------- users */
 
+const userPhotoCache = new Map<string, string | null>()
+
+export async function getCachedUserPhoto(uid: string): Promise<string | null> {
+  if (!uid) return null
+  if (userPhotoCache.has(uid)) return userPhotoCache.get(uid) ?? null
+  const u = await getUserProfile(uid)
+  const photo = u?.photoUrl ?? null
+  userPhotoCache.set(uid, photo)
+  return photo
+}
+
 export async function getUserProfile(uid: string): Promise<UserProfile | null> {
   const snap = await getDoc(doc(db, 'users', uid))
   return snap.exists() ? toUser(uid, snap.data()) : null

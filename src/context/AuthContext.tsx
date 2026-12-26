@@ -237,23 +237,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setEmailVerified(false)
   }
 
-  const value: AuthContextValue = {
-    firebaseUser,
-    profile,
-    isModerator,
-    status,
-    configured: isFirebaseConfigured,
-    error,
-    signUp,
-    signIn,
-    sendPasswordReset,
-    resendVerification,
-    reloadUser,
-    retryProfile,
-    saveOnboarding,
-    logOut,
-    removeAccount
-  }
+  const value: AuthContextValue = useMemo(
+    () => ({
+      firebaseUser,
+      profile,
+      isModerator,
+      status,
+      configured: isFirebaseConfigured,
+      error,
+      signUp,
+      signIn,
+      sendPasswordReset,
+      resendVerification,
+      reloadUser,
+      retryProfile,
+      saveOnboarding,
+      logOut,
+      removeAccount
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [firebaseUser, profile, isModerator, status, error, reloadUser]
+  )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

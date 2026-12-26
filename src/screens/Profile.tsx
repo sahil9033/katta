@@ -290,6 +290,7 @@ function OtherProfile({ uid }: { uid: string }) {
   const [retry, setRetry] = useState(0)
   const [note, setNote] = useState('')
   const [reqOpen, setReqOpen] = useState(false)
+  const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -367,7 +368,18 @@ function OtherProfile({ uid }: { uid: string }) {
             <div className="stack">
               {/* Instagram-style top row: Avatar + 3 stat columns */}
               <div className="ig-profile-top">
-                <Avatar name={other.name} src={other.photoUrl} dept={other.dept} large />
+                {other.photoUrl ? (
+                  <button
+                    type="button"
+                    className="ig-profile-avatar-btn"
+                    onClick={() => setPhotoPreviewOpen(true)}
+                    aria-label={`View ${other.name} profile photo`}
+                  >
+                    <Avatar name={other.name} src={other.photoUrl} dept={other.dept} large />
+                  </button>
+                ) : (
+                  <Avatar name={other.name} src={other.photoUrl} dept={other.dept} large />
+                )}
                 <div className="ig-profile-stats" aria-label="Profile stats">
                   <div className="ig-profile-stat">
                     <strong>{posts.length}</strong>
@@ -554,6 +566,25 @@ function OtherProfile({ uid }: { uid: string }) {
           />
           <Button onClick={() => void sendReq()}>Send friend request</Button>
         </div>
+      </Sheet>
+
+      <Sheet
+        open={photoPreviewOpen && Boolean(other.photoUrl)}
+        onClose={() => setPhotoPreviewOpen(false)}
+        title={other.name}
+      >
+        {other.photoUrl ? (
+          <img
+            src={other.photoUrl}
+            alt={other.name}
+            style={{
+              width: '100%',
+              maxHeight: '70dvh',
+              objectFit: 'contain',
+              borderRadius: 12
+            }}
+          />
+        ) : null}
       </Sheet>
     </div>
   )

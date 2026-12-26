@@ -10,6 +10,7 @@ import { TextField } from './ui/text-field-clean'
 import { Select } from './ui/select-clean'
 import {
   blockUser,
+  getBlockedIds,
   markChatRead,
   sendChatMessage,
   submitReport,
@@ -31,6 +32,7 @@ export function ChatThread({
   const { profile } = useAuth()
   const navigate = useNavigate()
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [blockedIds, setBlockedIds] = useState<Set<string>>(new Set())
   const [messagesLoading, setMessagesLoading] = useState(true)
   const [text, setText] = useState('')
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null)
@@ -46,6 +48,9 @@ export function ChatThread({
     if (profile && (chat.type === 'dm' || chat.type === 'team')) {
       void markChatRead(chat.id, profile.uid)
     }
+    if (profile) {
+      void getBlockedIds(profile.uid).then((ids) => setBlockedIds(new Set(ids))).catch(() => {})
+    }
     setMessagesLoading(true)
     return subscribeChatMessages(chat.id, (list) => {
       setMessages(list)
@@ -53,6 +58,8 @@ export function ChatThread({
       setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth' }), 60)
     })
   }, [chat.id, chat.type, profile])
+
+  const visibleMessages = messages.filter((m) => !blockedIds.has(m.from))
 
   const send = async (imageUrl?: string) => {
     if (!profile || (!text.trim() && !imageUrl)) return
@@ -145,12 +152,12 @@ export function ChatThread({
         <div className="chat-messages__inner">
           {messagesLoading ? (
             <Spinner label="Loading messages…" />
-          ) : messages.length === 0 ? (
+          ) : visibleMessages.length === 0 ? (
             <div className="empty">
               <p className="small">No messages yet in {title}. Say hello!</p>
             </div>
           ) : (
-            messages.map((m) => {
+            visibleMessages.map((m) => {
               const mine = m.from === profile?.uid
               return (
                 <div
