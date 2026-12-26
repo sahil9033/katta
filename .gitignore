@@ -11,3 +11,5 @@ dev-dist
 *.log
 .vscode/*
 !.vscode/extensions.json
+plans/
+react-doctor-report.json

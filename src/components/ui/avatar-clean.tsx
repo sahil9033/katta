@@ -124,6 +124,8 @@ export type AvatarGroupProps = ComponentPropsWithRef<"div"> & {
 };
 
 /** Avatars that overlap, each cut out of the one before by a ring in the background color, ending in +N */
+const NUMBER_FMT = new Intl.NumberFormat();
+
 export function AvatarGroup({ max = 4, size = 32, total, className, children, ...rest }: AvatarGroupProps) {
   const items = Children.toArray(children).filter(isValidElement) as ReactElement<AvatarProps>[];
   const scale = SIZES.includes(size) ? size : 32;
@@ -141,7 +143,7 @@ export function AvatarGroup({ max = 4, size = 32, total, className, children, ..
       <div role="group" className={["ui-avtc__group", className].filter(Boolean).join(" ")} data-size={scale} {...rest}>
         {shown.map((item) => (item.type === Avatar ? cloneElement(item, { size: scale }) : item))}
         {more > 0 && (
-          <span className="ui-avtc__more" data-shape={last} role="img" aria-label={`${new Intl.NumberFormat().format(more)} more`}>
+          <span className="ui-avtc__more" data-shape={last} role="img" aria-label={`${NUMBER_FMT.format(more)} more`}>
             {more > 99 ? "99+" : `+${more}`}
           </span>
         )}

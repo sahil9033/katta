@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { SUGGESTED_SKILLS } from '../data/constants'
 import { TopBar } from '../components/TopBar'
 import { Avatar } from '../components/Avatar'
+import { Bench } from '../components/Bench'
 import { DepartmentTag } from '../components/DepartmentTag'
 import { PostRow } from '../components/PostRow'
 import { EmptyState, Spinner } from '../components/EmptyState'
@@ -19,6 +20,7 @@ import { TagInput } from '../components/ui/tag-input-clean'
 import { TextField } from '../components/ui/text-field-clean'
 import {
   blockUser,
+  fetchMyTeams,
   fetchSavedPosts,
   fetchUserPosts,
   getUserProfile,
@@ -30,7 +32,7 @@ import {
   updateUserProfile
 } from '../lib/firestore'
 import { uploadAvatar } from '../lib/storage'
-import type { Friendship, Post, UserProfile } from '../data/types'
+import type { Friendship, Post, Team, UserProfile } from '../data/types'
 
 function ProfileLoadError({
   title,
@@ -279,6 +281,9 @@ function OtherProfile({ uid }: { uid: string }) {
   const { profile: me } = useAuth()
   const navigate = useNavigate()
   const [other, setOther] = useState<UserProfile | null>(null)
+  const [posts, setPosts] = useState<Post[]>([])
+  const [teams, setTeams] = useState<Team[]>([])
+  const [tab, setTab] = useState<'posts' | 'teams'>('posts')
   const [friendship, setFriendship] = useState<Friendship | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -292,8 +297,15 @@ function OtherProfile({ uid }: { uid: string }) {
       setLoading(true)
       setLoadError(null)
       try {
-        const user = await getUserProfile(uid)
-        if (active) setOther(user)
+        const [user, userPosts, userTeams] = await Promise.all([
+          getUserProfile(uid),
+          fetchUserPosts(uid).catch(() => [] as Post[]),
+          fetchMyTeams(uid).catch(() => [] as Team[])
+        ])
+        if (!active) return
+        setOther(user)
+        setPosts(userPosts.filter((p) => p.status === 'live'))
+        setTeams(userTeams)
       } catch (err) {
         if (!active) return
         console.error('[Katta] Student profile load failed:', err)
@@ -350,45 +362,73 @@ function OtherProfile({ uid }: { uid: string }) {
       />
 
       <div className="card-stack">
-        <Card>
+        <Card className="ig-profile-card">
           <CardContent>
             <div className="stack">
-              <div className="row" style={{ gap: 14 }}>
+              {/* Instagram-style top row: Avatar + 3 stat columns */}
+              <div className="ig-profile-top">
                 <Avatar name={other.name} src={other.photoUrl} dept={other.dept} large />
-                <div>
-                  <h2 className="heading" style={{ fontSize: 20 }}>
-                    {other.name}
-                  </h2>
-                  <div className="row">
-                    <DepartmentTag id={other.dept} />
-                    <span className="small">{other.year}</span>
+                <div className="ig-profile-stats" aria-label="Profile stats">
+                  <div className="ig-profile-stat">
+                    <strong>{posts.length}</strong>
+                    <span>Posts</span>
                   </div>
-                  {other.openToTeam ? <Badge tone="neutral">Looking for a team</Badge> : null}
+                  <div className="ig-profile-stat">
+                    <strong>{other.skills.length}</strong>
+                    <span>Skills</span>
+                  </div>
+                  <div className="ig-profile-stat">
+                    <strong>{teams.length}</strong>
+                    <span>Teams</span>
+                  </div>
                 </div>
               </div>
 
-              {other.skills.length > 0 ? (
-                <p className="small">Skills: {other.skills.join(' · ')}</p>
-              ) : null}
+              {/* Bio block */}
+              <div className="ig-profile-bio">
+                <h2 className="heading" style={{ fontSize: 18 }}>
+                  {other.name}
+                </h2>
+                <div className="row wrap" style={{ marginTop: 4 }}>
+                  <DepartmentTag id={other.dept} />
+                  <span className="small">{other.year}</span>
+                  {other.openToTeam ? <Badge tone="neutral">Looking for a team</Badge> : null}
+                </div>
+                {other.skills.length > 0 ? (
+                  <div className="ig-profile-skills">
+                    {other.skills.map((skill) => (
+                      <Badge key={skill} tone="neutral">
+                        {skill}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
 
-              <div className="row wrap">
+              {/* Full-width action row */}
+              <div className="ig-profile-actions">
                 {friendship?.status === 'accepted' ? (
                   <>
-                    <Link to={`/chats/dm_${friendship.id}`} className="link-action">
-                      <MessageSquare size={16} strokeWidth={2} aria-hidden="true" />
-                      <span>Message</span>
-                    </Link>
+                    <Button
+                      size="sm"
+                      icon={<MessageSquare size={16} strokeWidth={2} />}
+                      onClick={() => navigate(`/chats/dm_${friendship.id}`)}
+                    >
+                      Message
+                    </Button>
                     <Button
                       variant="secondary"
                       size="sm"
                       onClick={() => void removeFriendship(friendship.id)}
                     >
-                      Remove friend
+                      Friends
                     </Button>
                   </>
                 ) : friendship?.status === 'pending' ? (
                   friendship.requestedBy === me?.uid ? (
-                    <span className="small">Friend request sent</span>
+                    <Button variant="secondary" size="sm" disabled>
+                      Requested
+                    </Button>
                   ) : (
                     <>
                       <Button
@@ -405,7 +445,7 @@ function OtherProfile({ uid }: { uid: string }) {
                           )
                         }
                       >
-                        Accept friend request
+                        Accept
                       </Button>
                       <Button
                         variant="secondary"
@@ -435,7 +475,9 @@ function OtherProfile({ uid }: { uid: string }) {
                     Add friend
                   </Button>
                 ) : (
-                  <span className="small">Not accepting friend requests</span>
+                  <Button variant="secondary" size="sm" disabled>
+                    Private
+                  </Button>
                 )}
 
                 <Button
@@ -455,6 +497,53 @@ function OtherProfile({ uid }: { uid: string }) {
           </CardContent>
         </Card>
       </div>
+
+      <div className="profile-tabs">
+        <SegmentedControl
+          variant="underline"
+          kind="tabs"
+          aria-label="Student activity"
+          value={tab}
+          onChange={(v) => setTab(v as 'posts' | 'teams')}
+          options={[
+            { value: 'posts', label: 'Posts', count: posts.length },
+            { value: 'teams', label: 'Teams', count: teams.length }
+          ]}
+        />
+      </div>
+
+      {tab === 'posts' ? (
+        posts.length === 0 ? (
+          <EmptyState title={`${other.name} has not posted yet.`} />
+        ) : (
+          <div className="card-stack">
+            {posts.map((p) => (
+              <PostRow key={p.id} post={p} />
+            ))}
+          </div>
+        )
+      ) : teams.length === 0 ? (
+        <EmptyState title={`${other.name} is not in any teams yet.`} />
+      ) : (
+        <div className="card-stack">
+          {teams.map((t) => (
+            <Card as="article" key={t.id}>
+              <CardContent>
+                <div className="stack">
+                  <div className="row between">
+                    <Link to={`/teams/${t.id}`} className="heading" style={{ fontSize: 16 }}>
+                      {t.title}
+                    </Link>
+                    <Badge tone="neutral">{t.openCount} open</Badge>
+                  </div>
+                  <p className="small">{t.note}</p>
+                  <Bench seats={t.seats} disabled />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
 
       <Sheet open={reqOpen} onClose={() => setReqOpen(false)} title={`Add ${other.name}`}>
         <div className="stack">

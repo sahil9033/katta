@@ -92,11 +92,13 @@ function safeLocale(locale?: string) {
 /** Regions whose week starts on Sunday – only used where the browser can't tell (no Intl week info) */
 const SUNDAY_FIRST = new Set(["US", "CA", "MX", "BR", "JP", "KR", "TW", "HK", "IL", "PH", "IN", "ZA", "SA", "PE", "CO", "VE", "GT", "PR"]);
 
+const DEFAULT_LOCALE = new Intl.DateTimeFormat().resolvedOptions().locale;
+
 /** 0 = Sunday … 6 = Saturday, from the locale's own week */
 function localeWeekStart(locale?: string): number {
   try {
     type WeekLocale = Intl.Locale & { getWeekInfo?: () => { firstDay: number }; weekInfo?: { firstDay: number } };
-    const loc = new Intl.Locale(locale ?? new Intl.DateTimeFormat().resolvedOptions().locale) as WeekLocale;
+    const loc = new Intl.Locale(locale ?? DEFAULT_LOCALE) as WeekLocale;
     const info = loc.getWeekInfo?.() ?? loc.weekInfo;
     if (info && info.firstDay >= 1 && info.firstDay <= 7) return info.firstDay % 7;
     const region = loc.maximize().region;

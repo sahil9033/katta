@@ -68,12 +68,13 @@ export function Badge({ tone = "neutral", size = "sm", dot, live, icon, count, m
 }
 
 const TONES: BadgeTone[] = ["neutral", "info", "success", "warning", "danger", "purple"];
+const NUMBER_FMT = new Intl.NumberFormat();
 
 /** 7 · 1,234 · 99+ – whole numbers, never below zero, in the reader's own digits */
 const formatCount = (count: number, max: number) => {
   const n = Math.max(0, Math.floor(count));
   const top = Math.max(0, Math.floor(Number.isFinite(max) ? max : 99));
-  const format = (v: number) => new Intl.NumberFormat().format(v);
+  const format = (v: number) => NUMBER_FMT.format(v);
   return n > top ? `${format(top)}+` : format(n);
 };
 
