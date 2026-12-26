@@ -1406,7 +1406,10 @@
 
   .app-content[data-page="find"] .empty,
   .app-content[data-page="teams"] .empty,
-  .app-content[data-page="search"] .empty {
+  .app-content[data-page="search"] .empty,
+  .app-content[data-page="find"] .ui-estc,
+  .app-content[data-page="teams"] .ui-estc,
+  .app-content[data-page="search"] .ui-estc {
     margin: 24px 16px 0;
     padding: 24px 16px;
     text-align: center;
