@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Flag, ImagePlus, Reply, Send, ShieldAlert, X } from 'lucide-react'
+import { ArrowLeft, Flag, ImagePlus, Plus, Reply, Send, ShieldAlert, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { departmentById } from '../data/constants'
 import { TopBar } from '../components/TopBar'
@@ -95,6 +95,16 @@ export function Chats() {
     <div className="chat-page">
       <TopBar
         title="Chat"
+        actions={
+          <Button
+            className="chat-create-action"
+            size="sm"
+            icon={<Plus size={16} strokeWidth={2} aria-hidden="true" />}
+            onClick={() => navigate('/create')}
+          >
+            Create
+          </Button>
+        }
         left={
           directActive ? (
             <IconButton

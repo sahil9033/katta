@@ -245,32 +245,41 @@ function FindAndTeams() {
             onChange={(e) => setQueryText(e.target.value)}
             clearable
           />
-          <div className="row" style={{ flexWrap: 'wrap' }}>
-            <SegmentedControl
-              variant="tray"
-              size="sm"
-              aria-label="Filter by department"
-              value={deptFilter}
-              onChange={setDeptFilter}
-              options={[
-                { value: '', label: 'All depts' },
-                ...DEPARTMENTS.map((d) => ({ value: d.id as string, label: d.short }))
-              ]}
-            />
-            <SegmentedControl
-              variant="tray"
-              size="sm"
-              aria-label="Filter by year"
-              value={yearFilter}
-              onChange={setYearFilter}
-              options={[
-                { value: '', label: 'All years' },
-                ...YEARS.map((y) => ({ value: y.id, label: y.id }))
-              ]}
-            />
+          <div className="people-filter-controls">
+            <div className="people-filter-group people-filter-group--department">
+              <p className="people-filter-label">Department</p>
+              <SegmentedControl
+                variant="tray"
+                size="md"
+                fullWidth
+                aria-label="Filter by department"
+                value={deptFilter}
+                onChange={setDeptFilter}
+                options={[
+                  { value: '', label: 'All depts' },
+                  ...DEPARTMENTS.map((d) => ({ value: d.id as string, label: d.short }))
+                ]}
+              />
+            </div>
+            <div className="people-filter-group people-filter-group--year">
+              <p className="people-filter-label">Year</p>
+              <SegmentedControl
+                variant="tray"
+                size="md"
+                fullWidth
+                aria-label="Filter by year"
+                value={yearFilter}
+                onChange={setYearFilter}
+                options={[
+                  { value: '', label: 'All years' },
+                  ...YEARS.map((y) => ({ value: y.id, label: y.id }))
+                ]}
+              />
+            </div>
             <TextField
               size="sm"
-              placeholder="Skill"
+              label="Skill"
+              placeholder="Any skill"
               value={skillFilter}
               onChange={(e) => setSkillFilter(e.target.value)}
             />

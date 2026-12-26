@@ -166,16 +166,18 @@ export function CreatePost() {
   const typeLabel = availableTypes.find((item) => item.id === type)?.label ?? 'Post'
   const form = (
     <div className="create-dialog-content">
-      <TopBar
-        title="New post"
-        left={
-          <IconButton
-            icon={<X size={20} aria-hidden="true" />}
-            label="Close"
-            onClick={() => navigate(-1)}
-          />
-        }
-      />
+      {!desktop ? (
+        <TopBar
+          title="New post"
+          left={
+            <IconButton
+              icon={<X size={20} aria-hidden="true" />}
+              label="Close"
+              onClick={() => navigate(-1)}
+            />
+          }
+        />
+      ) : null}
 
       <SegmentedControl
         variant="underline"

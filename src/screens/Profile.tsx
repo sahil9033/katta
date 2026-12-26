@@ -32,6 +32,26 @@ import {
 import { uploadAvatar } from '../lib/storage'
 import type { Friendship, Post, UserProfile } from '../data/types'
 
+function ProfileLoadError({
+  title,
+  error,
+  onRetry
+}: {
+  title: string
+  error: string
+  onRetry: () => void
+}) {
+  return (
+    <div className="profile-load-error">
+      <EmptyState title={title} actionLabel="Retry" onAction={onRetry} />
+      <details className="profile-load-error__details">
+        <summary>Technical details</summary>
+        <pre>{error}</pre>
+      </details>
+    </div>
+  )
+}
+
 export function Profile() {
   const { uid } = useParams<{ uid: string }>()
   const { profile } = useAuth()
@@ -203,10 +223,10 @@ function MyProfile() {
       {loading ? (
         <Spinner />
       ) : loadError ? (
-        <EmptyState
-          title={loadError}
-          actionLabel="Retry"
-          onAction={() => setRetry((value) => value + 1)}
+        <ProfileLoadError
+          title="Could not load your posts."
+          error={loadError}
+          onRetry={() => setRetry((value) => value + 1)}
         />
       ) : list.length === 0 ? (
         <EmptyState
@@ -298,10 +318,10 @@ function OtherProfile({ uid }: { uid: string }) {
   if (loading) return <Spinner />
   if (loadError) {
     return (
-      <EmptyState
-        title={loadError}
-        actionLabel="Retry"
-        onAction={() => setRetry((value) => value + 1)}
+      <ProfileLoadError
+        title="Could not load this profile."
+        error={loadError}
+        onRetry={() => setRetry((value) => value + 1)}
       />
     )
   }

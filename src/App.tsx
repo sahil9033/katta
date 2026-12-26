@@ -119,7 +119,7 @@ function Shell() {
         </main>
         {pathname === '/' ? <RightPanel deptTab={deptTab} /> : null}
       </div>
-      {pathname !== '/create' ? (
+      {pathname !== '/create' && !pathname.startsWith('/chats') ? (
         <IconButton
           className="mobile-create"
           icon={<Plus size={21} aria-hidden="true" />}
