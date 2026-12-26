@@ -12,12 +12,10 @@ import { SignUp } from './screens/SignUp'
 import { VerifyEmail } from './screens/VerifyEmail'
 import { Onboarding } from './screens/Onboarding'
 import { Home } from './screens/Home'
-import { Teams } from './screens/Teams'
+import { FindPeople } from './screens/FindPeople'
 import { CreatePost } from './screens/CreatePost'
 import { Chats } from './screens/Chats'
-import { Kattas } from './screens/Kattas'
 import { PostDetail } from './screens/PostDetail'
-import { Search } from './screens/Search'
 import { Profile } from './screens/Profile'
 import { Settings } from './screens/Settings'
 import { About } from './screens/About'
@@ -67,7 +65,7 @@ function Shell() {
         navigate('/create')
       } else if (e.key === '/') {
         e.preventDefault()
-        navigate('/search')
+        navigate('/find')
       }
     }
     window.addEventListener('keydown', onKey)
@@ -80,15 +78,15 @@ function Shell() {
       <main className="shell__center">
         <Routes>
           <Route path="/" element={<Home onDeptChange={setDeptTab} />} />
-          <Route path="/teams" element={<Teams />} />
-          <Route path="/teams/:teamId" element={<Teams />} />
+          <Route path="/find" element={<FindPeople />} />
+          <Route path="/teams" element={<FindPeople />} />
+          <Route path="/teams/:teamId" element={<FindPeople />} />
+          <Route path="/search" element={<FindPeople />} />
           <Route path="/create" element={<CreatePost />} />
           <Route path="/chats" element={<Chats />} />
           <Route path="/chats/:chatId" element={<Chats />} />
-          <Route path="/kattas" element={<Kattas />} />
-          <Route path="/kattas/:deptId" element={<Kattas />} />
           <Route path="/post/:id" element={<PostDetail />} />
-          <Route path="/search" element={<Search />} />
+          <Route path="/me" element={<Profile />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/user/:uid" element={<Profile />} />
           <Route path="/settings" element={<Settings />} />

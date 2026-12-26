@@ -127,9 +127,11 @@ function toTeam(id: string, d: DocumentData): Team {
 }
 
 function toChat(id: string, d: DocumentData): Chat {
+  const type: Chat['type'] =
+    d.type === 'team' || d.type === 'campus' || d.type === 'dept' ? d.type : 'dm'
   return {
     id,
-    type: d.type === 'team' ? 'team' : 'dm',
+    type,
     title: typeof d.title === 'string' ? d.title : null,
     teamId: typeof d.teamId === 'string' ? d.teamId : null,
     memberUids: Array.isArray(d.memberUids) ? d.memberUids.map(String) : [],
@@ -814,6 +816,30 @@ export function subscribeChatMessages(
   })
 }
 
+export async function ensurePublicRoom(
+  roomId: string,
+  type: 'campus' | 'dept',
+  title: string
+): Promise<Chat> {
+  const chatRef = doc(db, 'chats', roomId)
+  const snap = await getDoc(chatRef)
+  if (snap.exists()) return toChat(snap.id, snap.data())
+  const now = Date.now()
+  const payload = {
+    type,
+    title,
+    teamId: null,
+    memberUids: [],
+    memberNames: {},
+    memberDepts: {},
+    lastMessage: `Welcome to ${title}`,
+    lastAt: now,
+    unread: {}
+  }
+  await setDoc(chatRef, payload, { merge: true })
+  return toChat(roomId, payload)
+}
+
 export async function sendChatMessage(
   chat: Chat,
   sender: UserProfile,
@@ -823,9 +849,11 @@ export async function sendChatMessage(
   const now = Date.now()
   const msgRef = doc(collection(db, 'chats', chat.id, 'messages'))
   const unreadUpdates: Record<string, unknown> = {}
-  chat.memberUids.forEach((uid) => {
-    if (uid !== sender.uid) unreadUpdates[`unread.${uid}`] = increment(1)
-  })
+  if (chat.type === 'dm' || chat.type === 'team') {
+    chat.memberUids.forEach((uid) => {
+      if (uid !== sender.uid) unreadUpdates[`unread.${uid}`] = increment(1)
+    })
+  }
 
   const batch = writeBatch(db)
   batch.set(msgRef, {
@@ -837,11 +865,15 @@ export async function sendChatMessage(
     replyToText: opts?.replyToText ?? null,
     at: now
   })
-  batch.update(doc(db, 'chats', chat.id), {
-    lastMessage: text.trim() || 'Sent an image',
-    lastAt: now,
-    ...unreadUpdates
-  })
+  batch.set(
+    doc(db, 'chats', chat.id),
+    {
+      lastMessage: text.trim() || 'Sent an image',
+      lastAt: now,
+      ...unreadUpdates
+    },
+    { merge: true }
+  )
   await batch.commit()
 }
 

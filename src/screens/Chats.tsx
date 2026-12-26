@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Flag, ImagePlus, Reply, Send, ShieldAlert, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { departmentById } from '../data/constants'
 import { TopBar } from '../components/TopBar'
 import { Avatar } from '../components/Avatar'
 import { EmptyState, Spinner } from '../components/EmptyState'
 import { Sheet } from '../components/Sheet'
 import {
   blockUser,
+  ensurePublicRoom,
   markChatRead,
   sendChatMessage,
   submitReport,
@@ -18,126 +20,186 @@ import { uploadPoster } from '../lib/storage'
 import { formatShort } from '../lib/date'
 import type { Chat, ChatMessage } from '../data/types'
 
+type ChatTab = 'campus' | 'dept' | 'friends'
+
 export function Chats() {
   const { chatId } = useParams<{ chatId: string }>()
   const { profile } = useAuth()
   const navigate = useNavigate()
+  const [tab, setTab] = useState<ChatTab>('campus')
   const [chats, setChats] = useState<Chat[]>([])
+  const [campusRoom, setCampusRoom] = useState<Chat | null>(null)
+  const [deptRoom, setDeptRoom] = useState<Chat | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!profile) return
+    let active = true
     setLoading(true)
+
+    const dept = departmentById(profile.dept)
+    const deptRoomId = `dept_${profile.dept || 'COMP'}`
+    const deptTitle = `${dept?.short ?? profile.dept ?? 'Department'} Chat`
+
+    void Promise.all([
+      ensurePublicRoom('campus_all', 'campus', 'All Campus Chat'),
+      ensurePublicRoom(deptRoomId, 'dept', deptTitle)
+    ]).then(([cRoom, dRoom]) => {
+      if (!active) return
+      setCampusRoom(cRoom)
+      setDeptRoom(dRoom)
+    })
+
     const unsub = subscribeChats(profile.uid, (list) => {
-      setChats(list)
+      setChats(list.filter((c) => c.type === 'dm' || c.type === 'team'))
       setLoading(false)
     })
-    return unsub
+    return () => {
+      active = false
+      unsub()
+    }
   }, [profile])
 
-  const activeChat = chats.find((c) => c.id === chatId) ?? null
-
   const chatTitle = (chat: Chat): string => {
-    if (chat.type === 'team') return chat.title || 'Team chat'
+    if (chat.type === 'team' || chat.type === 'campus' || chat.type === 'dept') {
+      return chat.title || 'Chat'
+    }
     const otherUid = chat.memberUids.find((u) => u !== profile?.uid)
     return (otherUid && chat.memberNames?.[otherUid]) || 'Direct message'
   }
 
   const chatDept = (chat: Chat): string | null => {
-    if (chat.type === 'team') return null
+    if (chat.type !== 'dm') return null
     const otherUid = chat.memberUids.find((u) => u !== profile?.uid)
     return (otherUid && chat.memberDepts?.[otherUid]) || null
   }
 
-  if (loading) return <Spinner label="Loading chats…" />
+  // If a specific friend/team chatId is in the URL, open that thread directly
+  const directActive = chatId ? chats.find((c) => c.id === chatId) ?? null : null
 
   return (
-    <div className="chat-split">
-      {/* Left list (hidden on mobile when a chat is open) */}
-      <div
-        style={{
-          borderRight: '1px solid var(--line)',
-          display: chatId ? 'none' : 'block',
-          overflowY: 'auto'
-        }}
-        className="chat-list-pane"
-      >
-        <TopBar
-          title="Chats"
-          actions={
-            <Link to="/search" className="btn btn--secondary btn--sm">
-              Find friends
-            </Link>
-          }
-        />
+    <div>
+      <TopBar
+        title="Chat"
+        left={
+          directActive ? (
+            <button className="iconbtn" onClick={() => navigate('/chats')} aria-label="Back to chats">
+              <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
+            </button>
+          ) : null
+        }
+      />
 
-        {chats.length === 0 ? (
-          <EmptyState
-            title="No chats yet. Add a friend or join a team."
-            actionLabel="Find people"
-            onAction={() => navigate('/search')}
-          />
+      {!directActive ? (
+        <div className="tabs" role="tablist" aria-label="Chat rooms">
+          <button
+            role="tab"
+            className="tab-btn"
+            aria-selected={tab === 'campus'}
+            onClick={() => setTab('campus')}
+          >
+            All campus
+          </button>
+          <button
+            role="tab"
+            className="tab-btn"
+            aria-selected={tab === 'dept'}
+            onClick={() => setTab('dept')}
+          >
+            Department
+          </button>
+          <button
+            role="tab"
+            className="tab-btn"
+            aria-selected={tab === 'friends'}
+            onClick={() => setTab('friends')}
+          >
+            Friends ({chats.length})
+          </button>
+        </div>
+      ) : null}
+
+      {directActive ? (
+        <div style={{ height: 'calc(100dvh - 118px)', display: 'flex', flexDirection: 'column' }}>
+          <ChatThread chat={directActive} title={chatTitle(directActive)} />
+        </div>
+      ) : tab === 'campus' ? (
+        campusRoom ? (
+          <div style={{ height: 'calc(100dvh - 160px)', display: 'flex', flexDirection: 'column' }}>
+            <ChatThread chat={campusRoom} title="All Campus Chat" hideHeader />
+          </div>
         ) : (
-          chats.map((c) => {
-            const unread = (profile && c.unread?.[profile.uid]) || 0
-            return (
-              <Link
-                key={c.id}
-                to={`/chats/${c.id}`}
-                className="feed-row"
-                style={{
-                  background: c.id === chatId ? 'var(--page)' : 'transparent'
-                }}
-              >
-                <div className="row between">
-                  <div className="row grow" style={{ minWidth: 0 }}>
-                    <Avatar name={chatTitle(c)} dept={chatDept(c)} />
-                    <div className="grow" style={{ minWidth: 0 }}>
-                      <p style={{ fontWeight: unread > 0 ? 750 : 600 }}>{chatTitle(c)}</p>
-                      <p className="small" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {c.lastMessage}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="stack--1" style={{ alignItems: 'flex-end' }}>
-                    <span className="small">{formatShort(c.lastAt)}</span>
-                    {unread > 0 ? (
-                      <span
-                        style={{
-                          background: 'var(--yellow)',
-                          color: 'var(--yellow-ink)',
-                          borderRadius: 6,
-                          padding: '1px 6px',
-                          fontSize: 11,
-                          fontWeight: 700
-                        }}
-                      >
-                        {unread}
-                      </span>
-                    ) : null}
+          <Spinner label="Joining All Campus Chat…" />
+        )
+      ) : tab === 'dept' ? (
+        deptRoom ? (
+          <div style={{ height: 'calc(100dvh - 160px)', display: 'flex', flexDirection: 'column' }}>
+            <ChatThread chat={deptRoom} title={deptRoom.title || 'Department Chat'} hideHeader />
+          </div>
+        ) : (
+          <Spinner label="Joining Department Chat…" />
+        )
+      ) : loading ? (
+        <Spinner label="Loading chats…" />
+      ) : chats.length === 0 ? (
+        <EmptyState
+          title="No friend or team chats yet."
+          actionLabel="Find friends"
+          onAction={() => navigate('/find')}
+        />
+      ) : (
+        chats.map((c) => {
+          const unread = (profile && c.unread?.[profile.uid]) || 0
+          return (
+            <Link key={c.id} to={`/chats/${c.id}`} className="feed-row">
+              <div className="row between">
+                <div className="row grow" style={{ minWidth: 0 }}>
+                  <Avatar name={chatTitle(c)} dept={chatDept(c)} />
+                  <div className="grow" style={{ minWidth: 0 }}>
+                    <p style={{ fontWeight: unread > 0 ? 700 : 600 }}>{chatTitle(c)}</p>
+                    <p
+                      className="small"
+                      style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                    >
+                      {c.lastMessage}
+                    </p>
                   </div>
                 </div>
-              </Link>
-            )
-          })
-        )}
-      </div>
-
-      {/* Right thread */}
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-        {activeChat ? (
-          <ChatThread chat={activeChat} title={chatTitle(activeChat)} />
-        ) : (
-          <div className="empty" style={{ margin: 'auto' }}>
-            <p>Select a chat to start messaging.</p>
-          </div>
-        )}
-      </div>
+                <div className="stack--1" style={{ alignItems: 'flex-end' }}>
+                  <span className="small">{formatShort(c.lastAt)}</span>
+                  {unread > 0 ? (
+                    <span
+                      style={{
+                        background: 'var(--yellow)',
+                        color: 'var(--yellow-ink)',
+                        borderRadius: 6,
+                        padding: '1px 6px',
+                        fontSize: 11,
+                        fontWeight: 700
+                      }}
+                    >
+                      {unread}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+            </Link>
+          )
+        })
+      )}
     </div>
   )
 }
 
-function ChatThread({ chat, title }: { chat: Chat; title: string }) {
+function ChatThread({
+  chat,
+  title,
+  hideHeader
+}: {
+  chat: Chat
+  title: string
+  hideHeader?: boolean
+}) {
   const { profile } = useAuth()
   const navigate = useNavigate()
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -149,12 +211,14 @@ function ChatThread({ chat, title }: { chat: Chat; title: string }) {
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (profile) void markChatRead(chat.id, profile.uid)
+    if (profile && (chat.type === 'dm' || chat.type === 'team')) {
+      void markChatRead(chat.id, profile.uid)
+    }
     return subscribeChatMessages(chat.id, (list) => {
       setMessages(list)
       setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth' }), 60)
     })
-  }, [chat.id, profile])
+  }, [chat.id, chat.type, profile])
 
   const send = async (imageUrl?: string) => {
     if (!profile || (!text.trim() && !imageUrl)) return
@@ -188,27 +252,24 @@ function ChatThread({ chat, title }: { chat: Chat; title: string }) {
       text: m.text,
       at: m.at
     }))
-    await submitReport(
-      chat.id,
-      `chats/${chat.id}`,
-      'chat',
-      profile.uid,
-      reportReason,
-      { last10Messages: last10 }
-    )
+    await submitReport(chat.id, `chats/${chat.id}`, 'chat', profile.uid, reportReason, {
+      last10Messages: last10
+    })
     setReportOpen(false)
   }
 
   return (
     <>
-      <TopBar
-        title={title}
-        left={
-          <button className="iconbtn" onClick={() => navigate('/chats')} aria-label="All chats">
-            <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
-          </button>
-        }
-        actions={
+      {!hideHeader ? (
+        <div
+          className="row between"
+          style={{
+            padding: '8px 16px',
+            borderBottom: '1px solid var(--line)',
+            background: 'var(--surface)'
+          }}
+        >
+          <p style={{ fontWeight: 600 }}>{title}</p>
           <div className="row">
             {otherUid ? (
               <button
@@ -223,70 +284,87 @@ function ChatThread({ chat, title }: { chat: Chat; title: string }) {
                 <ShieldAlert size={18} strokeWidth={2} aria-hidden="true" />
               </button>
             ) : null}
-            <button
-              className="iconbtn"
-              aria-label="Report chat"
-              onClick={() => setReportOpen(true)}
-            >
+            <button className="iconbtn" aria-label="Report chat" onClick={() => setReportOpen(true)}>
               <Flag size={18} strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
-        }
-      />
+        </div>
+      ) : null}
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px' }} className="stack--1">
-        {messages.map((m) => {
-          const mine = m.from === profile?.uid
-          return (
-            <div
-              key={m.id}
-              style={{
-                alignSelf: mine ? 'flex-end' : 'flex-start',
-                maxWidth: '80%',
-                padding: '8px 12px',
-                borderRadius: 10,
-                border: '1px solid var(--line)',
-                background: mine ? 'var(--page)' : 'var(--surface)'
-              }}
-            >
-              {!mine ? <p className="small" style={{ fontWeight: 700 }}>{m.fromName}</p> : null}
-              {m.replyToText ? (
-                <p
-                  className="small"
-                  style={{
-                    borderLeft: '2px solid var(--ink)',
-                    paddingLeft: 6,
-                    marginBottom: 4
-                  }}
-                >
-                  {m.replyToText.slice(0, 60)}
-                </p>
-              ) : null}
-              {m.imageUrl ? (
-                <img className="post-image" src={m.imageUrl} alt="Chat attachment" style={{ marginBottom: 4 }} />
-              ) : null}
-              {m.text ? <p>{m.text}</p> : null}
-              <div className="row between" style={{ marginTop: 2 }}>
-                <span className="small" style={{ fontSize: 11 }}>{formatShort(m.at)}</span>
-                <button
-                  className="action-btn"
-                  style={{ minHeight: 24, padding: '0 4px' }}
-                  onClick={() => setReplyTo(m)}
-                  aria-label="Reply to message"
-                >
-                  <Reply size={13} strokeWidth={2} aria-hidden="true" />
-                </button>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '12px 14px' }} className="stack--1">
+        {messages.length === 0 ? (
+          <div className="empty">
+            <p className="small">No messages yet in {title}. Say hello!</p>
+          </div>
+        ) : (
+          messages.map((m) => {
+            const mine = m.from === profile?.uid
+            return (
+              <div
+                key={m.id}
+                style={{
+                  alignSelf: mine ? 'flex-end' : 'flex-start',
+                  maxWidth: '82%',
+                  padding: '8px 12px',
+                  borderRadius: 10,
+                  boxShadow: 'var(--shadow-card)',
+                  background: mine ? 'var(--surface-subtle)' : 'var(--surface)'
+                }}
+              >
+                {!mine ? (
+                  <p className="small" style={{ fontWeight: 600, color: 'var(--strong)' }}>
+                    {m.fromName}
+                  </p>
+                ) : null}
+                {m.replyToText ? (
+                  <p
+                    className="small"
+                    style={{
+                      borderLeft: '2px solid var(--strong)',
+                      paddingLeft: 6,
+                      marginBottom: 4
+                    }}
+                  >
+                    {m.replyToText.slice(0, 60)}
+                  </p>
+                ) : null}
+                {m.imageUrl ? (
+                  <img
+                    className="post-image"
+                    src={m.imageUrl}
+                    alt="Chat attachment"
+                    style={{ marginBottom: 4 }}
+                  />
+                ) : null}
+                {m.text ? <p>{m.text}</p> : null}
+                <div className="row between" style={{ marginTop: 2 }}>
+                  <span className="small" style={{ fontSize: 11 }}>
+                    {formatShort(m.at)}
+                  </span>
+                  <button
+                    className="action-btn"
+                    style={{ minHeight: 24, padding: '0 4px' }}
+                    onClick={() => setReplyTo(m)}
+                    aria-label="Reply to message"
+                  >
+                    <Reply size={13} strokeWidth={2} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
-            </div>
-          )
-        })}
+            )
+          })
+        )}
         <div ref={endRef} />
       </div>
 
       {replyTo ? (
         <div
           className="row between"
-          style={{ padding: '6px 16px', borderTop: '1px solid var(--line)', background: 'var(--page)' }}
+          style={{
+            padding: '6px 14px',
+            borderTop: '1px solid var(--line)',
+            background: 'var(--surface-subtle)'
+          }}
         >
           <span className="small">Replying to: {replyTo.text.slice(0, 50)}</span>
           <button className="iconbtn" onClick={() => setReplyTo(null)} aria-label="Cancel reply">
@@ -298,13 +376,13 @@ function ChatThread({ chat, title }: { chat: Chat; title: string }) {
       <div
         className="row"
         style={{
-          padding: '8px 16px',
+          padding: '8px 14px',
           borderTop: '1px solid var(--line)',
           background: 'var(--surface)'
         }}
       >
         <label className="iconbtn" aria-label="Attach image" style={{ cursor: 'pointer' }}>
-          <ImagePlus size={20} strokeWidth={2} aria-hidden="true" />
+          <ImagePlus size={19} strokeWidth={2} aria-hidden="true" />
           <input
             type="file"
             accept="image/*"
@@ -314,7 +392,7 @@ function ChatThread({ chat, title }: { chat: Chat; title: string }) {
         </label>
         <input
           className="field"
-          placeholder="Write a message…"
+          placeholder={`Message ${title}…`}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void send()}

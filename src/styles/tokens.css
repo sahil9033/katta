@@ -1,34 +1,50 @@
-/* Katta v2 design tokens — flat, high-contrast, zero gradients/glass */
+/* Katta design tokens — AffectUI clean hairline surfaces + Katta campus accents */
 
 :root {
   color-scheme: light dark;
 
   --surface: #FFFFFF;
-  --page:    #EDEDEA;
-  --ink:     #161616;
-  --muted:   #5E5E59;
-  --line:    #DEDED8;
-  --yellow:  #FFCC14;
+  --page: #F6F6F4;
+  --surface-subtle: #F9F9F8;
+  --ink: rgba(0, 0, 0, 0.88);
+  --strong: #0A0A0A;
+  --muted: rgba(0, 0, 0, 0.56);
+  --line: rgba(0, 0, 0, 0.08);
+  --line-strong: rgba(0, 0, 0, 0.14);
+
+  --shadow-card:
+    0 0 0 0.5px rgba(0, 0, 0, 0.07),
+    0 1px 1px -1px rgba(0, 0, 0, 0.09),
+    0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --shadow-card-hover:
+    0 0 0 0.5px rgba(0, 0, 0, 0.11),
+    0 2px 6px -1px rgba(0, 0, 0, 0.07),
+    0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --focus-ring: rgba(0, 96, 226, 0.65);
+
+  --yellow: #FFCC14;
   --yellow-ink: #161616;
-  --danger:  #C81E3A;
+  --danger: #C81E3A;
 
   --comp: #1D4ED8;
-  --it:   #047857;
+  --it: #047857;
   --aiml: #A81E63;
-  --ecs:  #B23A06;
+  --ecs: #B23A06;
   --mech: #6D28D9;
 
-  --font: 'Anek Latin', 'Anek Devanagari', system-ui, -apple-system, sans-serif;
+  --font: 'Inter', 'Anek Latin', 'Anek Devanagari', system-ui, -apple-system, sans-serif;
+  --font-display: 'Anek Latin', 'Inter', system-ui, -apple-system, sans-serif;
 
-  --radius-btn:    10px;
+  --radius-btn: 10px;
+  --radius-card: 10px;
   --radius-avatar: 10px;
-  --radius-seat:   8px;
-  --radius-sheet:  14px;
+  --radius-seat: 8px;
+  --radius-sheet: 14px;
 
   --tap: 44px;
   --rail-tablet: 68px;
-  --rail-desktop: 232px;
-  --col-center: 640px;
+  --rail-desktop: 236px;
+  --col-center: 660px;
   --panel-right: 320px;
 
   --sp-1: 8px;
@@ -39,51 +55,75 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --surface: #1B1B1B;
-    --page:    #111111;
-    --ink:     #F2F2EE;
-    --muted:   #A6A6A0;
-    --line:    #333333;
-    --yellow:  #FFCC14;
-    --yellow-ink: #161616;
-    --danger:  #F87171;
+    --surface: #18181B;
+    --page: #0F0F11;
+    --surface-subtle: #202024;
+    --ink: rgba(255, 255, 255, 0.90);
+    --strong: #FFFFFF;
+    --muted: rgba(255, 255, 255, 0.56);
+    --line: rgba(255, 255, 255, 0.09);
+    --line-strong: rgba(255, 255, 255, 0.16);
 
+    --shadow-card:
+      0 0 0 0.5px rgba(255, 255, 255, 0.09),
+      0 1px 2px 0 rgba(0, 0, 0, 0.45);
+    --shadow-card-hover:
+      0 0 0 0.5px rgba(255, 255, 255, 0.16),
+      0 3px 8px -1px rgba(0, 0, 0, 0.55);
+
+    --danger: #F87171;
     --comp: #8FADFF;
-    --it:   #46D19D;
+    --it: #46D19D;
     --aiml: #FF85B5;
-    --ecs:  #FF9B63;
+    --ecs: #FF9B63;
     --mech: #BEA2FF;
   }
 }
 
 :root[data-theme='light'] {
   --surface: #FFFFFF;
-  --page:    #EDEDEA;
-  --ink:     #161616;
-  --muted:   #5E5E59;
-  --line:    #DEDED8;
-  --yellow:  #FFCC14;
-  --yellow-ink: #161616;
-  --danger:  #C81E3A;
+  --page: #F6F6F4;
+  --surface-subtle: #F9F9F8;
+  --ink: rgba(0, 0, 0, 0.88);
+  --strong: #0A0A0A;
+  --muted: rgba(0, 0, 0, 0.56);
+  --line: rgba(0, 0, 0, 0.08);
+  --line-strong: rgba(0, 0, 0, 0.14);
+  --shadow-card:
+    0 0 0 0.5px rgba(0, 0, 0, 0.07),
+    0 1px 1px -1px rgba(0, 0, 0, 0.09),
+    0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --shadow-card-hover:
+    0 0 0 0.5px rgba(0, 0, 0, 0.11),
+    0 2px 6px -1px rgba(0, 0, 0, 0.07),
+    0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --danger: #C81E3A;
   --comp: #1D4ED8;
-  --it:   #047857;
+  --it: #047857;
   --aiml: #A81E63;
-  --ecs:  #B23A06;
+  --ecs: #B23A06;
   --mech: #6D28D9;
 }
 
 :root[data-theme='dark'] {
-  --surface: #1B1B1B;
-  --page:    #111111;
-  --ink:     #F2F2EE;
-  --muted:   #A6A6A0;
-  --line:    #333333;
-  --yellow:  #FFCC14;
-  --yellow-ink: #161616;
-  --danger:  #F87171;
+  --surface: #18181B;
+  --page: #0F0F11;
+  --surface-subtle: #202024;
+  --ink: rgba(255, 255, 255, 0.90);
+  --strong: #FFFFFF;
+  --muted: rgba(255, 255, 255, 0.56);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --shadow-card:
+    0 0 0 0.5px rgba(255, 255, 255, 0.09),
+    0 1px 2px 0 rgba(0, 0, 0, 0.45);
+  --shadow-card-hover:
+    0 0 0 0.5px rgba(255, 255, 255, 0.16),
+    0 3px 8px -1px rgba(0, 0, 0, 0.55);
+  --danger: #F87171;
   --comp: #8FADFF;
-  --it:   #46D19D;
+  --it: #46D19D;
   --aiml: #FF85B5;
-  --ecs:  #FF9B63;
+  --ecs: #FF9B63;
   --mech: #BEA2FF;
 }

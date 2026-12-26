@@ -118,7 +118,7 @@ export interface Friendship {
   updatedAt: DbTime
 }
 
-export type ChatType = 'dm' | 'team'
+export type ChatType = 'dm' | 'team' | 'campus' | 'dept'
 
 export interface Chat {
   id: string

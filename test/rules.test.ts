@@ -119,6 +119,32 @@ describe('chats and friendships', () => {
     )
   })
 
+  it('allows verified students to read and post in campus_all and dept rooms', async () => {
+    await assertSucceeds(
+      setDoc(doc(student('alice').firestore(), 'chats', 'campus_all'), {
+        type: 'campus',
+        title: 'All Campus Chat',
+        memberUids: [],
+        lastMessage: 'hi',
+        lastAt: Date.now()
+      })
+    )
+    await assertSucceeds(
+      setDoc(doc(student('bob').firestore(), 'chats', 'campus_all', 'messages', 'c1'), {
+        from: 'bob',
+        text: 'hello campus',
+        at: Date.now()
+      })
+    )
+    await assertFails(
+      setDoc(doc(outsider('evil').firestore(), 'chats', 'campus_all', 'messages', 'c2'), {
+        from: 'evil',
+        text: 'spam',
+        at: Date.now()
+      })
+    )
+  })
+
   it('allows only the receiver to accept a friend request', async () => {
     await assertSucceeds(
       setDoc(doc(student('alice').firestore(), 'friendships', 'alice_charlie'), {
