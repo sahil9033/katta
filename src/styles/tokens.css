@@ -1,25 +1,26 @@
 :root {
   color-scheme: light;
 
+  /* ── Part 2: gradient theme tokens ──────────────────────────────────── */
   --page: #F5F5FA;
   --surface: #FFFFFF;
   --surface-subtle: #EFEFF6;
   --ink: #16162A;
   --strong: #16162A;
   --muted: #5E5E76;
-  --line: rgba(22, 22, 42, 0.08);
-  --line-strong: rgba(22, 22, 42, 0.14);
+  --line: rgba(22,22,42,.08);
+  --line-strong: rgba(22,22,42,.14);
   --primary: #4B55E8;
   --grad: linear-gradient(135deg, #2F5FEF, #7A4DFF);
-  --glass: rgba(255, 255, 255, 0.72);
-  --shadow: 0 1px 2px rgba(22, 22, 60, 0.05), 0 10px 28px -14px rgba(22, 22, 60, 0.2);
+  --glass: rgba(255,255,255,.72);
+  --shadow: 0 1px 2px rgba(22,22,60,.05), 0 10px 28px -14px rgba(22,22,60,.2);
   --shadow-card: var(--shadow);
-  --shadow-card-hover: 0 4px 12px rgba(22, 22, 60, 0.08), 0 14px 32px -14px rgba(22, 22, 60, 0.24);
+  --shadow-card-hover: 0 4px 12px rgba(22,22,60,.08), 0 14px 32px -14px rgba(22,22,60,.24);
   --mesh:
-    radial-gradient(60% 45% at 0% 0%, rgba(110, 140, 255, 0.24), transparent 70%),
-    radial-gradient(55% 40% at 100% 8%, rgba(255, 140, 200, 0.18), transparent 70%),
-    radial-gradient(70% 45% at 50% 100%, rgba(90, 210, 255, 0.18), transparent 70%);
-  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+    radial-gradient(60% 45% at 0% 0%, rgba(110,140,255,.24), transparent 70%),
+    radial-gradient(55% 40% at 100% 8%, rgba(255,140,200,.18), transparent 70%),
+    radial-gradient(70% 45% at 50% 100%, rgba(90,210,255,.18), transparent 70%);
+  --ease-ios: cubic-bezier(.32,.72,0,1);
 
   --focus-ring: var(--primary);
   --danger: #C81E3A;
