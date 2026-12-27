@@ -8,12 +8,14 @@ import {
   type ReactNode
 } from 'react'
 import {
+  GoogleAuthProvider,
   createUserWithEmailAndPassword,
   deleteUser,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   type User
 } from 'firebase/auth'
@@ -39,6 +41,7 @@ interface AuthContextValue {
   error: string | null
   signUp: (email: string, password: string) => Promise<void>
   signIn: (email: string, password: string) => Promise<void>
+  signInWithGoogle: () => Promise<void>
   sendPasswordReset: (email: string) => Promise<void>
   resendVerification: () => Promise<void>
   reloadUser: () => Promise<boolean>
@@ -174,6 +177,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const signInWithGoogle = async () => {
+    const provider = new GoogleAuthProvider()
+    provider.setCustomParameters({ hd: 'pvppcoe.ac.in', prompt: 'select_account' })
+    try {
+      const cred = await signInWithPopup(auth, provider)
+      const email = cred.user.email ?? ''
+      const domainError = validateCollegeEmail(email)
+      if (domainError) {
+        await signOut(auth)
+        throw new Error(domainError)
+      }
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('pvppcoe.ac.in')) {
+        setError(err.message)
+        throw err
+      }
+      const message = authErrorMessage(codeFromError(err))
+      setError(message)
+      throw new Error(message)
+    }
+  }
+
   const sendPasswordReset = async (email: string) => {
     setError(null)
     const domainError = validateCollegeEmail(email)
@@ -247,6 +272,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       error,
       signUp,
       signIn,
+      signInWithGoogle,
       sendPasswordReset,
       resendVerification,
       reloadUser,
