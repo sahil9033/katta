@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
 import {
   getDeferredInstallPrompt,
   getIsAppInstalled,
+  getInstallResult,
+  type InstallResult,
   subscribeInstallState,
+  requestInstallPrompt,
   triggerNativeInstall
 } from '../lib/installPrompt'
 
 function detectStandalone(): boolean {
   if (typeof window === 'undefined') return false
+  if (Capacitor.isNativePlatform() || window.location.protocol === 'katta:') return true
   const iosStandalone = (window.navigator as unknown as { standalone?: boolean }).standalone
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
@@ -40,7 +45,7 @@ function detectInApp(): boolean {
   )
 }
 
-/** Only Safari on iPhone/iPad can add to the Home Screen. */
+/** Detect Safari for browser-specific Home Screen instructions. */
 function detectIOSSafari(): boolean {
   if (!detectIOSDevice()) return false
   return /^((?!chrome|android|crios|fxios|edgios|opios).)*safari/i.test(ua())
@@ -53,7 +58,7 @@ export interface InstallState {
   isAndroid: boolean
   isInApp: boolean
   canInstall: boolean
-  promptInstall: () => Promise<void>
+  promptInstall: () => Promise<InstallResult>
 }
 
 /** Handles the PWA install box on Android/Desktop and the Add-to-Home-Screen steps on iPhone. */
@@ -66,12 +71,26 @@ export function useInstallPrompt(): InstallState {
       setCanInstall(Boolean(getDeferredInstallPrompt()))
       setInstalled(detectStandalone() || getIsAppInstalled())
     }
+    const modes = ['standalone', 'fullscreen', 'minimal-ui'].map((mode) => window.matchMedia(`(display-mode: ${mode})`))
+    modes.forEach((mode) => mode.addEventListener('change', sync))
+    window.addEventListener('pageshow', sync)
     sync()
-    return subscribeInstallState(sync)
+    const unsubscribe = subscribeInstallState(sync)
+    return () => {
+      unsubscribe()
+      modes.forEach((mode) => mode.removeEventListener('change', sync))
+      window.removeEventListener('pageshow', sync)
+    }
   }, [])
 
   const promptInstall = useCallback(async () => {
-    await triggerNativeInstall()
+    if (detectStandalone() || getIsAppInstalled()) return 'installed' as const
+    if (getDeferredInstallPrompt() && !detectInApp() && !detectIOSDevice()) {
+      await triggerNativeInstall()
+      return getInstallResult()
+    }
+    requestInstallPrompt(detectIOSDevice() ? 'ios' : detectAndroid() ? 'android' : 'desktop')
+    return 'unavailable' as const
   }, [])
 
   return {

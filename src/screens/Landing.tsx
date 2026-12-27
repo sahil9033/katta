@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CheckCircle2, Download, Laptop, Smartphone } from 'lucide-react'
+import { CheckCircle2, Download } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { EMAIL_DOMAIN } from '../data/constants'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
-import { requestInstallPrompt, triggerNativeInstall, waitForInstallPrompt } from '../lib/installPrompt'
+import { ReleaseUpdateBanner } from '../components/ReleaseUpdateBanner'
 import { Button } from '../components/ui/button-clean'
 import { TextField } from '../components/ui/text-field-clean'
 import '../styles/landing.css'
@@ -13,14 +13,32 @@ export function Landing() {
   const { signIn, signInWithGoogle } = useAuth()
   const navigate = useNavigate()
 
-  const { installed, isIOSDevice, isAndroid, canInstall, promptInstall } = useInstallPrompt()
+  const { installed, isIOSDevice, isAndroid, promptInstall } = useInstallPrompt()
   const [installing, setInstalling] = useState(false)
-  const detectedPlatform: 'android' | 'ios' | 'desktop' = isIOSDevice
-    ? 'ios'
-    : isAndroid
-      ? 'android'
-      : 'desktop'
+  const showLoginOnly = installed
+  const [installFeedback, setInstallFeedback] = useState<string | null>(null)
   const detectedLabel = isIOSDevice ? 'iPhone' : isAndroid ? 'Android' : 'Desktop'
+
+  useEffect(() => {
+    let frame: number | undefined
+    const scrollToAuth = () => {
+      if (frame !== undefined) window.cancelAnimationFrame(frame)
+      frame = window.requestAnimationFrame(() => {
+        document.getElementById('landing-auth')?.scrollIntoView({ block: 'start', behavior: 'instant' })
+        document.getElementById('landing-email')?.focus({ preventScroll: true })
+      })
+    }
+    window.addEventListener('katta:continue-browser', scrollToAuth)
+    if (installed) scrollToAuth()
+    return () => {
+      window.removeEventListener('katta:continue-browser', scrollToAuth)
+      if (frame !== undefined) window.cancelAnimationFrame(frame)
+    }
+  }, [installed])
+
+  const handleContinueInBrowser = () => {
+    window.dispatchEvent(new CustomEvent('katta:continue-browser'))
+  }
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -30,20 +48,34 @@ export function Landing() {
 
   const handleAutoInstall = async () => {
     if (installed || installing) return
-    if (canInstall) {
-      await promptInstall()
-      return
-    }
-    if (!isIOSDevice) {
-      setInstalling(true)
-      const ready = await waitForInstallPrompt(1500)
-      setInstalling(false)
-      if (ready) {
-        await triggerNativeInstall()
-        return
+    setInstalling(true)
+    setInstallFeedback(null)
+    try {
+      const result: unknown = await promptInstall()
+      switch (result) {
+        case 'accepted':
+          setInstallFeedback('Install request accepted. Your browser will confirm when installation is complete.')
+          break
+        case 'dismissed':
+          setInstallFeedback('Installation cancelled. Use your browser’s Install app menu to retry, or continue in browser.')
+          break
+        case 'unavailable':
+          setInstallFeedback('This browser has not offered an install prompt. Use its Install app / Add to Home Screen menu, or continue in browser.')
+          break
+        case 'installed':
+          setInstallFeedback('Katta is already installed. Continue by signing in.')
+          break
+        case 'error':
+          setInstallFeedback('Could not start installation. Please try again or continue in browser.')
+          break
+        default:
+          setInstallFeedback('Use the install prompt or instructions to continue, or continue in browser.')
       }
+    } catch (err) {
+      setInstallFeedback(err instanceof Error ? err.message : 'Could not start installation. Please try again or continue in browser.')
+    } finally {
+      setInstalling(false)
     }
-    requestInstallPrompt(detectedPlatform)
   }
 
   const handleGoogleLogin = async () => {
@@ -73,14 +105,12 @@ export function Landing() {
   }
 
   return (
-    <div className="vpp-split">
-      {/* Left hero brand panel (matches split-screen reference, adapted to VPP Katta) */}
+    <div className="vpp-split" style={showLoginOnly ? { gridTemplateColumns: 'minmax(0, 1fr)' } : undefined}>
+      {!showLoginOnly && (
       <section className="vpp-split__hero" aria-label="VPP Katta overview">
         <div className="vpp-split__hero-inner">
           <div className="vpp-brand">
-            <span className="dl-brand__mark" aria-hidden="true">
-              K
-            </span>
+            <img className="dl-brand__mark vpp-site-logo" src="/vpp-logo.svg" alt="" width="44" height="44" />
             <span className="vpp-brand__name">VPP Katta</span>
           </div>
 
@@ -99,11 +129,13 @@ export function Landing() {
             </p>
           </div>
 
-          {/* 1-click auto-detect download for all platforms */}
+          <ReleaseUpdateBanner alwaysVisible />
+
+          {/* Browser Home Screen installation remains available until native downloads are published. */}
           <div className="vpp-download-box">
             <div className="vpp-download-box__head">
-              <strong>Download Katta App</strong>
-              <span className="small">Android · iPhone · Windows / Desktop</span>
+              <strong>Install Katta App</strong>
+              <span className="small">Supports Android, iPhone, Windows and Mac.</span>
             </div>
             <div className="vpp-download-actions">
               <button
@@ -115,48 +147,32 @@ export function Landing() {
               >
                 <Download size={16} aria-hidden="true" />
                 <span>
-                  {installed
-                    ? `Installed on ${detectedLabel}`
-                    : installing
-                      ? `Downloading for ${detectedLabel}…`
-                      : `Download for ${detectedLabel}`}
+                  {installing ? 'Opening install…' : `Install on ${detectedLabel}`}
                 </span>
               </button>
-              <div className="vpp-platform-row" aria-label="Supported platforms">
-                <button
-                  type="button"
-                  className="vpp-platform-chip"
-                  onClick={() => void handleAutoInstall()}
-                >
-                  <Smartphone size={14} aria-hidden="true" /> Android
-                </button>
-                <button
-                  type="button"
-                  className="vpp-platform-chip"
-                  onClick={() => requestInstallPrompt('ios')}
-                >
-                  <Smartphone size={14} aria-hidden="true" /> iPhone
-                </button>
-                <button
-                  type="button"
-                  className="vpp-platform-chip"
-                  onClick={() => void handleAutoInstall()}
-                >
-                  <Laptop size={14} aria-hidden="true" /> Windows / Mac
-                </button>
-              </div>
+              <button
+                type="button"
+                className="dl-btn dl-btn--secondary"
+                style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
+                onClick={handleContinueInBrowser}
+                aria-controls="landing-auth"
+              >
+                Continue in browser
+              </button>
+              {installFeedback ? (
+                <p className="small" role="status">{installFeedback}</p>
+              ) : null}
             </div>
           </div>
         </div>
       </section>
+      )}
 
       {/* Right auth panel — Gmail / @pvppcoe.ac.in login only */}
-      <section className="vpp-split__auth" aria-label="Sign in">
+      <section id="landing-auth" className="vpp-split__auth" aria-label="Sign in">
         <div className="vpp-auth-card">
           <div className="vpp-auth-brand">
-            <span className="dl-brand__mark" aria-hidden="true">
-              K
-            </span>
+            <img className="dl-brand__mark vpp-site-logo" src="/vpp-logo.svg" alt="" width="44" height="44" />
             <span>VPP Katta</span>
           </div>
 

@@ -17,7 +17,7 @@ export function applyTheme(choice: ThemeChoice): void {
   const theme = resolvedTheme(choice)
   root.setAttribute('data-theme', theme)
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
-    meta.content = theme === 'dark' ? '#0A0A12' : '#F5F6FC'
+    meta.content = theme === 'dark' ? '#20231F' : '#F6F2E9'
   })
   localStorage.setItem(KEY, choice)
 }

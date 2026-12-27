@@ -72,5 +72,37 @@ npm run build        # Production build + PWA service worker & manifest
   ```
 
 ## Deployment
-- Push to `main` (or run `npm run deploy`) to build and deploy static assets to Cloudflare Workers (`wrangler.jsonc`).
-- Deploy `workers/katta-worker.ts` separately with `wrangler deploy workers/katta-worker.ts` after setting Worker secrets.
+- Frontend deployment is a separate, explicitly approved action: `npm run build`, then `npx cf deploy ./dist` using `cloudflare.config.ts`.
+- Do not push `main`, force-push, deploy Firebase rules, or send notifications as part of an installer build.
+- Deploy `workers/katta-worker.ts` separately after configuring its secrets and reviewing its permissions.
+
+## Android, Windows and version-tag releases
+The approved soft neo-brutalist UI remains unchanged. Android uses Capacitor with bundled web assets; Windows uses a sandboxed Electron application and an NSIS EXE installer. iPhone continues to use the PWA. Native apps hide PWA installation controls.
+
+Local commands:
+- `npm run native:check` validates package/version/signing configuration.
+- `npm run native:test` checks native navigation and release policies.
+- `npm run android:sync` builds the website and synchronizes the Android project.
+- `npm run android:apk` requires JDK 21 and Android SDK 36. Without signing credentials it produces an unsigned, non-installable production artifact, not a release-ready APK.
+- `npm run windows:exe` builds on Windows after the Electron runtime is downloaded. Unsigned installers may trigger Windows/SmartScreen warnings.
+
+`.github/workflows/native-release.yml` builds on version tags such as `v1.1.0`. The tag must exactly match `package.json` version. Manual workflow runs upload build artifacts only. Draft release creation requires signed Android and Windows builds plus repository variable `KATTA_NATIVE_RELEASE_READY=true`, which must remain unset until native login, installation, upgrades, icons and security checks pass. Generated releases are drafts for review, not public updates. Keep the same Android signing key for all updates.
+
+Configure GitHub Actions secrets securely:
+- Firebase web build configuration: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`.
+- Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+- Optional Windows code signing: `WINDOWS_CSC_LINK`, `WINDOWS_CSC_KEY_PASSWORD`.
+- Existing Worker/Cloudinary build variables only when used by the application. Never put server secrets in `VITE_*` variables.
+
+Push WIP setup only to `v3`; do not create a version tag while release gates remain unresolved. After native acceptance checks and signing pass, enable the readiness variable and push a matching version tag. The workflow creates a draft with canonical `Katta-{version}-android.apk` and `Katta-{version}-windows.exe` assets. Publish that draft only after review. Do not replace existing release assets or reuse version tags.
+
+### Update notices
+Home shows a dismissible notice when GitHub reports a newer stable release than the bundled package version. Settings provides a persistent Updates & Downloads card and manual check. Links are validated against exact published assets from `sahil9033/katta`; missing installers are never advertised. GitHub API failures do not block the feed. Dismissal applies to one release version only.
+
+Android/Windows users explicitly download and confirm installation of each update. No silent updater is configured. iPhone/PWA users reopen while online after a separate web deployment; a GitHub tag alone does not update Cloudflare.
+
+### Remaining release gates
+- Native Google popup sign-in is not supported by these wrappers yet. Configure and test system-browser/native OAuth before presenting native apps as production-ready. Email/password flows still require native Firebase integration testing.
+- Test actual APK/EXE installation, upgrades, Firebase login, downloads and navigation on physical targets.
+- In-app update banners are not OS notification-bar pushes. Background Android/iPhone notifications need separate opt-in permission, token registration, trusted delivery and provider credentials; they are not enabled by this workflow.
+- This setup does not automatically push code, run a workflow, publish a release, deploy the website, or send alerts until those actions are authorized.

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ExternalLink, Github, Instagram } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { TopBar } from '../components/TopBar'
+import { ReleaseUpdateBanner } from '../components/ReleaseUpdateBanner'
 import { Sheet } from '../components/Sheet'
 import { Button } from '../components/ui/button-clean'
 import { IconButton } from '../components/ui/icon-button-clean'
@@ -55,6 +56,7 @@ export function Settings() {
       />
 
       <div className="card-stack settings-groups">
+        <ReleaseUpdateBanner alwaysVisible />
         <Card>
           <CardContent>
             <div className="stack">

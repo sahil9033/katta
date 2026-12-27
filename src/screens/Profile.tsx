@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, MessageSquare, Settings as SettingsIcon, ShieldAlert, UserPlus } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { SUGGESTED_SKILLS } from '../data/constants'
+import { SUGGESTED_SKILLS, YEARS } from '../data/constants'
 import { TopBar } from '../components/TopBar'
 import { Avatar } from '../components/Avatar'
 import { Bench } from '../components/Bench'
@@ -24,6 +24,10 @@ import {
   fetchSavedPosts,
   fetchUserPosts,
   getUserProfile,
+  getSavedPostIds,
+  isPostLiked,
+  togglePostLike,
+  toggleSavedPost,
   pairId,
   removeFriendship,
   respondFriendRequest,
@@ -59,6 +63,102 @@ export function Profile() {
   const { profile } = useAuth()
   if (uid && uid !== profile?.uid) return <OtherProfile uid={uid} />
   return <MyProfile />
+}
+
+function ProfilePostList({
+  posts,
+  onPostsChange,
+  onSavedChange
+}: {
+  posts: Post[]
+  onPostsChange: (posts: Post[]) => void
+  onSavedChange?: (post: Post, saved: boolean) => void
+}) {
+  const { profile } = useAuth()
+  const [likedIds, setLikedIds] = useState<Set<string>>(new Set())
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
+  const [busy, setBusy] = useState(false)
+  const [feedback, setFeedback] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!profile) return
+    let active = true
+    void Promise.all([
+      getSavedPostIds(profile.uid),
+      Promise.all(posts.map(async (post) => [post.id, await isPostLiked(post.id, profile.uid)] as const))
+    ]).then(([saved, likes]) => {
+      if (!active) return
+      setSavedIds(new Set(saved))
+      setLikedIds(new Set(likes.filter(([, liked]) => liked).map(([id]) => id)))
+    }).catch((err) => {
+      if (active) setError(err instanceof Error ? err.message : 'Could not load post actions.')
+    })
+    return () => { active = false }
+  }, [profile?.uid, posts])
+
+  const act = async (post: Post, action: 'like' | 'save' | 'share') => {
+    if (!profile || busy) return
+    setBusy(true)
+    setError(null)
+    setFeedback(null)
+    try {
+      if (action === 'like') {
+        const liked = await togglePostLike(post.id, profile.uid)
+        setLikedIds((prev) => {
+          const next = new Set(prev)
+          if (liked) next.add(post.id)
+          else next.delete(post.id)
+          return next
+        })
+        onPostsChange(posts.map((item) => item.id === post.id
+          ? { ...item, likeCount: Math.max(0, item.likeCount + (liked ? 1 : -1)) }
+          : item))
+      } else if (action === 'save') {
+        const saved = !savedIds.has(post.id)
+        await toggleSavedPost(profile.uid, post.id, saved)
+        setSavedIds((prev) => {
+          const next = new Set(prev)
+          if (saved) next.add(post.id)
+          else next.delete(post.id)
+          return next
+        })
+        onSavedChange?.(post, saved)
+        setFeedback(saved ? 'Post saved.' : 'Post removed from saved.')
+      } else {
+        const url = `${window.location.origin}/post/${post.id}`
+        if (navigator.share) await navigator.share({ title: post.title ?? 'Katta post', url })
+        else {
+          await navigator.clipboard.writeText(url)
+          setFeedback('Post link copied.')
+        }
+      }
+    } catch (err) {
+      if (!(err instanceof Error && err.name === 'AbortError')) {
+        setError(err instanceof Error ? err.message : 'Could not complete post action.')
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="feed-list" aria-busy={busy}>
+      {error ? <p className="error-text" role="alert">{error}</p> : null}
+      {feedback ? <p className="small" role="status">{feedback}</p> : null}
+      {posts.map((post) => (
+        <PostRow
+          key={post.id}
+          post={post}
+          liked={likedIds.has(post.id)}
+          saved={savedIds.has(post.id)}
+          onLike={() => void act(post, 'like')}
+          onSave={() => void act(post, 'save')}
+          onShare={() => void act(post, 'share')}
+        />
+      ))}
+    </div>
+  )
 }
 
 function MyProfile() {
@@ -131,15 +231,18 @@ function MyProfile() {
   const list = tab === 'posts' ? posts : tab === 'photos' ? photoPosts : saved
 
   return (
-    <div>
+    <div className="profile-screen">
       <TopBar
-        title="Profile"
+        title="Me"
         actions={
-          <IconButton
-            icon={<SettingsIcon size={19} aria-hidden="true" />}
-            label="Settings"
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<SettingsIcon size={16} aria-hidden="true" />}
             onClick={() => navigate('/settings')}
-          />
+          >
+            Settings
+          </Button>
         }
       />
 
@@ -148,40 +251,50 @@ function MyProfile() {
           <CardContent>
             <div className="stack">
               <div className="row" style={{ gap: 14 }}>
-                <label style={{ cursor: 'pointer' }} aria-label="Change profile photo">
+                <label className="ig-profile-avatar-btn" style={{ cursor: 'pointer' }}>
                   <Avatar name={profile?.name} src={profile?.photoUrl} dept={profile?.dept} large />
                   <input
                     type="file"
                     accept="image/*"
                     className="visually-hidden"
-                    onChange={(e) => void changePhoto(e.target.files?.[0])}
+                    aria-label="Change profile photo"
+                    disabled={photoBusy}
+                    onChange={(e) => {
+                      void changePhoto(e.target.files?.[0])
+                      e.target.value = ''
+                    }}
                   />
                 </label>
                 <div className="grow">
                   <h2 className="heading" style={{ fontSize: 20 }}>
                     {profile?.name}
                   </h2>
-                  <div className="row">
+                  <div className="row wrap">
                     <DepartmentTag id={profile?.dept} />
-                    <span className="small">{profile?.year}</span>
+                    <span className="small">{YEARS.find((year) => year.id === profile?.year)?.name ?? profile?.year}</span>
                   </div>
+                  <p className="small">Your student profile</p>
                   <p className="small">{photoBusy ? 'Uploading photo…' : 'Tap photo to change'}</p>
                   {photoError ? <p className="error-text">{photoError}</p> : null}
                 </div>
               </div>
 
-              <Switch
-                placement="end"
-                checked={Boolean(profile?.openToTeam)}
-                onChange={() => void toggleOpenToTeam()}
-                label="Looking for a team"
-              />
+              <div className="stack--1">
+                <Switch
+                  placement="end"
+                  checked={Boolean(profile?.openToTeam)}
+                  onChange={() => void toggleOpenToTeam()}
+                  label="Open to joining a team"
+                />
+                <p className="small">Show classmates that you are looking for teammates.</p>
+                <Link to="/teams" className="link-action">Find and manage teams</Link>
+              </div>
 
               <div className="stack--1">
                 <div className="row between">
-                  <span className="label" style={{ margin: 0 }}>
-                    Skills
-                  </span>
+                  <h2 className="heading" style={{ fontSize: 16, margin: 0 }}>
+                    My skills
+                  </h2>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -193,9 +306,13 @@ function MyProfile() {
                     Edit skills
                   </Button>
                 </div>
-                <p className="small">
-                  {profile?.skills?.length ? profile.skills.join(' · ') : 'No skills added yet.'}
-                </p>
+                {profile?.skills?.length ? (
+                  <div className="row wrap" aria-label="My skills">
+                    {profile.skills.map((skill) => <Badge key={skill} tone="neutral">{skill}</Badge>)}
+                  </div>
+                ) : (
+                  <p className="small">Add skills so teammates know what you can help with.</p>
+                )}
               </div>
 
               {isModerator ? (
@@ -208,13 +325,17 @@ function MyProfile() {
         </Card>
       </div>
 
+      <div style={{ padding: '16px 16px 0' }} className="stack--1">
+        <h2 className="heading" style={{ fontSize: 18 }}>My activity</h2>
+        <p className="small">Your posts, photos and saved posts in one place.</p>
+      </div>
       <div className="profile-tabs">
         <SegmentedControl<'posts' | 'photos' | 'saved'>
-          aria-label="Profile tabs"
+          aria-label="My activity"
           options={[
-            { value: 'posts', label: `Posts (${posts.length})` },
-            { value: 'photos', label: `Photos (${photoPosts.length})` },
-            { value: 'saved', label: `Saved (${saved.length})` }
+            { value: 'posts', label: `Posts (${posts.length})`, controls: 'my-profile-panel' },
+            { value: 'photos', label: `Photos (${photoPosts.length})`, controls: 'my-profile-panel' },
+            { value: 'saved', label: `Saved (${saved.length})`, controls: 'my-profile-panel' }
           ]}
           value={tab}
           onChange={(v) => setTab(v)}
@@ -224,6 +345,7 @@ function MyProfile() {
         />
       </div>
 
+      <div id="my-profile-panel" role="tabpanel" aria-label={`${tab} activity`} tabIndex={0}>
       {loading ? (
         <Spinner />
       ) : loadError ? (
@@ -253,10 +375,19 @@ function MyProfile() {
           ))}
         </div>
       ) : (
-        <div className="feed-list">
-          {list.map((post) => <PostRow key={post.id} post={post} />)}
-        </div>
+        <ProfilePostList
+          posts={list}
+          onPostsChange={(updated) => {
+            const byId = new Map(updated.map((post) => [post.id, post]))
+            setPosts((prev) => prev.map((post) => byId.get(post.id) ?? post))
+            setSaved((prev) => prev.map((post) => byId.get(post.id) ?? post))
+          }}
+          onSavedChange={(post, isSaved) => setSaved((prev) => isSaved
+            ? prev.some((item) => item.id === post.id) ? prev : [...prev, post]
+            : prev.filter((item) => item.id !== post.id))}
+        />
       )}
+      </div>
 
       <Sheet open={skillsOpen} onClose={() => setSkillsOpen(false)} title="Edit skills">
         <div className="stack">
@@ -273,8 +404,9 @@ function MyProfile() {
                 <Button
                   key={s}
                   type="button"
-                  variant={on ? 'primary' : 'secondary'}
-                  size="sm"
+                    variant={on ? 'primary' : 'secondary'}
+                    aria-pressed={on}
+                    size="sm"
                   onClick={() =>
                     setEditSkills((prev) =>
                       prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]
@@ -370,7 +502,7 @@ function OtherProfile({ uid }: { uid: string }) {
   }
 
   return (
-    <div>
+    <div className="profile-screen">
       <TopBar
         title={other.name}
         left={
@@ -527,28 +659,25 @@ function OtherProfile({ uid }: { uid: string }) {
       </div>
 
       <div className="profile-tabs">
-        <SegmentedControl
+        <SegmentedControl<'posts' | 'teams'>
           variant="underline"
           kind="tabs"
           aria-label="Student activity"
           value={tab}
-          onChange={(v) => setTab(v as 'posts' | 'teams')}
+          onChange={setTab}
           options={[
-            { value: 'posts', label: 'Posts', count: posts.length },
-            { value: 'teams', label: 'Teams', count: teams.length }
+            { value: 'posts', label: 'Posts', count: posts.length, controls: 'student-profile-panel' },
+            { value: 'teams', label: 'Teams', count: teams.length, controls: 'student-profile-panel' }
           ]}
         />
       </div>
 
+      <div id="student-profile-panel" role="tabpanel" aria-label={`${other.name} ${tab}`} tabIndex={0}>
       {tab === 'posts' ? (
         posts.length === 0 ? (
           <EmptyState title={`${other.name} has not posted yet.`} />
         ) : (
-          <div className="card-stack">
-            {posts.map((p) => (
-              <PostRow key={p.id} post={p} />
-            ))}
-          </div>
+          <ProfilePostList posts={posts} onPostsChange={setPosts} />
         )
       ) : teams.length === 0 ? (
         <EmptyState title={`${other.name} is not in any teams yet.`} />
@@ -573,9 +702,12 @@ function OtherProfile({ uid }: { uid: string }) {
         </div>
       )}
 
+      </div>
+
       <Sheet open={reqOpen} onClose={() => setReqOpen(false)} title={`Add ${other.name}`}>
         <div className="stack">
           <TextField
+            label="Friend request note"
             placeholder="Optional note (e.g. Same AI&ML project batch)"
             value={note}
             onChange={(e) => setNote(e.target.value)}

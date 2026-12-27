@@ -65,7 +65,7 @@ export function Sidebar({
   return (
     <aside className="rail" aria-label="Navigation">
       <Link to="/" className="rail__brand" onClick={scrollToTop}>
-        <span className="rail__mark" aria-hidden="true">K</span>
+        <img className="rail__mark vpp-site-logo" src="/vpp-logo.svg" alt="" width="44" height="44" />
         <span className="rail__brand-text">Katta <small>Campus community</small></span>
       </Link>
 
@@ -88,7 +88,7 @@ export function Sidebar({
         ? item(pathname === '/moderation', '/moderation', <ShieldCheck size={19} aria-hidden="true" />, 'Moderation')
         : null}
 
-      {!installed && canInstall ? (
+      {!installed ? (
         <button
           className="rail__item"
           style={{ marginTop: 'auto' }}

@@ -1,0 +1,7 @@
+{
+  "appId": "dev.vppkatta.app",
+  "appName": "Katta",
+  "webDir": "dist",
+  "server": { "androidScheme": "https", "hostname": "localhost" },
+  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false }
+}

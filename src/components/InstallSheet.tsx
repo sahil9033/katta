@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Download, Monitor, PlusSquare, Share, Smartphone } from 'lucide-react'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { INSTALL_PROMPT_EVENT, type InstallPlatform } from '../lib/installPrompt'
@@ -6,68 +7,74 @@ import { Sheet } from './Sheet'
 import { Button } from './ui/button-clean'
 import { Card, CardContent } from './ui/card-clean'
 
-const SNOOZE_KEY = 'katta_install_snooze_until'
-const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000
-
 /**
  * Special install popup:
- * - Automatically pops up on phone devices (iOS & Android) when not installed.
- * - Also opens for Android, iOS, or Desktop when triggered from the Landing page.
- * - Never shown automatically when already installed; snoozes 7 days after "Continue in browser".
+ * - Opens only on an explicit install request, with device-specific instructions.
+ * - Never interrupts login or an installed-app launch.
+ * - "Continue in browser" focuses login but keeps the landing Install option visible.
  */
 export function InstallSheet() {
   const { installed, isIOS, isIOSDevice, isAndroid, isInApp, canInstall, promptInstall } =
     useInstallPrompt()
   const [open, setOpen] = useState(false)
   const [forcedPlatform, setForcedPlatform] = useState<InstallPlatform | null>(null)
-  const openedByTap = useRef(false)
+  const { pathname } = useLocation()
+  const [feedback, setFeedback] = useState<string | null>(null)
+  const [installing, setInstalling] = useState(false)
 
-  const isPhone = isIOSDevice || isAndroid || isInApp
-  const snoozed = () => Date.now() < Number(localStorage.getItem(SNOOZE_KEY) ?? '0')
-
-  // Automatically pop up on iPhone, or on Android once native install is ready.
+  // Installation instructions are opt-in; never interrupt login or an app launch.
   useEffect(() => {
-    if (installed || !isPhone) return
-    if (!isIOSDevice && !isInApp && !canInstall) return
-    if (snoozed()) return
-    openedByTap.current = false
-    setForcedPlatform(null)
-    setOpen(true)
-  }, [installed, isPhone, isIOSDevice, isInApp, canInstall])
+    setOpen(false)
+  }, [pathname])
 
   // Open on explicit tap (e.g. Landing page download button).
   useEffect(() => {
     const onRequest = (e: Event) => {
       const detail = (e as CustomEvent<{ platform?: InstallPlatform }>).detail
       const platform = detail?.platform ?? null
-      if (!platform && (installed || !isPhone)) return
-      if (canInstall) {
-        void promptInstall()
-        return
-      }
-      openedByTap.current = true
+      if (installed) return
+      setFeedback(null)
       setForcedPlatform(platform)
       setOpen(true)
     }
     window.addEventListener(INSTALL_PROMPT_EVENT, onRequest)
     return () => window.removeEventListener(INSTALL_PROMPT_EVENT, onRequest)
-  }, [installed, isPhone, canInstall, promptInstall])
+  }, [installed])
 
-  // If native install prompt becomes ready while sheet is open from a tap, trigger it automatically.
+  // A native install prompt must be opened by a fresh button click, never an effect.
   useEffect(() => {
-    if (!open || !openedByTap.current || !canInstall) return
-    setOpen(false)
-    void promptInstall()
-  }, [open, canInstall, promptInstall])
+    if (installed) setOpen(false)
+  }, [installed])
+
+  useEffect(() => {
+    const close = () => setOpen(false)
+    window.addEventListener('katta:continue-browser', close)
+    return () => window.removeEventListener('katta:continue-browser', close)
+  }, [])
 
   const dismiss = () => {
-    if (!openedByTap.current) {
-      localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_MS))
-    }
     setOpen(false)
   }
+  const continueInBrowser = () => {
+    dismiss()
+    window.dispatchEvent(new CustomEvent('katta:continue-browser'))
+  }
+  const installFromClick = async () => {
+    if (installing) return
+    setInstalling(true)
+    try {
+      const result = await promptInstall()
+      setFeedback(result === 'accepted'
+        ? 'Installation requested. Wait for your browser to finish, then open Katta from your Home Screen or app drawer.'
+        : result === 'dismissed' ? 'Installation cancelled. You can continue in your browser.'
+        : result === 'error' ? 'The browser could not start installation. Try its Install app menu.'
+        : result === 'unavailable' ? 'Use your browser’s Install app or Add to Home Screen menu.' : null)
+    } finally {
+      setInstalling(false)
+    }
+  }
 
-  if (!open || (installed && !forcedPlatform)) return null
+  if (!open || installed) return null
 
   const showIOS = forcedPlatform === 'ios' || (!forcedPlatform && isIOSDevice)
   const showDesktop = forcedPlatform === 'desktop'
@@ -77,14 +84,15 @@ export function InstallSheet() {
       <Card>
         <CardContent>
           <div className="stack">
-            {!forcedPlatform && isInApp ? (
+            {feedback ? <p role="status" aria-live="polite">{feedback}</p> : null}
+            {isInApp ? (
               <>
                 <p>
                   You opened Katta inside an in-app browser. Open this link in{' '}
                   <strong>{isIOSDevice ? 'Safari' : 'Chrome'}</strong> to install Katta directly to
                   your Home Screen.
                 </p>
-                <Button variant="secondary" onClick={dismiss}>
+                <Button variant="secondary" onClick={continueInBrowser}>
                   Continue in browser
                 </Button>
               </>
@@ -121,7 +129,7 @@ export function InstallSheet() {
                     Tap <strong>Add</strong>.
                   </li>
                 </ol>
-                <Button variant="secondary" onClick={dismiss}>
+                <Button variant="secondary" onClick={continueInBrowser}>
                   Continue in browser
                 </Button>
               </>
@@ -132,10 +140,8 @@ export function InstallSheet() {
                     <p>Install Katta as a desktop app for quick launch and offline access.</p>
                     <Button
                       icon={<Monitor size={18} strokeWidth={2} aria-hidden="true" />}
-                      onClick={async () => {
-                        await promptInstall()
-                        setOpen(false)
-                      }}
+                      disabled={installing}
+                      onClick={() => void installFromClick()}
                     >
                       Install Desktop App
                     </Button>
@@ -145,7 +151,7 @@ export function InstallSheet() {
                     Install directly from your browser&apos;s address bar or menu (<strong>Install Katta</strong>).
                   </p>
                 )}
-                <Button variant="secondary" onClick={dismiss}>
+                <Button variant="secondary" onClick={continueInBrowser}>
                   Continue in browser
                 </Button>
               </>
@@ -153,13 +159,11 @@ export function InstallSheet() {
               <>
                 {canInstall ? (
                   <>
-                    <p>Install Katta directly to your Android Home Screen for one-tap access.</p>
+                    <p>Tap below, then tap <strong>Install</strong> in your browser’s confirmation dialog. Android will add Katta to your Home Screen or app drawer. Installation may take a moment.</p>
                     <Button
                       icon={<Download size={18} strokeWidth={2} aria-hidden="true" />}
-                      onClick={async () => {
-                        await promptInstall()
-                        setOpen(false)
-                      }}
+                      disabled={installing}
+                      onClick={() => void installFromClick()}
                     >
                       Install to Home Screen
                     </Button>
@@ -170,7 +174,7 @@ export function InstallSheet() {
                     <strong>Add to Home screen</strong>.
                   </p>
                 )}
-                <Button variant="secondary" onClick={dismiss}>
+                <Button variant="secondary" onClick={continueInBrowser}>
                   Continue in browser
                 </Button>
               </>

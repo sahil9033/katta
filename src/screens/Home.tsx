@@ -15,6 +15,7 @@ import { useAuth } from '../context/AuthContext'
 import { DEPARTMENTS, POST_TYPES } from '../data/constants'
 import { TopBar } from '../components/TopBar'
 import { NotificationsStrip } from '../components/Notifications'
+import { ReleaseUpdateBanner } from '../components/ReleaseUpdateBanner'
 import { FirstVisitTip } from '../components/FirstVisitTip'
 import { PostRow } from '../components/PostRow'
 import { EmptyState, FeedSkeleton, Spinner } from '../components/EmptyState'
@@ -267,6 +268,7 @@ export function Home({
       />
 
       <NotificationsStrip />
+      <ReleaseUpdateBanner />
 
       <FirstVisitTip />
 

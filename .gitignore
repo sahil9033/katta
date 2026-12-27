@@ -13,3 +13,10 @@ dev-dist
 !.vscode/extensions.json
 plans/
 react-doctor-report.json
+/android/
+/native-output/
+/electron/package.json
+*.keystore
+*.jks
+*.p12
+*.pfx
