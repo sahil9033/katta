@@ -64,7 +64,7 @@ export function Profile() {
 function MyProfile() {
   const { profile, isModerator } = useAuth()
   const navigate = useNavigate()
-  const [tab, setTab] = useState<'posts' | 'saved'>('posts')
+  const [tab, setTab] = useState<'posts' | 'photos' | 'saved'>('posts')
   const [posts, setPosts] = useState<Post[]>([])
   const [saved, setSaved] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
@@ -127,7 +127,8 @@ function MyProfile() {
     setSkillsOpen(false)
   }
 
-  const list = tab === 'posts' ? posts : saved
+  const photoPosts = posts.filter((p) => Boolean(p.imageUrl))
+  const list = tab === 'posts' ? posts : tab === 'photos' ? photoPosts : saved
 
   return (
     <div>
@@ -208,11 +209,12 @@ function MyProfile() {
       </div>
 
       <div className="profile-tabs">
-        <SegmentedControl<'posts' | 'saved'>
+        <SegmentedControl<'posts' | 'photos' | 'saved'>
           aria-label="Profile tabs"
           options={[
-            { value: 'posts', label: 'My posts' },
-            { value: 'saved', label: 'Saved' }
+            { value: 'posts', label: `Posts (${posts.length})` },
+            { value: 'photos', label: `Photos (${photoPosts.length})` },
+            { value: 'saved', label: `Saved (${saved.length})` }
           ]}
           value={tab}
           onChange={(v) => setTab(v)}
@@ -232,10 +234,24 @@ function MyProfile() {
         />
       ) : list.length === 0 ? (
         <EmptyState
-          title={tab === 'posts' ? 'You have not posted yet.' : 'Nothing saved yet.'}
-          actionLabel={tab === 'posts' ? 'Write a post' : 'Browse Home'}
-          onAction={() => navigate(tab === 'posts' ? '/create' : '/')}
+          title={
+            tab === 'posts'
+              ? 'You have not posted yet.'
+              : tab === 'photos'
+                ? 'No photo posts yet.'
+                : 'Nothing saved yet.'
+          }
+          actionLabel={tab === 'saved' ? 'Browse Home' : 'Write a post'}
+          onAction={() => navigate(tab === 'saved' ? '/' : '/create')}
         />
+      ) : tab === 'photos' ? (
+        <div className="photo-grid" aria-label="Photo posts grid">
+          {photoPosts.map((post) => (
+            <Link key={post.id} to={`/post/${post.id}`} className="photo-grid__item">
+              <img src={post.imageUrl!} alt={post.title ?? post.text.slice(0, 60)} loading="lazy" />
+            </Link>
+          ))}
+        </div>
       ) : (
         <div className="feed-list">
           {list.map((post) => <PostRow key={post.id} post={post} />)}

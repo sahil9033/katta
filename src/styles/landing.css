@@ -47,7 +47,7 @@
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background: var(--grad);
+  background: var(--accent);
   color: #FFFFFF;
   display: grid;
   place-items: center;
@@ -137,11 +137,11 @@
 }
 
 .dl-hero__highlight {
-  display: inline-block;
-  padding: 0 12px;
-  border-radius: 12px;
-  background: var(--grad);
-  color: #FFFFFF;
+  background: var(--grad-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
 }
 
 .dl-hero__sub {
@@ -184,9 +184,13 @@
 }
 
 .dl-btn--primary {
-  background: var(--grad);
+  background: var(--accent);
   color: #FFFFFF;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-brand);
+}
+
+.dl-btn--primary:hover {
+  box-shadow: 0 16px 40px -10px rgba(102, 86, 240, 0.55);
 }
 
 .dl-btn--secondary {
@@ -307,12 +311,12 @@
 .dl-feature-icon {
   width: 40px;
   height: 40px;
-  border-radius: 10px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--grad-soft);
+  border: 1px solid transparent;
   display: grid;
   place-items: center;
-  color: var(--strong);
+  color: var(--accent-ink);
 }
 
 /* ── Interactive Department Switcher ───────────────────────────────────── */
@@ -339,8 +343,10 @@
 }
 
 .dl-dept-tab[aria-selected='true'] {
-  border-color: var(--strong);
-  box-shadow: var(--shadow-card-hover);
+  border-color: transparent;
+  background: var(--grad-soft);
+  color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
   transform: translateY(-1px);
 }
 
@@ -429,15 +435,31 @@
 
 /* ── CTA Banner & Footer ───────────────────────────────────────────────── */
 .dl-banner {
-  background: var(--surface);
-  border-radius: 16px;
-  box-shadow: var(--shadow-card-hover);
-  padding: 28px 24px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #FFFFFF;
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+  padding: 32px 28px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
+}
+
+.dl-banner .dl-section__title { color: #FFFFFF; }
+.dl-banner .small { color: rgba(255, 255, 255, 0.86); }
+.dl-banner .dl-btn--primary {
+  background: #FFFFFF;
+  color: var(--accent-ink);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.35);
+}
+.dl-banner .dl-btn--secondary {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: none;
+  backdrop-filter: blur(8px);
 }
 
 .dl-footer {
@@ -462,28 +484,28 @@
   height: 46vmax;
   border-radius: 999px;
   filter: blur(70px);
-  opacity: 0.5;
+  opacity: 0.62;
   will-change: transform;
 }
 
 .dl-aurora__blob--1 {
   top: -14vmax;
   left: -10vmax;
-  background: radial-gradient(circle at 30% 30%, #ffd6e7, transparent 68%);
+  background: radial-gradient(circle at 30% 30%, #c7d2ff, transparent 68%);
   animation: dlAuroraDrift 22s ease-in-out infinite;
 }
 
 .dl-aurora__blob--2 {
   top: 8vmax;
   right: -16vmax;
-  background: radial-gradient(circle at 60% 40%, #d8e6ff, transparent 68%);
+  background: radial-gradient(circle at 60% 40%, #e6ccff, transparent 68%);
   animation: dlAuroraDrift 26s 3s ease-in-out infinite reverse;
 }
 
 .dl-aurora__blob--3 {
   bottom: -18vmax;
   left: 22vmax;
-  background: radial-gradient(circle at 50% 60%, #fff0c2, transparent 68%);
+  background: radial-gradient(circle at 50% 60%, #ffd0ec, transparent 68%);
   animation: dlAuroraDrift 30s 1.5s ease-in-out infinite;
 }
 

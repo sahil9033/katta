@@ -25,6 +25,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '../firebase'
 import type {
+  AppNotification,
   Chat,
   ChatMessage,
   Friendship,
@@ -61,7 +62,7 @@ function toUser(uid: string, d: DocumentData): UserProfile {
     openToTeam: d.openToTeam === true,
     photoUrl: typeof d.photoUrl === 'string' ? d.photoUrl : null,
     requestPolicy: (d.requestPolicy as UserProfile['requestPolicy']) ?? 'anyone',
-    lastPostAt: typeof d.lastPostAt === 'number' ? d.lastPostAt : null,
+    lastPostAt: d.lastPostAt ? toMs(d.lastPostAt) : null,
     onboardingComplete: d.onboardingComplete === true,
     createdAt: d.createdAt ? toMs(d.createdAt) : null
   }
@@ -403,7 +404,7 @@ export async function createPost(
 
   const batch = writeBatch(db)
   batch.set(postRef, payload)
-  batch.update(doc(db, 'users', author.uid), { lastPostAt: now })
+  batch.update(doc(db, 'users', author.uid), { lastPostAt: serverTimestamp() })
   await batch.commit()
   return postRef.id
 }
@@ -571,6 +572,10 @@ export async function createTeam(
     status: 'live',
     createdAt: now
   })
+  batch.update(doc(db, 'users', owner.uid), { lastPostAt: serverTimestamp() })
+
+  await batch.commit()
+  return teamRef.id
 
   batch.update(doc(db, 'users', owner.uid), { lastPostAt: now })
   await batch.commit()
@@ -622,15 +627,28 @@ export async function requestTeamSeat(
   user: UserProfile,
   note: string
 ): Promise<void> {
-  await setDoc(doc(db, 'teams', teamId, 'requests', user.uid), {
-    uid: user.uid,
-    name: user.name,
-    dept: user.dept,
-    year: user.year,
-    seatIndex,
-    note: note.trim(),
-    status: 'pending',
-    createdAt: Date.now()
+  const userRef = doc(db, 'users', user.uid)
+  const reqRef = doc(db, 'teams', teamId, 'requests', user.uid)
+  await runTransaction(db, async (tx) => {
+    const userSnap = await tx.get(userRef)
+    const pending: string[] = Array.isArray(userSnap.data()?.pendingTeamRequests)
+      ? userSnap.data()!.pendingTeamRequests.map(String)
+      : []
+    if (!pending.includes(teamId) && pending.length >= 5) {
+      throw new Error('You can have at most 5 pending team requests at once.')
+    }
+    const nextPending = pending.includes(teamId) ? pending : [...pending, teamId]
+    tx.set(reqRef, {
+      uid: user.uid,
+      name: user.name,
+      dept: user.dept,
+      year: user.year,
+      seatIndex,
+      note: note.trim(),
+      status: 'pending',
+      createdAt: Date.now()
+    })
+    tx.update(userRef, { pendingTeamRequests: nextPending })
   })
 }
 
@@ -666,44 +684,46 @@ export async function decideTeamRequest(
     return
   }
 
-  const nextSeats = team.seats.map((s, idx) =>
-    idx === req.seatIndex && !s.uid
-      ? { ...s, uid: req.uid, name: req.name, dept: req.dept }
-      : s
-  )
-  // If chosen seat was already filled, take the first open seat.
-  if (!nextSeats.some((s) => s.uid === req.uid)) {
-    const firstOpen = nextSeats.findIndex((s) => !s.uid)
-    if (firstOpen === -1) throw new Error('All seats are already filled.')
-    nextSeats[firstOpen] = {
-      ...nextSeats[firstOpen],
+  await runTransaction(db, async (tx) => {
+    const teamSnap = await tx.get(teamRef)
+    if (!teamSnap.exists()) throw new Error('Team not found.')
+    const live = toTeam(teamSnap.id, teamSnap.data())
+    if (live.memberUids.includes(req.uid)) {
+      throw new Error('This student is already a member of the team.')
+    }
+    const nextSeats = live.seats.map((s) => ({ ...s }))
+    const targetIdx =
+      nextSeats[req.seatIndex] && !nextSeats[req.seatIndex].uid
+        ? req.seatIndex
+        : nextSeats.findIndex((s) => !s.uid)
+    if (targetIdx === -1) throw new Error('All seats are already filled.')
+    nextSeats[targetIdx] = {
+      ...nextSeats[targetIdx],
       uid: req.uid,
       name: req.name,
       dept: req.dept
     }
-  }
-  const openCount = nextSeats.filter((s) => !s.uid).length
+    const openCount = nextSeats.filter((s) => !s.uid).length
 
-  const batch = writeBatch(db)
-  batch.update(reqRef, { status: 'accepted' })
-  batch.update(teamRef, {
-    seats: nextSeats,
-    memberUids: arrayUnion(req.uid),
-    memberDepts: arrayUnion(req.dept),
-    openCount,
-    status: openCount > 0 ? 'open' : 'closed'
-  })
-  if (team.chatId) {
-    batch.update(doc(db, 'chats', team.chatId), {
+    tx.update(reqRef, { status: 'accepted' })
+    tx.update(teamRef, {
+      seats: nextSeats,
       memberUids: arrayUnion(req.uid),
-      [`memberNames.${req.uid}`]: req.name,
-      [`memberDepts.${req.uid}`]: req.dept,
-      lastMessage: `${req.name} joined the team`,
-      lastAt: Date.now(),
-      [`unread.${req.uid}`]: 0
+      memberDepts: arrayUnion(req.dept),
+      openCount,
+      status: openCount > 0 ? 'open' : 'closed'
     })
-  }
-  await batch.commit()
+    if (live.chatId) {
+      tx.update(doc(db, 'chats', live.chatId), {
+        memberUids: arrayUnion(req.uid),
+        [`memberNames.${req.uid}`]: req.name,
+        [`memberDepts.${req.uid}`]: req.dept,
+        lastMessage: `${req.name} joined the team`,
+        lastAt: Date.now(),
+        [`unread.${req.uid}`]: 0
+      })
+    }
+  })
 }
 
 /* ------------------------------------------------------------- friendships */
@@ -909,31 +929,31 @@ export async function submitReport(
 ): Promise<void> {
   const reportId = `${targetId}_${reporterUid}`
   const reportRef = doc(db, 'reports', reportId)
-  const existing = await getDoc(reportRef)
-  if (existing.exists()) throw new Error('You have already reported this item.')
-
-  await setDoc(reportRef, {
-    targetPath,
-    targetType,
-    reporterUid,
-    reason,
-    snapshot: snapshot ?? null,
-    resolved: false,
-    createdAt: Date.now()
-  })
-
-  if (targetType === 'post') {
-    const postRef = doc(db, 'posts', targetId)
-    await runTransaction(db, async (tx) => {
-      const snap = await tx.get(postRef)
-      if (!snap.exists()) return
-      const nextCount = Number(snap.data().reportCount ?? 0) + 1
-      tx.update(postRef, {
-        reportCount: nextCount,
-        ...(nextCount >= 3 ? { status: 'hidden' } : {})
-      })
+  await runTransaction(db, async (tx) => {
+    const existing = await tx.get(reportRef)
+    if (existing.exists()) throw new Error('You have already reported this item.')
+    if (targetType === 'post') {
+      const postRef = doc(db, 'posts', targetId)
+      const postSnap = await tx.get(postRef)
+      if (postSnap.exists()) {
+        const nextCount = Number(postSnap.data().reportCount ?? 0) + 1
+        tx.update(postRef, {
+          reportCount: nextCount,
+          ...(nextCount >= 3 ? { status: 'hidden' } : {})
+        })
+      }
+    }
+    tx.set(reportRef, {
+      targetId,
+      targetPath,
+      targetType,
+      reporterUid,
+      reason,
+      snapshot: snapshot ?? null,
+      resolved: false,
+      createdAt: Date.now()
     })
-  }
+  })
 }
 
 export async function fetchModerationItems(): Promise<{
@@ -972,4 +992,37 @@ export async function moderatePost(postId: string, status: PostStatus): Promise<
 
 export async function resolveReport(reportId: string): Promise<void> {
   await updateDoc(doc(db, 'reports', reportId), { resolved: true })
+}
+
+/* ------------------------------------------------------------- notifications */
+
+export async function fetchNotifications(uid: string, count = 10): Promise<AppNotification[]> {
+  const snap = await getDocs(
+    query(
+      collection(db, 'users', uid, 'notifications'),
+      orderBy('createdAt', 'desc'),
+      limit(count)
+    )
+  )
+  return snap.docs.map((d) => {
+    const data = d.data()
+    return {
+      id: d.id,
+      uid,
+      kind: (data.kind as AppNotification['kind']) ?? 'reply',
+      title: String(data.title ?? ''),
+      body: String(data.body ?? ''),
+      href: String(data.href ?? '/'),
+      read: data.read === true,
+      fromUid: typeof data.fromUid === 'string' ? data.fromUid : undefined,
+      createdAt: toMs(data.createdAt)
+    }
+  })
+}
+
+export async function markNotificationsRead(uid: string, ids: string[]): Promise<void> {
+  if (!ids.length) return
+  const batch = writeBatch(db)
+  ids.forEach((id) => batch.update(doc(db, 'users', uid, 'notifications', id), { read: true }))
+  await batch.commit()
 }

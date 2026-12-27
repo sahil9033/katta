@@ -17,6 +17,7 @@ import { Card, CardContent, CardFooter, CardHeader } from '../components/ui/card
 import { Badge } from '../components/ui/badge-clean'
 import { SegmentedControl } from '../components/ui/segmented-control-clean'
 import {
+  fetchLiveEvents,
   fetchMyTeams,
   fetchOpenTeams,
   listUsers,
@@ -26,9 +27,9 @@ import {
   subscribeFriendships
 } from '../lib/firestore'
 import { formatShort } from '../lib/date'
-import type { Friendship, Team, TeamSeat, UserProfile } from '../data/types'
+import type { Friendship, Post, Team, TeamSeat, UserProfile } from '../data/types'
 
-type FindTab = 'people' | 'teams' | 'mine'
+type FindTab = 'teams' | 'events' | 'people' | 'mine'
 
 export function FindPeople() {
   const { teamId } = useParams<{ teamId: string }>()
@@ -39,10 +40,11 @@ export function FindPeople() {
 function FindAndTeams() {
   const { profile } = useAuth()
   const navigate = useNavigate()
-  const [tab, setTab] = useState<FindTab>('people')
+  const [tab, setTab] = useState<FindTab>('teams')
   const [queryText, setQueryText] = useState('')
   const [deptFilter, setDeptFilter] = useState('')
   const [yearFilter, setYearFilter] = useState('')
+  const [kindFilter, setKindFilter] = useState('')
   const [skillFilter, setSkillFilter] = useState('')
 
   const [users, setUsers] = useState<UserProfile[]>([])
@@ -50,6 +52,7 @@ function FindAndTeams() {
   const [friendships, setFriendships] = useState<Friendship[]>([])
   const [openTeams, setOpenTeams] = useState<Team[]>([])
   const [myTeams, setMyTeams] = useState<Team[]>([])
+  const [liveEvents, setLiveEvents] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [retry, setRetry] = useState(0)
@@ -69,14 +72,16 @@ function FindAndTeams() {
     setLoading(true)
     setLoadError(null)
     try {
-      const [userList, openList, mineList] = await Promise.all([
+      const [userList, openList, mineList, eventsList] = await Promise.all([
         listUsers(),
         fetchOpenTeams(),
-        fetchMyTeams(profile.uid)
+        fetchMyTeams(profile.uid),
+        fetchLiveEvents().catch(() => [])
       ])
       setUsers(userList.filter((u) => u.uid !== profile.uid))
       setOpenTeams(openList)
       setMyTeams(mineList)
+      setLiveEvents(eventsList)
     } catch (err) {
       console.error('[Katta] People and teams load failed:', err)
       setLoadError(err instanceof Error ? err.message : 'Could not load people and teams.')
@@ -146,13 +151,14 @@ function FindAndTeams() {
     const q = queryText.trim().toLowerCase()
     const sq = skillFilter.trim().toLowerCase()
     return base.filter((t) => {
+      if (kindFilter && t.kind !== kindFilter) return false
       if (deptFilter && !t.memberDepts.includes(deptFilter) && t.ownerDept !== deptFilter) return false
       if (yearFilter && t.ownerYear !== yearFilter) return false
       if (q && !t.title.toLowerCase().includes(q)) return false
       if (sq && !t.skills.some((s) => s.toLowerCase().includes(sq))) return false
       return true
     })
-  }, [tab, openTeams, myTeams, deptFilter, yearFilter, queryText, skillFilter])
+  }, [tab, openTeams, myTeams, kindFilter, deptFilter, yearFilter, queryText, skillFilter])
 
   const shareWhatsApp = async (team: Team) => {
     const url = `${window.location.origin}/teams/${team.id}`
@@ -206,8 +212,9 @@ function FindAndTeams() {
         value={tab}
         onChange={(v) => setTab(v as FindTab)}
         options={[
+          { value: 'teams', label: 'Open seats', count: openTeams.length },
+          { value: 'events', label: 'Events', count: liveEvents.length },
           { value: 'people', label: 'People' },
-          { value: 'teams', label: 'Open teams', count: openTeams.length },
           { value: 'mine', label: 'My teams', count: myTeams.length }
         ]}
       />
@@ -303,6 +310,17 @@ function FindAndTeams() {
               value={skillFilter}
               onChange={(e) => setSkillFilter(e.target.value)}
             />
+            {tab === 'teams' || tab === 'mine' ? (
+              <SegmentedControl
+                aria-label="Kind"
+                value={kindFilter || 'all'}
+                onChange={(v) => setKindFilter(v === 'all' ? '' : v)}
+                options={[
+                  { value: 'all', label: 'All' },
+                  ...TEAM_KINDS.map((k) => ({ value: k.id, label: k.label }))
+                ]}
+              />
+            ) : null}
           </div>
         </CardContent>
       </Card>
@@ -315,6 +333,48 @@ function FindAndTeams() {
           actionLabel="Retry"
           onAction={() => setRetry((value) => value + 1)}
         />
+      ) : tab === 'events' ? (
+        liveEvents.length === 0 ? (
+          <EmptyState
+            title="No live events yet."
+            actionLabel="Submit event"
+            onAction={() => navigate('/create?type=event')}
+          />
+        ) : (
+          <div className="card-stack">
+            {liveEvents.map((ev) => {
+              const eventTeams = openTeams.filter((t) => t.eventPostId === ev.id || (ev.title && t.eventName === ev.title))
+              return (
+                <Card key={ev.id}>
+                  <CardHeader
+                    title={ev.title || 'Event'}
+                    description={`${ev.authorDept} · ${formatShort(ev.eventDate ?? ev.createdAt)} · ${eventTeams.length} open team${eventTeams.length === 1 ? '' : 's'}`}
+                    action={
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => navigate(`/create?type=team&event=${encodeURIComponent(ev.title || 'Event')}`)}
+                      >
+                        Form team
+                      </Button>
+                    }
+                  />
+                  {eventTeams.length > 0 ? (
+                    <CardContent>
+                      <div className="stack--1">
+                        {eventTeams.map((et) => (
+                          <Link key={et.id} to={`/teams/${et.id}`} className="link-action">
+                            {et.title} ({et.openCount} open seats)
+                          </Link>
+                        ))}
+                      </div>
+                    </CardContent>
+                  ) : null}
+                </Card>
+              )
+            })}
+          </div>
+        )
       ) : tab === 'people' ? (
         <>
           {!queryText && !deptFilter && !yearFilter && !skillFilter && suggestedUsers.length > 0 ? (
@@ -403,7 +463,10 @@ function FindAndTeams() {
                     </span>
                   }
                   action={
-                    !existing && profile && u.requestPolicy !== 'nobody' ? (
+                    !existing &&
+                    profile &&
+                    u.requestPolicy !== 'nobody' &&
+                    (u.requestPolicy !== 'dept' || u.dept === profile.dept) ? (
                       <Button
                         variant="secondary"
                         size="sm"

@@ -1,43 +1,40 @@
-import { CalendarDays, House, MessageSquare, Search } from 'lucide-react'
-import type { PostType } from '../data/types'
-
-type FeedFilter = PostType | 'all'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { CalendarPlus, House, MessageSquare, UserRound, UsersRound } from 'lucide-react'
 
 function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-export function BottomBar({
-  value,
-  pathname,
-  onChange,
-  onNavigate
-}: {
-  value: FeedFilter
-  pathname: string
-  onChange: (value: FeedFilter) => void
-  onNavigate: (path: '/find' | '/chats') => void
-}) {
+export function BottomBar() {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+
   const onHome = pathname === '/'
-  const onFind =
-    pathname === '/find' ||
-    pathname === '/search' ||
+  const onTalk = pathname === '/chats' || pathname.startsWith('/chats/')
+  const onPost = pathname === '/create'
+  const onTeams =
     pathname === '/teams' ||
-    pathname.startsWith('/teams/')
-  const onChats = pathname === '/chats' || pathname.startsWith('/chats/')
-  const isHomeActive = onHome && value !== 'event'
-  const isEventActive = onHome && value === 'event'
+    pathname.startsWith('/teams/') ||
+    pathname === '/find' ||
+    pathname === '/search'
+  const onMe =
+    pathname === '/me' ||
+    pathname === '/profile' ||
+    pathname.startsWith('/user/') ||
+    pathname === '/settings'
+
+  const go = (path: string, active: boolean) => {
+    if (active) scrollToTop()
+    else navigate(path)
+  }
 
   return (
     <nav className="bottombar" aria-label="Main navigation">
       <button
         type="button"
         className="bottombar__tab"
-        aria-current={isHomeActive ? 'page' : undefined}
-        onClick={() => {
-          if (isHomeActive) scrollToTop()
-          onChange('all')
-        }}
+        aria-current={onHome ? 'page' : undefined}
+        onClick={() => go('/', onHome)}
       >
         <House size={18} aria-hidden="true" />
         <span>Home</span>
@@ -45,38 +42,39 @@ export function BottomBar({
       <button
         type="button"
         className="bottombar__tab"
-        aria-current={onFind ? 'page' : undefined}
-        onClick={() => {
-          if (onFind) scrollToTop()
-          onNavigate('/find')
-        }}
-      >
-        <Search size={18} aria-hidden="true" />
-        <span>Find</span>
-      </button>
-      <button
-        type="button"
-        className="bottombar__tab"
-        aria-current={onChats ? 'page' : undefined}
-        onClick={() => {
-          if (onChats) scrollToTop()
-          onNavigate('/chats')
-        }}
+        aria-current={onTalk ? 'page' : undefined}
+        onClick={() => go('/chats', onTalk)}
       >
         <MessageSquare size={18} aria-hidden="true" />
-        <span>Chat</span>
+        <span>Talk</span>
+      </button>
+      <button
+        type="button"
+        className="bottombar__post"
+        aria-current={onPost ? 'page' : undefined}
+        aria-label="Post"
+        onClick={() => go('/create', onPost)}
+      >
+        <CalendarPlus size={18} aria-hidden="true" />
+        <span>Post</span>
       </button>
       <button
         type="button"
         className="bottombar__tab"
-        aria-current={isEventActive ? 'page' : undefined}
-        onClick={() => {
-          if (isEventActive) scrollToTop()
-          onChange('event')
-        }}
+        aria-current={onTeams ? 'page' : undefined}
+        onClick={() => go('/teams', onTeams)}
       >
-        <CalendarDays size={18} aria-hidden="true" />
-        <span>Events</span>
+        <UsersRound size={18} aria-hidden="true" />
+        <span>Teams</span>
+      </button>
+      <button
+        type="button"
+        className="bottombar__tab"
+        aria-current={onMe ? 'page' : undefined}
+        onClick={() => go('/me', onMe)}
+      >
+        <UserRound size={18} aria-hidden="true" />
+        <span>Me</span>
       </button>
     </nav>
   )

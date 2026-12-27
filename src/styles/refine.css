@@ -1,0 +1,293 @@
+/* ============================================================================
+   refine.css — Katta v3 shell polish (iOS style, soft gradients).
+   Imported LAST (after global.css + responsive.css). ui-clean primitives are
+   themed through --aui-* tokens (see tokens.css); this layers the app shell.
+   v3 rules: main action = yellow (from tokens), gradients are backgrounds,
+   avatars rounded squares, blur on bars only, NO server rail.
+   ========================================================================== */
+
+::selection { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--muted); background-clip: padding-box; }
+
+/* ── Left section list (navigation) ────────────────────────────────────── */
+.rail__mark {
+  background: var(--accent) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+  border-radius: 10px;
+  box-shadow: var(--shadow-brand);
+}
+
+.rail__section-label {
+  padding: 16px 12px 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.rail__item {
+  position: relative;
+  border-radius: 10px;
+  color: var(--muted);
+  font-weight: 550;
+  transition: background-color 150ms var(--ease-ios), color 150ms var(--ease-ios);
+}
+.rail__item:hover { background: var(--surface-subtle); color: var(--strong); }
+
+.rail__item::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  width: 3px;
+  height: 20px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+  opacity: 0;
+  transform: translateY(-50%) scaleY(0.3);
+  transition: opacity 180ms var(--ease-ios), transform 180ms var(--ease-ios);
+}
+.rail__item:hover::before { opacity: 0.45; transform: translateY(-50%) scaleY(0.6); }
+.rail__item.is-active::before,
+.rail__item[aria-current="page"]::before { opacity: 1; transform: translateY(-50%) scaleY(1); }
+
+.rail__item.is-active,
+.rail__item[aria-current="page"] {
+  background: var(--grad-soft);
+  color: var(--accent-ink);
+  font-weight: 650;
+  box-shadow: none;
+}
+.rail__item.is-active svg,
+.rail__item[aria-current="page"] svg { color: var(--accent-ink); }
+
+.rail__account { border-radius: 12px; transition: background-color 160ms var(--ease-ios); }
+.rail__account:hover { background: var(--surface-subtle); }
+
+/* ── Top bar → glass + gradient hairline on scroll ─────────────────────── */
+.topbar { position: sticky; }
+.topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--grad-hair);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+.topbar[data-scrolled="true"]::after { opacity: 1; }
+
+/* ── Home notifications strip ──────────────────────────────────────────── */
+.notif-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 16px 4px;
+}
+.notif-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  font-size: 13px;
+  color: var(--ink);
+}
+.notif-item svg { flex: none; color: var(--accent-ink); }
+.notif-item__time { margin-inline-start: auto; color: var(--muted); font-size: 12px; }
+.notif-strip__close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+.notif-strip__close:hover { background: var(--surface-subtle); color: var(--strong); }
+
+/* ── Feed cards → soft lift on hover ───────────────────────────────────── */
+.feed-list .ui-crdc,
+.card-stack .ui-crdc,
+.notes-list .ui-crdc {
+  transition: box-shadow 220ms var(--ease-ios), transform 220ms var(--ease-ios),
+    background-color 160ms ease;
+}
+@media (hover: hover) {
+  .feed-list .ui-crdc:hover,
+  .card-stack .ui-crdc:hover,
+  .notes-list .ui-crdc:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
+/* ── Right panel → member-list feel ────────────────────────────────────── */
+.right-panel section h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.right-panel__row {
+  border-bottom: 0;
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-inline: -10px;
+  transition: background-color 160ms var(--ease-ios), transform 160ms var(--ease-ios);
+}
+.right-panel__row:hover { background: var(--surface-subtle); transform: translateX(2px); }
+.right-panel__row:hover strong { color: var(--accent-ink); }
+
+/* ── Bottom bar → accent-tinted active tab ─────────────────────────────── */
+.bottombar__tab { position: relative; }
+.bottombar__tab[aria-current="page"] { color: var(--accent-ink); }
+.bottombar__tab[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 16px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+  transform: translateX(-50%);
+}
+
+/* center "Post" tab — yellow main action with visible label */
+.bottombar__post {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 54px;
+  min-height: 44px;
+  padding: 4px 10px;
+  margin: 0 auto;
+  border: 0;
+  border-radius: 12px;
+  background: var(--yellow);
+  color: var(--yellow-ink);
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: var(--shadow);
+  transition: transform 160ms var(--ease-ios), box-shadow 160ms ease;
+}
+.bottombar__post:hover { box-shadow: var(--shadow-brand); }
+.bottombar__post:active { transform: scale(0.95); }
+
+/* ── 24h Stories strip ─────────────────────────────────────────────────── */
+.stories-strip {
+  padding: 10px 0 4px;
+}
+.stories-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 0 16px;
+  scrollbar-width: none;
+}
+.stories-row::-webkit-scrollbar { display: none; }
+.story-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  width: 66px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+}
+.story-tile__thumb {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid var(--accent);
+  background: var(--surface);
+  padding: 2px;
+}
+.story-tile__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.story-tile__thumb--add {
+  border: 2px dashed var(--line-strong);
+  background: var(--surface-2);
+  color: var(--accent-ink);
+}
+.story-tile__name {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ── Profile 3-column photo grid ───────────────────────────────────────── */
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px 16px 16px;
+}
+.photo-grid__item {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+}
+.photo-grid__item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ── Segmented control → accent-tinted active fill ─────────────────────── */
+.ui-segc { --ui-segc-fill: color-mix(in srgb, var(--accent) 12%, transparent); }
+.ui-segc[data-variant="underline"] .ui-segc__pill { background: var(--accent); }
+
+/* ── Reduced motion ────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .rail__item::before,
+  .rail__item,
+  .right-panel__row,
+  .feed-list .ui-crdc,
+  .card-stack .ui-crdc,
+  .notes-list .ui-crdc,
+  .topbar::after { transition: none; }
+  .feed-list .ui-crdc:hover,
+  .card-stack .ui-crdc:hover,
+  .right-panel__row:hover { transform: none; }
+}

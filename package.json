@@ -6,6 +6,8 @@
   "description": "Katta — unofficial PVPPCOE student community app (PWA)",
   "scripts": {
     "dev": "vite",
+    "lint": "tsc --noEmit",
+    "test": "vitest run test/notesDownload.test.ts test/worker.test.ts",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "deploy": "npm run build && cf deploy ./dist --force",
@@ -16,6 +18,8 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource/anek-devanagari": "^6.0.0",
+    "@fontsource/anek-latin": "^6.0.1",
     "firebase": "^10.13.2",
     "lucide-react": "^0.451.0",
     "react": "^19.3.1",

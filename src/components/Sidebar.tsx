@@ -1,5 +1,6 @@
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarDays, Download, House, MessageSquare, Plus, Search, ShieldCheck, UserRound } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import { Download, House, MessageSquare, Plus, ShieldCheck, UserRound, UsersRound } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { Avatar } from './Avatar'
@@ -24,6 +25,43 @@ export function Sidebar({
   const { pathname } = useLocation()
   const { installed, canInstall, promptInstall } = useInstallPrompt()
 
+  const onHome = pathname === '/'
+  const onTalk = pathname === '/chats' || pathname.startsWith('/chats/')
+  const onTeams =
+    pathname === '/teams' ||
+    pathname.startsWith('/teams/') ||
+    pathname === '/find' ||
+    pathname === '/search'
+  const onMe =
+    pathname === '/me' || pathname === '/profile' || pathname.startsWith('/user/') || pathname === '/settings'
+
+  const nav = (path: string, active: boolean, filter?: FeedFilter) => {
+    if (active) scrollToTop()
+    else {
+      if (filter) onFeedFilterChange(filter)
+      navigate(path)
+    }
+  }
+
+  const item = (
+    active: boolean,
+    path: string,
+    icon: ReactNode,
+    label: string,
+    filter?: FeedFilter
+  ) => (
+    <button
+      key={label}
+      type="button"
+      className={`rail__item${active ? ' is-active' : ''}`}
+      aria-current={active ? 'page' : undefined}
+      onClick={() => nav(path, active, filter)}
+    >
+      {icon}
+      <span className="rail__label">{label}</span>
+    </button>
+  )
+
   return (
     <aside className="rail" aria-label="Navigation">
       <Link to="/" className="rail__brand" onClick={scrollToTop}>
@@ -35,72 +73,20 @@ export function Sidebar({
         className="rail__cta"
         icon={<Plus size={17} aria-hidden="true" />}
         onClick={() => navigate('/create')}
-        title="Create post (N)"
+        title="Create post"
       >
         Create post
       </Button>
 
-      <span className="rail__section-label">Workspace</span>
+      <span className="rail__section-label">Menu</span>
+      {item(onHome, '/', <House size={19} aria-hidden="true" />, 'Home', 'all')}
+      {item(onTalk, '/chats', <MessageSquare size={19} aria-hidden="true" />, 'Talk')}
+      {item(onTeams, '/teams', <UsersRound size={19} aria-hidden="true" />, 'Teams')}
+      {item(onMe, '/me', <UserRound size={19} aria-hidden="true" />, 'Me')}
 
-      {([
-        { value: 'all', label: 'Today', icon: <House size={19} aria-hidden="true" /> },
-        { value: 'event', label: 'Events', icon: <CalendarDays size={19} aria-hidden="true" /> }
-      ] as const).map((item) => {
-        const active =
-          pathname === '/' &&
-          (item.value === 'all' ? feedFilter !== 'event' : feedFilter === item.value)
-        return (
-          <button
-            key={item.value}
-            type="button"
-            className={`rail__item${active ? ' is-active' : ''}`}
-            aria-current={active ? 'page' : undefined}
-            onClick={() => {
-              if (active) scrollToTop()
-              onFeedFilterChange(item.value)
-              navigate('/')
-            }}
-          >
-            {item.icon}
-            <span className="rail__label">{item.label}</span>
-          </button>
-        )
-      })}
-
-      <span className="rail__section-label">Discover</span>
-      <NavLink
-        to="/find"
-        className="rail__item"
-        onClick={() => {
-          if (pathname === '/find') scrollToTop()
-        }}
-      >
-        <Search size={19} strokeWidth={1.9} aria-hidden="true" />
-        <span className="rail__label">Find &amp; Teams</span>
-      </NavLink>
-      <NavLink
-        to="/chats"
-        className="rail__item"
-        onClick={() => {
-          if (pathname.startsWith('/chats')) scrollToTop()
-        }}
-      >
-        <MessageSquare size={19} strokeWidth={1.9} aria-hidden="true" />
-        <span className="rail__label">Chat</span>
-      </NavLink>
-
-      {isModerator ? (
-        <NavLink
-          to="/moderation"
-          className="rail__item"
-          onClick={() => {
-            if (pathname === '/moderation') scrollToTop()
-          }}
-        >
-          <ShieldCheck size={19} strokeWidth={1.9} aria-hidden="true" />
-          <span className="rail__label">Moderation</span>
-        </NavLink>
-      ) : null}
+      {isModerator
+        ? item(pathname === '/moderation', '/moderation', <ShieldCheck size={19} aria-hidden="true" />, 'Moderation')
+        : null}
 
       {!installed && canInstall ? (
         <button
@@ -108,7 +94,7 @@ export function Sidebar({
           style={{ marginTop: 'auto' }}
           onClick={() => void promptInstall()}
         >
-          <Download size={19} strokeWidth={1.9} aria-hidden="true" />
+          <Download size={19} aria-hidden="true" />
           <span className="rail__label">Install app</span>
         </button>
       ) : null}
