@@ -103,6 +103,20 @@
   --sp-2: 16px;
   --sp-3: 24px;
   --sp-4: 32px;
+
+  /* ── Surface & overlay tokens for landing & sheets ──────────────────── */
+  --dl-on-accent: #FAF9FF;
+  --dl-scrim: rgba(0, 0, 0, 0.42);
+  --dl-dot-live: #16A34A;
+  --dl-aurora-1: #C7D2FF;
+  --dl-aurora-2: #E6CCFF;
+  --dl-aurora-3: #FFD0EC;
+  --dl-nav-shadow: rgba(0, 0, 0, 0.06);
+  --dl-banner-sub: rgba(255, 255, 255, 0.88);
+  --dl-banner-btn-bg: rgba(255, 255, 255, 0.16);
+  --dl-banner-btn-border: rgba(255, 255, 255, 0.4);
+  --dl-banner-shadow: rgba(0, 0, 0, 0.35);
+  --dl-mask-solid: #000;
 }
 
 @media (prefers-color-scheme: dark) {

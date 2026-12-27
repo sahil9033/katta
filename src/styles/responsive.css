@@ -341,10 +341,8 @@
   justify-content: space-between;
   margin: 14px 0 8px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .event-week .feed-list {
@@ -1809,8 +1807,8 @@
 
 /* Yellow accent: unread badges only */
 .badge--unread {
-  background: var(--yellow, #FFCC14);
-  color: var(--yellow-ink, #161616);
+  background: var(--yellow);
+  color: var(--yellow-ink);
 }
 
 /* Department colours: dots only, never filled backgrounds */

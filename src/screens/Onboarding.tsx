@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { DEPARTMENTS, SUGGESTED_SKILLS, YEARS } from '../data/constants'
 import { Button } from '../components/ui/button-clean'
@@ -12,6 +13,7 @@ type Step = 'identity' | 'skills' | 'team'
 
 export function Onboarding() {
   const { profile, saveOnboarding, logOut } = useAuth()
+  const navigate = useNavigate()
   const [step, setStep] = useState<Step>('identity')
   const [name, setName] = useState(profile?.name ?? '')
   const [dept, setDept] = useState(profile?.dept ?? '')
@@ -145,6 +147,13 @@ export function Onboarding() {
                 onChange={(event) => setOpenToTeam(event.target.checked)}
                 label="Show me in Looking for a team"
               />
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => navigate('/chats?tab=friends&find=1')}
+              >
+                Add classmates
+              </Button>
             </>
           ) : null}
 

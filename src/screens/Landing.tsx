@@ -312,7 +312,7 @@ export function Landing() {
             <Link
               to="/login"
               className="dl-btn dl-btn--secondary"
-              style={{ minHeight: 38 }}
+              style={{ minHeight: 44 }}
               onClick={nudgeInstall}
             >
               Log in
@@ -320,7 +320,7 @@ export function Landing() {
             <Link
               to="/signup"
               className="dl-btn dl-btn--primary"
-              style={{ minHeight: 38 }}
+              style={{ minHeight: 44 }}
               onClick={nudgeInstall}
             >
               Join Katta
@@ -334,18 +334,13 @@ export function Landing() {
         <section className="dl-hero">
           <div className="dl-hero__grid">
             <div>
-              <div className="dl-kicker">
-                <span className="dl-kicker__dot" aria-hidden="true" />
-                <span>
-                  {COLLEGE_NAME} · @{EMAIL_DOMAIN} only
-                </span>
-              </div>
               <h1 className="dl-hero__title">
                 Your campus, <span className="dl-hero__highlight">connected.</span>
               </h1>
               <p className="dl-hero__sub">
-                Meet classmates across every department, fill open seats for hackathons and
-                projects, ask doubts, and never miss a college deadline.
+                For {COLLEGE_NAME} (@{EMAIL_DOMAIN}) students: meet classmates across every
+                department, fill open seats for hackathons and projects, ask doubts, and never miss
+                a deadline.
               </p>
               <div className="dl-hero__cta">
                 <Link
@@ -553,7 +548,7 @@ export function Landing() {
           <div className="dl-section__head" data-reveal>
             <h2 className="dl-section__title">Get Katta on your device</h2>
             <p className="small">
-              Install Katta on Android, iPhone, or Desktop—or continue straight in your browser.
+              Install Katta on Android, iPhone, or Desktop, or continue straight in your browser.
             </p>
           </div>
           <div className="dl-install-grid">

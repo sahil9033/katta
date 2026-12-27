@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Bell,
@@ -21,6 +21,7 @@ import { TopBar } from '../components/TopBar'
 import { Avatar } from '../components/Avatar'
 import { DepartmentTag } from '../components/DepartmentTag'
 import { ChatThread } from '../components/ChatThread'
+import { FindFriends } from '../components/FindFriends'
 import { Bench } from '../components/Bench'
 import { EmptyState, Spinner } from '../components/EmptyState'
 import { Button } from '../components/ui/button-clean'
@@ -72,10 +73,13 @@ const QUICK_REACTIONS = ['👍', '❤️', '🔥', '😂', '👏']
 
 export function Talk() {
   const { chatId } = useParams<{ chatId: string }>()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { profile, isModerator } = useAuth()
   const navigate = useNavigate()
 
-  const [section, setSection] = useState<TalkSwitch>('campus')
+  const initialTab = searchParams.get('tab') === 'friends' ? 'friends' : 'campus'
+  const [section, setSection] = useState<TalkSwitch>(initialTab)
+  const [findFriendsOpen, setFindFriendsOpen] = useState(searchParams.get('find') === '1')
   const [selectedDept, setSelectedDept] = useState<string>(profile?.dept || 'COMP')
   const [activeChannel, setActiveChannel] = useState<ChannelMeta | null>(null)
   const [readStates, setReadStates] = useState<Record<string, ChannelReadState>>({})
@@ -172,16 +176,37 @@ export function Talk() {
     }
   }
 
+  if (section === 'friends' && findFriendsOpen) {
+    return (
+      <FindFriends
+        onBack={() => {
+          setFindFriendsOpen(false)
+          if (searchParams.has('find')) {
+            const next = new URLSearchParams(searchParams)
+            next.delete('find')
+            setSearchParams(next, { replace: true })
+          }
+        }}
+      />
+    )
+  }
+
   return (
     <div>
       <TopBar
         title="Talk"
         actions={
-          <IconButton
-            icon={<Plus size={19} aria-hidden="true" />}
-            label="Find friends or teams"
-            onClick={() => navigate('/teams')}
-          />
+          section === 'friends' ? (
+            <Button size="sm" onClick={() => setFindFriendsOpen(true)}>
+              Find friends
+            </Button>
+          ) : (
+            <IconButton
+              icon={<Plus size={19} aria-hidden="true" />}
+              label="Find friends or teams"
+              onClick={() => navigate('/teams')}
+            />
+          )
         }
       />
 
@@ -220,43 +245,48 @@ export function Talk() {
       ) : null}
 
       {section === 'friends' ? (
-        loadingChats ? (
-          <Spinner />
-        ) : chats.length === 0 ? (
-          <EmptyState
-            title="No friend or team chats yet."
-            actionLabel="Find people & teams"
-            onAction={() => navigate('/teams')}
-          />
-        ) : (
-          <div className="card-stack">
-            {chats.map((c) => {
-              const unread = profile ? c.unread?.[profile.uid] ?? 0 : 0
-              return (
-                <Link key={c.id} to={`/chats/${c.id}`}>
-                  <Card interactive>
-                    <CardHeader
-                      icon={
-                        <Avatar
-                          name={chatTitle(c)}
-                          dept={chatDept(c) ?? undefined}
-                        />
-                      }
-                      title={chatTitle(c)}
-                      description={c.lastMessage}
-                      action={
-                        <div className="row" style={{ gap: 6 }}>
-                          {unread > 0 ? <Badge className="badge--unread">{unread}</Badge> : null}
-                          <span className="small">{formatShort(c.lastAt)}</span>
-                        </div>
-                      }
-                    />
-                  </Card>
-                </Link>
-              )
-            })}
-          </div>
-        )
+        <div className="pad stack">
+          <Button onClick={() => setFindFriendsOpen(true)}>
+            Find friends
+          </Button>
+          {loadingChats ? (
+            <Spinner />
+          ) : chats.length === 0 ? (
+            <EmptyState
+              title="No friend or team chats yet."
+              actionLabel="Find friends"
+              onAction={() => setFindFriendsOpen(true)}
+            />
+          ) : (
+            <div className="stack">
+              {chats.map((c) => {
+                const unread = profile ? c.unread?.[profile.uid] ?? 0 : 0
+                return (
+                  <Link key={c.id} to={`/chats/${c.id}`}>
+                    <Card interactive>
+                      <CardHeader
+                        icon={
+                          <Avatar
+                            name={chatTitle(c)}
+                            dept={chatDept(c) ?? undefined}
+                          />
+                        }
+                        title={chatTitle(c)}
+                        description={c.lastMessage}
+                        action={
+                          <div className="row" style={{ gap: 6 }}>
+                            {unread > 0 ? <Badge className="badge--unread">{unread}</Badge> : null}
+                            <span className="small">{formatShort(c.lastAt)}</span>
+                          </div>
+                        }
+                      />
+                    </Card>
+                  </Link>
+                )
+              })}
+            </div>
+          )}
+        </div>
       ) : (
         <div className="card-stack">
           {channels.map((ch) => {
