@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ExternalLink } from 'lucide-react'
 import { TopBar } from '../components/TopBar'
 import { Card, CardContent, CardHeader } from '../components/ui/card-clean'
 import { IconButton } from '../components/ui/icon-button-clean'
@@ -49,6 +49,26 @@ export function About() {
                   <span className="small">{m.role}</span>
                 </div>
               ))}
+              <div className="row wrap" style={{ gap: 8, paddingTop: 8 }}>
+                <a
+                  href="https://www.instagram.com/sahiil.env?jplx=cW5yYnd2ZjNlM2hs"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="feed-link"
+                >
+                  <ExternalLink size={14} aria-hidden="true" />
+                  <span>Instagram (@sahiil.env)</span>
+                </a>
+                <a
+                  href="https://github.com/sahil9033"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="feed-link"
+                >
+                  <ExternalLink size={14} aria-hidden="true" />
+                  <span>GitHub (sahil9033)</span>
+                </a>
+              </div>
             </div>
           </CardContent>
         </Card>

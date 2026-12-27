@@ -1,35 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Check, Plus, Share2, UserPlus, X } from 'lucide-react'
+import { Plus, Share2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { DEPARTMENTS, TEAM_KINDS, YEARS } from '../data/constants'
 import { TopBar } from '../components/TopBar'
-import { Avatar } from '../components/Avatar'
-import { DepartmentTag } from '../components/DepartmentTag'
 import { Bench } from '../components/Bench'
 import { EmptyState, Spinner } from '../components/EmptyState'
 import { Sheet } from '../components/Sheet'
 import { TeamDetail } from './TeamDetail'
 import { Button } from '../components/ui/button-clean'
-import { IconButton } from '../components/ui/icon-button-clean'
 import { TextField } from '../components/ui/text-field-clean'
 import { Card, CardContent, CardFooter, CardHeader } from '../components/ui/card-clean'
 import { Badge } from '../components/ui/badge-clean'
 import { SegmentedControl } from '../components/ui/segmented-control-clean'
-import {
-  fetchLiveEvents,
-  fetchMyTeams,
-  fetchOpenTeams,
-  listUsers,
-  requestTeamSeat,
-  respondFriendRequest,
-  sendFriendRequest,
-  subscribeFriendships
-} from '../lib/firestore'
+import { fetchMyTeams, fetchOpenTeams, requestTeamSeat } from '../lib/firestore'
 import { formatShort } from '../lib/date'
-import type { Friendship, Post, Team, TeamSeat, UserProfile } from '../data/types'
+import type { Team, TeamSeat } from '../data/types'
 
-type FindTab = 'teams' | 'events' | 'people' | 'mine'
+type FindTab = 'teams' | 'mine'
 
 export function FindPeople() {
   const { teamId } = useParams<{ teamId: string }>()
@@ -46,17 +34,11 @@ function FindAndTeams() {
   const [yearFilter, setYearFilter] = useState('')
   const [kindFilter, setKindFilter] = useState('')
   const [skillFilter, setSkillFilter] = useState('')
-
-  const [users, setUsers] = useState<UserProfile[]>([])
-  const [dismissedUids, setDismissedUids] = useState<Set<string>>(new Set())
-  const [friendships, setFriendships] = useState<Friendship[]>([])
   const [openTeams, setOpenTeams] = useState<Team[]>([])
   const [myTeams, setMyTeams] = useState<Team[]>([])
-  const [liveEvents, setLiveEvents] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [retry, setRetry] = useState(0)
-
   const [joinTarget, setJoinTarget] = useState<{ team: Team; seatIndex: number; seat: TeamSeat } | null>(null)
   const [joinNote, setJoinNote] = useState('')
   const [joinBusy, setJoinBusy] = useState(false)
@@ -72,19 +54,15 @@ function FindAndTeams() {
     setLoading(true)
     setLoadError(null)
     try {
-      const [userList, openList, mineList, eventsList] = await Promise.all([
-        listUsers(),
+      const [openList, mineList] = await Promise.all([
         fetchOpenTeams(),
-        fetchMyTeams(profile.uid),
-        fetchLiveEvents().catch(() => [])
+        fetchMyTeams(profile.uid)
       ])
-      setUsers(userList.filter((u) => u.uid !== profile.uid))
       setOpenTeams(openList)
       setMyTeams(mineList)
-      setLiveEvents(eventsList)
     } catch (err) {
-      console.error('[Katta] People and teams load failed:', err)
-      setLoadError(err instanceof Error ? err.message : 'Could not load people and teams.')
+      console.error('[Katta] Teams load failed:', err)
+      setLoadError(err instanceof Error ? err.message : 'Could not load teams.')
     } finally {
       setLoading(false)
     }
@@ -93,58 +71,6 @@ function FindAndTeams() {
   useEffect(() => {
     void load()
   }, [load])
-
-  useEffect(() => {
-    if (!profile) return
-    return subscribeFriendships(profile.uid, setFriendships)
-  }, [profile])
-
-  const incomingRequests = friendships.filter(
-    (f) => f.status === 'pending' && f.requestedBy !== profile?.uid
-  )
-
-  const reasonFor = (u: UserProfile): string => {
-    if (profile) {
-      const sharedSkill = u.skills.find((s) => profile.skills.includes(s))
-      if (sharedSkill) return `Also knows ${sharedSkill}`
-      if (u.dept === profile.dept && u.year === profile.year) return 'Same class'
-      if (u.dept === profile.dept) return `Same dept (${u.dept})`
-    }
-    return u.skills[0] ? `Knows ${u.skills[0]}` : 'PVPPCOE'
-  }
-
-  const shuffledUsers = useMemo(() => {
-    const arr = [...users]
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1))
-      ;[arr[i], arr[j]] = [arr[j], arr[i]]
-    }
-    return arr
-  }, [users])
-
-  const suggestedUsers = useMemo(() => {
-    return shuffledUsers
-      .filter((u) => {
-        if (dismissedUids.has(u.uid)) return false
-        if (u.requestPolicy === 'nobody') return false
-        const rel = friendships.find((f) => f.uids.includes(u.uid))
-        if (rel?.status === 'accepted') return false
-        return true
-      })
-      .slice(0, 10)
-  }, [shuffledUsers, dismissedUids, friendships])
-
-  const filteredUsers = useMemo(() => {
-    const q = queryText.trim().toLowerCase()
-    const sq = skillFilter.trim().toLowerCase()
-    return users.filter((u) => {
-      if (deptFilter && u.dept !== deptFilter) return false
-      if (yearFilter && u.year !== yearFilter) return false
-      if (q && !u.name.toLowerCase().includes(q)) return false
-      if (sq && !u.skills.some((s) => s.toLowerCase().includes(sq))) return false
-      return true
-    })
-  }, [users, queryText, deptFilter, yearFilter, skillFilter])
 
   const filteredTeams = useMemo(() => {
     const base = tab === 'mine' ? myTeams : openTeams
@@ -159,6 +85,16 @@ function FindAndTeams() {
       return true
     })
   }, [tab, openTeams, myTeams, kindFilter, deptFilter, yearFilter, queryText, skillFilter])
+
+  const activeFilterCount = [deptFilter, yearFilter, kindFilter, skillFilter.trim()].filter(Boolean).length
+  const hasFilters = Boolean(queryText.trim()) || activeFilterCount > 0
+  const clearFilters = () => {
+    setQueryText('')
+    setDeptFilter('')
+    setYearFilter('')
+    setKindFilter('')
+    setSkillFilter('')
+  }
 
   const shareWhatsApp = async (team: Team) => {
     const url = `${window.location.origin}/teams/${team.id}`
@@ -191,371 +127,168 @@ function FindAndTeams() {
   }
 
   return (
-    <div>
+    <div className="people-screen">
       <TopBar
-        title="Find people"
+        title="Teams"
         actions={
-          <Button
-            size="sm"
-            icon={<Plus size={16} strokeWidth={2} aria-hidden="true" />}
-            onClick={() => navigate('/create?type=team')}
-          >
+          <Button size="sm" icon={<Plus size={16} strokeWidth={2} aria-hidden="true" />} onClick={() => navigate('/create?type=team')}>
             Create team
           </Button>
         }
       />
 
-      <SegmentedControl
-        variant="underline"
-        kind="tabs"
-        aria-label="Find people and teams"
-        value={tab}
-        onChange={(v) => setTab(v as FindTab)}
-        options={[
-          { value: 'teams', label: 'Open seats', count: openTeams.length },
-          { value: 'events', label: 'Events', count: liveEvents.length },
-          { value: 'people', label: 'People' },
-          { value: 'mine', label: 'My teams', count: myTeams.length }
-        ]}
-      />
+      <div className="profile-tabs people-tabs">
+        <SegmentedControl<FindTab>
+          variant="underline"
+          kind="tabs"
+          aria-label="Teams"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'teams', label: 'Find teams', controls: 'people-panel' },
+            { value: 'mine', label: 'My teams', controls: 'people-panel' }
+          ]}
+        />
+      </div>
 
-      {incomingRequests.length > 0 ? (
-        <Card className="people-filters">
-          <CardHeader title={`Friend requests (${incomingRequests.length})`} titleAs="h2" />
-          <CardContent>
-            {incomingRequests.map((req) => {
-              const otherUid = req.uids.find((id) => id !== profile?.uid) ?? ''
-              const otherName = req.names?.[otherUid] ?? 'Student'
-              const otherDept = req.depts?.[otherUid] ?? ''
-              return (
-                <div key={req.id} className="row between" style={{ padding: '4px 0' }}>
-                  <div>
-                    <Link to={`/user/${otherUid}`} style={{ fontWeight: 600 }}>
-                      {otherName}
-                    </Link>
-                    {req.note ? <p className="small">{req.note}</p> : null}
+      <div style={{ padding: '12px 16px' }} className="stack--1">
+        <p className="small">
+          {tab === 'teams' ? 'Find a team with open seats. Choose a seat to ask to join.' : 'Teams you created or joined. Open a team to see its members and activity.'}
+        </p>
+        <p className="small">
+          Looking for classmates? <Link to="/chats?tab=friends&find=1" className="link-action">Find people in Talk</Link>. Events are in Home and Talk.
+        </p>
+      </div>
+
+      <Card className="people-filters">
+        <CardContent>
+          <div className="stack">
+            <TextField
+              label="Search teams"
+              placeholder="Search by team title"
+              value={queryText}
+              onChange={(e) => setQueryText(e.target.value)}
+              clearable
+            />
+            <details>
+              <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
+                Optional filters{activeFilterCount > 0 ? ` (${activeFilterCount} active)` : ''}
+              </summary>
+              <div className="stack" style={{ marginTop: 12 }}>
+                <p className="small">All teams are shown by default. Add only the filters you need.</p>
+                <div className="people-filter-controls">
+                  <div className="people-filter-group people-filter-group--department">
+                    <p className="people-filter-label">Member or creator department</p>
+                    <SegmentedControl
+                      variant="tray"
+                      size="md"
+                      fullWidth
+                      aria-label="Filter by member or creator department"
+                      value={deptFilter}
+                      onChange={setDeptFilter}
+                      options={[
+                        { value: '', label: 'All departments' },
+                        ...DEPARTMENTS.map((d) => ({ value: d.id as string, label: d.short }))
+                      ]}
+                    />
                   </div>
-                  <div className="row">
-                    <Button
-                      size="sm"
-                      icon={<Check size={15} strokeWidth={2} aria-hidden="true" />}
-                      onClick={() =>
-                        profile &&
-                        void respondFriendRequest(req.id, true, profile, otherUid, otherName, otherDept)
-                      }
-                    >
-                      Accept
-                    </Button>
-                    <IconButton
-                      icon={<X size={15} strokeWidth={2} aria-hidden="true" />}
-                      label="Decline friend request"
-                      size="sm"
-                      onClick={() =>
-                        profile &&
-                        void respondFriendRequest(req.id, false, profile, otherUid, otherName, otherDept)
-                      }
+                  <div className="people-filter-group people-filter-group--year">
+                    <p className="people-filter-label">Creator's year</p>
+                    <SegmentedControl
+                      variant="tray"
+                      size="md"
+                      fullWidth
+                      aria-label="Filter by team creator's year"
+                      value={yearFilter}
+                      onChange={setYearFilter}
+                      options={[
+                        { value: '', label: 'All years' },
+                        ...YEARS.map((y) => ({ value: y.id, label: y.name }))
+                      ]}
+                    />
+                  </div>
+                  <TextField
+                    size="sm"
+                    label="Team skill"
+                    placeholder="e.g. React or Python"
+                    value={skillFilter}
+                    onChange={(e) => setSkillFilter(e.target.value)}
+                    clearable
+                  />
+                  <div className="people-filter-group">
+                    <p className="people-filter-label">Team type</p>
+                    <SegmentedControl
+                      aria-label="Filter by team type"
+                      value={kindFilter || 'all'}
+                      onChange={(v) => setKindFilter(v === 'all' ? '' : v)}
+                      options={[
+                        { value: 'all', label: 'All types' },
+                        ...TEAM_KINDS.map((k) => ({ value: k.id, label: k.label }))
+                      ]}
                     />
                   </div>
                 </div>
-              )
-            })}
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {/* Unified Filter Bar */}
-      <Card className="people-filters">
-        <CardContent>
-          <TextField
-            placeholder={tab === 'people' ? 'Search classmates by name…' : 'Search teams by title…'}
-            value={queryText}
-            onChange={(e) => setQueryText(e.target.value)}
-            clearable
-          />
-          <div className="people-filter-controls">
-            <div className="people-filter-group people-filter-group--department">
-              <p className="people-filter-label">Department</p>
-              <SegmentedControl
-                variant="tray"
-                size="md"
-                fullWidth
-                aria-label="Filter by department"
-                value={deptFilter}
-                onChange={setDeptFilter}
-                options={[
-                  { value: '', label: 'All depts' },
-                  ...DEPARTMENTS.map((d) => ({ value: d.id as string, label: d.short }))
-                ]}
-              />
-            </div>
-            <div className="people-filter-group people-filter-group--year">
-              <p className="people-filter-label">Year</p>
-              <SegmentedControl
-                variant="tray"
-                size="md"
-                fullWidth
-                aria-label="Filter by year"
-                value={yearFilter}
-                onChange={setYearFilter}
-                options={[
-                  { value: '', label: 'All years' },
-                  ...YEARS.map((y) => ({ value: y.id, label: y.id }))
-                ]}
-              />
-            </div>
-            <TextField
-              size="sm"
-              label="Skill"
-              placeholder="Any skill"
-              value={skillFilter}
-              onChange={(e) => setSkillFilter(e.target.value)}
-            />
-            {tab === 'teams' || tab === 'mine' ? (
-              <SegmentedControl
-                aria-label="Kind"
-                value={kindFilter || 'all'}
-                onChange={(v) => setKindFilter(v === 'all' ? '' : v)}
-                options={[
-                  { value: 'all', label: 'All' },
-                  ...TEAM_KINDS.map((k) => ({ value: k.id, label: k.label }))
-                ]}
-              />
-            ) : null}
+              </div>
+            </details>
+            {hasFilters ? <Button variant="ghost" size="sm" onClick={clearFilters}>Clear search and filters</Button> : null}
           </div>
         </CardContent>
       </Card>
 
-      {loading ? (
-        <Spinner />
-      ) : loadError ? (
-        <EmptyState
-          title={loadError}
-          actionLabel="Retry"
-          onAction={() => setRetry((value) => value + 1)}
-        />
-      ) : tab === 'events' ? (
-        liveEvents.length === 0 ? (
+      <div id="people-panel" role="tabpanel" aria-label={tab === 'teams' ? 'Find teams results' : 'My teams results'} tabIndex={0}>
+        {loading ? (
+          <Spinner />
+        ) : loadError ? (
+          <EmptyState title="Could not load teams." actionLabel="Retry" onAction={() => setRetry((value) => value + 1)} extra={<p className="small">{loadError}</p>} />
+        ) : filteredTeams.length === 0 ? (
           <EmptyState
-            title="No live events yet."
-            actionLabel="Submit event"
-            onAction={() => navigate('/create?type=event')}
+            title={hasFilters ? 'No teams match your search or filters.' : tab === 'mine' ? 'You have not joined or created a team yet.' : 'No teams with open seats yet.'}
+            actionLabel={hasFilters ? 'Clear search and filters' : tab === 'mine' ? 'Find teams' : 'Create team'}
+            onAction={hasFilters ? clearFilters : tab === 'mine' ? () => setTab('teams') : () => navigate('/create?type=team')}
           />
         ) : (
           <div className="card-stack">
-            {liveEvents.map((ev) => {
-              const eventTeams = openTeams.filter((t) => t.eventPostId === ev.id || (ev.title && t.eventName === ev.title))
+            {filteredTeams.map((team) => {
+              const isMember = profile ? team.memberUids.includes(profile.uid) : false
               return (
-                <Card key={ev.id}>
+                <Card as="article" key={team.id}>
                   <CardHeader
-                    title={ev.title || 'Event'}
-                    description={`${ev.authorDept} · ${formatShort(ev.eventDate ?? ev.createdAt)} · ${eventTeams.length} open team${eventTeams.length === 1 ? '' : 's'}`}
-                    action={
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => navigate(`/create?type=team&event=${encodeURIComponent(ev.title || 'Event')}`)}
-                      >
-                        Form team
-                      </Button>
+                    title={<Link to={`/teams/${team.id}`}>{team.title}</Link>}
+                    description={
+                      <>
+                        {TEAM_KINDS.find((k) => k.id === team.kind)?.label ?? 'Team'}
+                        {team.eventName ? ` · ${team.eventName}` : ''} · Closes {formatShort(team.lastDate)}
+                      </>
                     }
+                    action={<Badge tone="neutral">{team.status === 'closed' ? 'Closed' : `${team.openCount} open ${team.openCount === 1 ? 'seat' : 'seats'}`}</Badge>}
                   />
-                  {eventTeams.length > 0 ? (
-                    <CardContent>
-                      <div className="stack--1">
-                        {eventTeams.map((et) => (
-                          <Link key={et.id} to={`/teams/${et.id}`} className="link-action">
-                            {et.title} ({et.openCount} open seats)
-                          </Link>
-                        ))}
-                      </div>
-                    </CardContent>
-                  ) : null}
+                  <CardContent>
+                    <p>{team.note}</p>
+                    {team.rule ? <p className="small">Joining requirements: {team.rule}</p> : null}
+                    <Bench
+                      seats={team.seats}
+                      disabled={isMember || team.status === 'closed'}
+                      onTapEmptySeat={(seatIndex, seat) => setJoinTarget({ team, seatIndex, seat })}
+                    />
+                  </CardContent>
+                  <CardFooter>
+                    <Link to={`/teams/${team.id}`} className="link-action">View team</Link>
+                    <Button variant="ghost" size="sm" icon={<Share2 size={15} strokeWidth={2} aria-hidden="true" />} onClick={() => void shareWhatsApp(team)}>
+                      Share
+                    </Button>
+                  </CardFooter>
                 </Card>
               )
             })}
           </div>
-        )
-      ) : tab === 'people' ? (
-        <>
-          {!queryText && !deptFilter && !yearFilter && !skillFilter && suggestedUsers.length > 0 ? (
-            <section className="suggest-section" aria-label="Suggested for you">
-              <div className="suggest-header">
-                <h2 className="heading" style={{ fontSize: 15 }}>
-                  Suggested for you
-                </h2>
-                <span className="small">{suggestedUsers.length} people</span>
-              </div>
-              <div className="suggest-row">
-                {suggestedUsers.map((u) => {
-                  const existing = friendships.find((f) => f.uids.includes(u.uid))
-                  return (
-                    <Card key={u.uid} className="suggest-card">
-                      <IconButton
-                        className="suggest-card__dismiss"
-                        icon={<X size={14} strokeWidth={2} aria-hidden="true" />}
-                        label={`Dismiss ${u.name}`}
-                        size="sm"
-                        onClick={() =>
-                          setDismissedUids((prev) => new Set(prev).add(u.uid))
-                        }
-                      />
-                      <Link to={`/user/${u.uid}`} className="suggest-card__avatar">
-                        <Avatar name={u.name} src={u.photoUrl} dept={u.dept} large />
-                      </Link>
-                      <div className="suggest-card__info">
-                        <Link to={`/user/${u.uid}`} className="suggest-card__name">
-                          {u.name}
-                        </Link>
-                        <p className="small suggest-card__reason">{reasonFor(u)}</p>
-                      </div>
-                      <div className="suggest-card__action">
-                        {existing?.status === 'pending' ? (
-                          <Button variant="secondary" size="sm" disabled>
-                            Pending
-                          </Button>
-                        ) : (
-                          <Button
-                            size="sm"
-                            icon={<UserPlus size={14} strokeWidth={2} aria-hidden="true" />}
-                            onClick={() => profile && void sendFriendRequest(profile, u)}
-                          >
-                            Add
-                          </Button>
-                        )}
-                      </div>
-                    </Card>
-                  )
-                })}
-              </div>
-            </section>
-          ) : null}
-
-          {filteredUsers.length === 0 ? (
-          <EmptyState
-            title="No students match your filters."
-            actionLabel="Clear filters"
-            onAction={() => {
-              setQueryText('')
-              setDeptFilter('')
-              setYearFilter('')
-              setSkillFilter('')
-            }}
-          />
-        ) : (
-          <div className="card-stack">
-          {filteredUsers.map((u) => {
-            const existing = friendships.find((f) => f.uids.includes(u.uid))
-            return (
-              <Card as="article" key={u.uid}>
-                <CardHeader
-                  icon={
-                    <Link to={`/user/${u.uid}`} aria-label={`Open ${u.name} profile`}>
-                      <Avatar name={u.name} src={u.photoUrl} dept={u.dept} />
-                    </Link>
-                  }
-                  title={<Link to={`/user/${u.uid}`}>{u.name}</Link>}
-                  description={
-                    <span className="row wrap">
-                      <DepartmentTag id={u.dept} />
-                      <span className="small">
-                        {u.year} · {reasonFor(u)}
-                      </span>
-                    </span>
-                  }
-                  action={
-                    !existing &&
-                    profile &&
-                    u.requestPolicy !== 'nobody' &&
-                    (u.requestPolicy !== 'dept' || u.dept === profile.dept) ? (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        icon={<UserPlus size={15} strokeWidth={2} aria-hidden="true" />}
-                        onClick={() => void sendFriendRequest(profile, u)}
-                      >
-                        Add
-                      </Button>
-                    ) : existing?.status === 'accepted' ? (
-                      <Link to={`/chats/dm_${existing.id}`} className="link-action">
-                        Chat
-                      </Link>
-                    ) : existing?.status === 'pending' ? (
-                      <span className="small">Pending</span>
-                    ) : null
-                  }
-                />
-                {u.skills.length > 0 ? (
-                  <CardContent>
-                    <p className="small">Skills: {u.skills.slice(0, 5).join(', ')}</p>
-                  </CardContent>
-                ) : null}
-              </Card>
-            )
-          })}
-          </div>
         )}
-        </>
-      ) : filteredTeams.length === 0 ? (
-        <EmptyState
-          title="No teams yet. Create one right here."
-          actionLabel="Create team"
-          onAction={() => navigate('/create?type=team')}
-        />
-      ) : (
-        <div className="card-stack">
-        {filteredTeams.map((team) => {
-          const isMember = profile ? team.memberUids.includes(profile.uid) : false
-          return (
-            <Card as="article" key={team.id}>
-              <CardHeader
-                title={<Link to={`/teams/${team.id}`}>{team.title}</Link>}
-                description={
-                  <>
-                    {TEAM_KINDS.find((k) => k.id === team.kind)?.label ?? 'Team'}
-                    {team.eventName ? ` · ${team.eventName}` : ''} · Closes {formatShort(team.lastDate)}
-                  </>
-                }
-                action={<Badge tone="neutral">{team.openCount} open</Badge>}
-              />
+      </div>
 
-              <CardContent>
-                <p>{team.note}</p>
-                {team.rule ? <p className="small">Rule: {team.rule}</p> : null}
-
-                <Bench
-                  seats={team.seats}
-                  disabled={isMember || team.status === 'closed'}
-                  onTapEmptySeat={(seatIndex, seat) => setJoinTarget({ team, seatIndex, seat })}
-                />
-              </CardContent>
-
-              <CardFooter>
-                <Link to={`/teams/${team.id}`} className="link-action">
-                  View team
-                </Link>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={<Share2 size={15} strokeWidth={2} aria-hidden="true" />}
-                  onClick={() => void shareWhatsApp(team)}
-                >
-                  Share
-                </Button>
-              </CardFooter>
-            </Card>
-          )
-        })}
-        </div>
-      )}
-
-      <Sheet
-        open={Boolean(joinTarget)}
-        onClose={() => setJoinTarget(null)}
-        title={`Ask to join (${joinTarget?.seat.role ?? 'Seat'})`}
-      >
+      <Sheet open={Boolean(joinTarget)} onClose={() => setJoinTarget(null)} title={`Ask to join (${joinTarget?.seat.role ?? 'Seat'})`}>
         <div className="stack">
           <p className="small">Send a one-line note to {joinTarget?.team.ownerName}.</p>
           <TextField
+            label="Seat request note"
             placeholder="e.g. I know React & can build the frontend"
             value={joinNote}
             onChange={(e) => setJoinNote(e.target.value)}
@@ -566,10 +299,7 @@ function FindAndTeams() {
           </Button>
         </div>
       </Sheet>
-
-      {toast ? (
-        <div className="toast" role="status" aria-live="polite">{toast}</div>
-      ) : null}
+      {toast ? <div className="toast" role="status" aria-live="polite">{toast}</div> : null}
     </div>
   )
 }
