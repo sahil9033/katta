@@ -5,7 +5,7 @@ import { isNativeAuthPlatform, useAuth } from '../context/AuthContext'
 import { EMAIL_DOMAIN } from '../data/constants'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { detectDeviceKind, resolveDeviceDownload } from '../lib/deviceDownload'
-import { requestInstallPrompt } from '../lib/installPrompt'
+import { requestInstallPrompt, triggerNativeInstall } from '../lib/installPrompt'
 import { fetchLatestRelease, type AppRelease } from '../lib/releases'
 import { Button } from '../components/ui/button-clean'
 import { TextField } from '../components/ui/text-field-clean'
@@ -20,14 +20,12 @@ export function Landing() {
   const showLoginOnly = installed || nativeAuth
   const deviceKind = useMemo(() => detectDeviceKind(), [])
   const [release, setRelease] = useState<AppRelease | null>(null)
-  const [checkingRelease, setCheckingRelease] = useState(
-    deviceKind === 'windows' || deviceKind === 'android'
-  )
+  const [checkingRelease, setCheckingRelease] = useState(deviceKind === 'android')
   const [releaseError, setReleaseError] = useState(false)
   const [releaseAttempt, setReleaseAttempt] = useState(0)
 
   useEffect(() => {
-    if (showLoginOnly || (deviceKind !== 'windows' && deviceKind !== 'android')) {
+    if (showLoginOnly || deviceKind !== 'android') {
       setCheckingRelease(false)
       return
     }
@@ -174,14 +172,17 @@ export function Landing() {
                 >
                   <span>{downloadView.buttonLabel}</span>
                 </button>
-              ) : downloadView.state === 'unsupported' ? (
+              ) : downloadView.state === 'pwa' ? (
                 <button
                   type="button"
                   className="dl-btn dl-btn--primary"
                   style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
-                  onClick={handleContinueInBrowser}
-                  aria-controls="landing-auth"
+                  onClick={async () => {
+                    const accepted = await triggerNativeInstall()
+                    if (!accepted) requestInstallPrompt('desktop')
+                  }}
                 >
+                  <Download size={16} aria-hidden="true" />
                   <span>{downloadView.buttonLabel}</span>
                 </button>
               ) : (
@@ -196,17 +197,15 @@ export function Landing() {
                 </button>
               )}
 
-              {downloadView.state !== 'unsupported' ? (
-                <button
-                  type="button"
-                  className="dl-btn dl-btn--secondary"
-                  style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
-                  onClick={handleContinueInBrowser}
-                  aria-controls="landing-auth"
-                >
-                  Continue in browser
-                </button>
-              ) : null}
+              <button
+                type="button"
+                className="dl-btn dl-btn--secondary"
+                style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
+                onClick={handleContinueInBrowser}
+                aria-controls="landing-auth"
+              >
+                Continue in browser
+              </button>
             </div>
           </div>
         </div>

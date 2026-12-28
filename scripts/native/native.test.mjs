@@ -41,7 +41,6 @@ test('workflow stays tag-gated with manual artifacts only and minimal permission
   assert.equal(workflow.jobs.release.permissions.contents, 'write');
   assert.ok(workflow.jobs.release.if.includes("github.event_name == 'push'"));
   assert.ok(workflow.jobs.release.if.includes("needs.android.outputs.signed == 'true'"));
-  assert.ok(workflow.jobs.release.if.includes("needs.windows.outputs.signed == 'true'"));
   assert.ok(workflow.jobs.release.if.includes("vars.KATTA_NATIVE_RELEASE_READY == 'true'"));
   const releaseScript = readFileSync(path.join(root, 'scripts/native/release.mjs'), 'utf8');
   assert.ok(releaseScript.includes("'--draft'"));

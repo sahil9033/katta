@@ -4,7 +4,7 @@ export type DeviceKind = 'windows' | 'android' | 'ios' | 'unsupported'
 
 export interface DeviceDownloadView {
   kind: DeviceKind
-  state: 'ready' | 'checking' | 'unavailable' | 'error' | 'ios' | 'unsupported'
+  state: 'ready' | 'checking' | 'unavailable' | 'error' | 'ios' | 'pwa'
   buttonLabel: string
   url: string | null
   note: string
@@ -37,17 +37,17 @@ export function resolveDeviceDownload(
     }
   }
 
-  if (kind === 'unsupported') {
+  if (kind !== 'android') {
     return {
       kind,
-      state: 'unsupported',
-      buttonLabel: 'Continue in browser',
+      state: 'pwa',
+      buttonLabel: 'Install web app',
       url: null,
-      note: 'Native installers are available for Windows and Android. Use Katta in your browser.'
+      note: 'Install Katta as a web app to your desktop or Home Screen.'
     }
   }
 
-  const targetName = kind === 'android' ? 'Android APK' : 'Windows installer'
+  const targetName = 'Android APK'
 
   if (opts.checking) {
     return {
@@ -69,17 +69,14 @@ export function resolveDeviceDownload(
     }
   }
 
-  const url = kind === 'android' ? release?.androidUrl ?? null : release?.windowsUrl ?? null
+  const url = release?.androidUrl ?? null
   if (url) {
     return {
       kind,
       state: 'ready',
       buttonLabel: `Download ${targetName}`,
       url,
-      note:
-        kind === 'android'
-          ? 'Published APK. Android will ask you to confirm installation.'
-          : 'Published EXE. Windows will ask you to confirm installation.'
+      note: 'Published APK. Android will ask you to confirm installation.'
     }
   }
 

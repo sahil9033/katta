@@ -17,29 +17,25 @@ test('detects Windows, Android, iPhone/iPad, and unsupported devices', () => {
   expect(detectDeviceKind('Mozilla/5.0 (X11; Linux x86_64)')).toBe('unsupported')
 })
 
-test('resolves verified signed EXE and APK URLs when published', () => {
-  const win = resolveDeviceDownload('windows', fullRelease, { checking: false, error: false })
-  expect(win.state).toBe('ready')
-  expect(win.url).toBe(fullRelease.windowsUrl)
-
+test('resolves verified signed APK URL for Android when published', () => {
   const and = resolveDeviceDownload('android', fullRelease, { checking: false, error: false })
   expect(and.state).toBe('ready')
   expect(and.url).toBe(fullRelease.androidUrl)
 })
 
-test('shows Download not available yet and never invents URLs when release/asset is missing', () => {
-  const winMissing = resolveDeviceDownload('windows', null, { checking: false, error: false })
-  expect(winMissing.state).toBe('unavailable')
-  expect(winMissing.buttonLabel).toBe('Download not available yet')
-  expect(winMissing.url).toBe(null)
+test('shows Download not available yet and never invents URLs when Android release/asset is missing', () => {
+  const andMissing = resolveDeviceDownload('android', null, { checking: false, error: false })
+  expect(andMissing.state).toBe('unavailable')
+  expect(andMissing.buttonLabel).toBe('Download not available yet')
+  expect(andMissing.url).toBe(null)
 
-  const partial: AppRelease = { ...fullRelease, windowsUrl: null }
-  const winPartial = resolveDeviceDownload('windows', partial, { checking: false, error: false })
-  expect(winPartial.state).toBe('unavailable')
-  expect(winPartial.url).toBe(null)
+  const partial: AppRelease = { ...fullRelease, androidUrl: null }
+  const andPartial = resolveDeviceDownload('android', partial, { checking: false, error: false })
+  expect(andPartial.state).toBe('unavailable')
+  expect(andPartial.url).toBe(null)
 })
 
-test('handles network error, iOS Home Screen, and unsupported devices cleanly', () => {
+test('routes iOS to Add to Home Screen and desktop/other devices to Install web app (PWA)', () => {
   const err = resolveDeviceDownload('android', null, { checking: false, error: true })
   expect(err.state).toBe('error')
   expect(err.url).toBe(null)
@@ -48,7 +44,13 @@ test('handles network error, iOS Home Screen, and unsupported devices cleanly', 
   expect(ios.state).toBe('ios')
   expect(ios.url).toBe(null)
 
+  const win = resolveDeviceDownload('windows', fullRelease, { checking: false, error: false })
+  expect(win.state).toBe('pwa')
+  expect(win.buttonLabel).toBe('Install web app')
+  expect(win.url).toBe(null)
+
   const linux = resolveDeviceDownload('unsupported', fullRelease, { checking: false, error: false })
-  expect(linux.state).toBe('unsupported')
+  expect(linux.state).toBe('pwa')
+  expect(linux.buttonLabel).toBe('Install web app')
   expect(linux.url).toBe(null)
 })

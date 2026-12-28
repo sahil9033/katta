@@ -120,8 +120,8 @@ jobs:
           retention-days: 14
 
   release:
-    needs: [android, windows]
-    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.android.outputs.signed == 'true' && needs.windows.outputs.signed == 'true' && vars.KATTA_NATIVE_RELEASE_READY == 'true' && github.repository == 'sahil9033/katta'
+    needs: [android]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.android.outputs.signed == 'true' && vars.KATTA_NATIVE_RELEASE_READY == 'true' && github.repository == 'sahil9033/katta'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -138,14 +138,9 @@ jobs:
         with:
           name: android-signed
           path: ${{ runner.temp }}/native-artifacts/android
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: windows-${{ needs.windows.outputs.signed == 'true' && 'signed' || 'UNSIGNED' }}
-          path: ${{ runner.temp }}/native-artifacts/windows
-      - name: Publish exact canonical assets with explicit signing labels
+      - name: Publish exact canonical Android APK with explicit signing label
         env:
           GH_TOKEN: ${{ github.token }}
           KATTA_ANDROID_SIGNED: ${{ needs.android.outputs.signed }}
-          KATTA_WINDOWS_SIGNED: ${{ needs.windows.outputs.signed }}
           KATTA_NATIVE_RELEASE_READY: ${{ vars.KATTA_NATIVE_RELEASE_READY }}
         run: node scripts/native/release.mjs
