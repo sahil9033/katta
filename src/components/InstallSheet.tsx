@@ -27,20 +27,20 @@ export function InstallSheet() {
     setOpen(false)
   }, [pathname])
 
-  // Open only for iPhone/iPad Home Screen instructions (never for Windows or Android).
+  // Android uses APK downloads; iOS and desktop use browser installation.
   useEffect(() => {
     const onRequest = (e: Event) => {
       const detail = (e as CustomEvent<{ platform?: InstallPlatform }>).detail
       const platform = detail?.platform ?? null
       if (installed) return
-      if (platform !== 'ios' && !isIOSDevice) return
+      if (platform === 'android' || (isAndroid && platform !== 'ios')) return
       setFeedback(null)
-      setForcedPlatform('ios')
+      setForcedPlatform(platform === 'ios' || isIOSDevice ? 'ios' : 'desktop')
       setOpen(true)
     }
     window.addEventListener(INSTALL_PROMPT_EVENT, onRequest)
     return () => window.removeEventListener(INSTALL_PROMPT_EVENT, onRequest)
-  }, [installed, isIOSDevice])
+  }, [installed, isIOSDevice, isAndroid])
 
   // A native install prompt must be opened by a fresh button click, never an effect.
   useEffect(() => {

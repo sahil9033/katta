@@ -23,7 +23,7 @@ export function Sidebar({
   const { isModerator, profile } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const { installed, isIOSDevice, promptInstall } = useInstallPrompt()
+  const { installed, isIOSDevice, isAndroid, promptInstall } = useInstallPrompt()
 
   const onHome = pathname === '/'
   const onTalk = pathname === '/talk' || pathname.startsWith('/talk/') || pathname === '/chats' || pathname.startsWith('/chats/')
@@ -92,10 +92,10 @@ export function Sidebar({
         <button
           className="rail__item"
           style={{ marginTop: 'auto' }}
-          onClick={() => isIOSDevice ? void promptInstall() : navigate('/settings')}
+          onClick={() => isAndroid ? navigate('/settings') : void promptInstall()}
         >
           <Download size={19} aria-hidden="true" />
-          <span className="rail__label">{isIOSDevice ? 'Add to Home Screen' : 'App downloads'}</span>
+          <span className="rail__label">{isIOSDevice ? 'Add to Home Screen' : isAndroid ? 'App downloads' : 'Install web app'}</span>
         </button>
       ) : null}
       {profile ? (

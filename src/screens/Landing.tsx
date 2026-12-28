@@ -5,7 +5,7 @@ import { isNativeAuthPlatform, useAuth } from '../context/AuthContext'
 import { EMAIL_DOMAIN } from '../data/constants'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { detectDeviceKind, resolveDeviceDownload } from '../lib/deviceDownload'
-import { requestInstallPrompt, triggerNativeInstall } from '../lib/installPrompt'
+import { requestInstallPrompt } from '../lib/installPrompt'
 import { fetchLatestRelease, type AppRelease } from '../lib/releases'
 import { Button } from '../components/ui/button-clean'
 import { TextField } from '../components/ui/text-field-clean'
@@ -16,7 +16,7 @@ export function Landing() {
   const nativeAuth = isNativeAuthPlatform()
   const navigate = useNavigate()
 
-  const { installed } = useInstallPrompt()
+  const { installed, promptInstall } = useInstallPrompt()
   const showLoginOnly = installed || nativeAuth
   const deviceKind = useMemo(() => detectDeviceKind(), [])
   const [release, setRelease] = useState<AppRelease | null>(null)
@@ -177,10 +177,7 @@ export function Landing() {
                   type="button"
                   className="dl-btn dl-btn--primary"
                   style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
-                  onClick={async () => {
-                    const accepted = await triggerNativeInstall()
-                    if (!accepted) requestInstallPrompt('desktop')
-                  }}
+                  onClick={() => void promptInstall()}
                 >
                   <Download size={16} aria-hidden="true" />
                   <span>{downloadView.buttonLabel}</span>
