@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, MessageSquare, Settings as SettingsIcon, ShieldAlert, UserPlus } from 'lucide-react'
+import { ArrowLeft, Camera, MoreHorizontal, MessageSquare, Settings as SettingsIcon, ShieldAlert, UserPlus } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { SUGGESTED_SKILLS, YEARS } from '../data/constants'
 import { TopBar } from '../components/TopBar'
@@ -174,6 +174,10 @@ function MyProfile() {
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [skillsOpen, setSkillsOpen] = useState(false)
   const [editSkills, setEditSkills] = useState<string[]>([])
+  const [editProfileOpen, setEditProfileOpen] = useState(false)
+  const [editName, setEditName] = useState('')
+  const [editError, setEditError] = useState<string | null>(null)
+  const [editBusy, setEditBusy] = useState(false)
 
   useEffect(() => {
     if (!profile) return
@@ -231,7 +235,7 @@ function MyProfile() {
   const list = tab === 'posts' ? posts : tab === 'photos' ? photoPosts : saved
 
   return (
-    <div className="profile-screen">
+    <div className="profile-screen me-profile">
       <TopBar
         title="Me"
         actions={
@@ -247,11 +251,19 @@ function MyProfile() {
       />
 
       <div className="card-stack">
-        <Card className="profile-identity-card">
+        <Card className="me-profile-hero">
           <CardContent>
+            <details className="me-profile-menu">
+              <summary aria-label="Profile options"><MoreHorizontal size={24} aria-hidden="true" /></summary>
+              <div className="me-profile-menu-actions">
+                <Button variant="secondary" onClick={() => { setEditName(profile?.name ?? ''); setEditError(null); setEditProfileOpen(true) }}>Edit profile</Button>
+                <Button variant="secondary" onClick={() => { setEditSkills(profile?.skills ?? []); setSkillsOpen(true) }}>Edit skills</Button>
+              </div>
+            </details>
             <div className="stack">
               <div className="profile-identity">
-                <label className="ig-profile-avatar-btn" style={{ cursor: 'pointer' }}>
+                <label className="ig-profile-avatar-btn me-profile-avatar" style={{ cursor: 'pointer' }}>
+                  <span className="me-profile-camera" title="Tap photo to change"><Camera size={16} aria-hidden="true" /></span>
                   <Avatar name={profile?.name} src={profile?.photoUrl} dept={profile?.dept} large />
                   <input
                     type="file"
@@ -274,24 +286,28 @@ function MyProfile() {
                     <span className="small">{YEARS.find((year) => year.id === profile?.year)?.name ?? profile?.year}</span>
                   </div>
                   <p className="small">Your student profile</p>
-                  <p className="small">{photoBusy ? 'Uploading photo…' : 'Tap photo to change'}</p>
+                  <p className="small" role="status">{photoBusy ? 'Uploading photo…' : 'Tap photo to change'}</p>
                   {photoError ? <p className="error-text">{photoError}</p> : null}
                 </div>
               </div>
 
-              <div className="ig-profile-stats profile-summary" aria-label="Your activity counts" aria-busy={loading}>
+            </div>
+          </CardContent>
+        </Card>
+              <div className="me-profile-stats" aria-label="Your activity counts" aria-busy={loading}>
                 {[
                   ['Posts', posts.length],
                   ['Photos', photoPosts.length],
                   ['Skills', profile?.skills.length ?? 0]
                 ].map(([label, count]) => (
                   <div className="ig-profile-stat" key={label}>
-                    <strong>{loading && label !== 'Skills' ? '—' : count}</strong>
                     <span>{label}</span>
+                    <strong>{(loading || loadError) && label !== 'Skills' ? '—' : count}</strong>
                   </div>
                 ))}
               </div>
 
+        <Card className="me-profile-team"><CardContent>
               <div className="stack--1">
                 <Switch
                   placement="end"
@@ -300,9 +316,10 @@ function MyProfile() {
                   label="Open to joining a team"
                 />
                 <p className="small">Show classmates that you are looking for teammates.</p>
-                <Link to="/teams" className="link-action">Find and manage teams</Link>
+                <Button variant="secondary" onClick={() => navigate('/teams')}>Find and manage teams</Button>
               </div>
-
+        </CardContent></Card>
+        <Card className="me-profile-skills"><CardContent>
               <div className="stack--1">
                 <div className="row between">
                   <h2 className="heading" style={{ fontSize: 16, margin: 0 }}>
@@ -333,7 +350,6 @@ function MyProfile() {
                   Moderation queue
                 </Link>
               ) : null}
-            </div>
           </CardContent>
         </Card>
       </div>
@@ -380,7 +396,7 @@ function MyProfile() {
           onAction={() => navigate(tab === 'saved' ? '/' : '/create')}
         />
       ) : tab === 'photos' ? (
-        <div className="photo-grid" aria-label="Photo posts grid">
+        <div className="me-photo-collage" data-count={photoPosts.length} aria-label="Photo posts collage">
           {photoPosts.map((post) => (
             <Link key={post.id} to={`/post/${post.id}`} className="photo-grid__item">
               <img src={post.imageUrl!} alt={post.title ?? post.text.slice(0, 60)} loading="lazy" />
@@ -402,6 +418,24 @@ function MyProfile() {
       )}
       </div>
 
+      <Sheet open={editProfileOpen} onClose={() => setEditProfileOpen(false)} title="Edit profile">
+        <form className="stack" onSubmit={async (e) => {
+          e.preventDefault()
+          if (!profile || !editName.trim() || editBusy) return
+          setEditBusy(true)
+          setEditError(null)
+          try {
+            await updateUserProfile(profile.uid, { name: editName.trim() })
+            setEditProfileOpen(false)
+          } catch (err) {
+            setEditError(err instanceof Error ? err.message : 'Could not save your profile.')
+          } finally { setEditBusy(false) }
+        }}>
+          <TextField label="Name" value={editName} onChange={(e) => setEditName(e.target.value)} required maxLength={80} />
+          {editError ? <p className="error-text" role="alert">{editError}</p> : null}
+          <Button type="submit" disabled={editBusy || !editName.trim()}>{editBusy ? 'Saving…' : 'Save profile'}</Button>
+        </form>
+      </Sheet>
       <Sheet open={skillsOpen} onClose={() => setSkillsOpen(false)} title="Edit skills">
         <div className="stack">
           <TagInput
