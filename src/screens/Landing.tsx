@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CheckCircle2, Download } from 'lucide-react'
 import { isNativeAuthPlatform, useAuth } from '../context/AuthContext'
 import { EMAIL_DOMAIN } from '../data/constants'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
+import { detectDeviceKind, resolveDeviceDownload } from '../lib/deviceDownload'
+import { requestInstallPrompt } from '../lib/installPrompt'
+import { fetchLatestRelease, type AppRelease } from '../lib/releases'
 import { Button } from '../components/ui/button-clean'
 import { TextField } from '../components/ui/text-field-clean'
 import '../styles/landing.css'
@@ -13,11 +16,48 @@ export function Landing() {
   const nativeAuth = isNativeAuthPlatform()
   const navigate = useNavigate()
 
-  const { installed, isIOSDevice, isAndroid, promptInstall } = useInstallPrompt()
-  const [installing, setInstalling] = useState(false)
-  const showLoginOnly = installed
-  const [installFeedback, setInstallFeedback] = useState<string | null>(null)
-  const detectedLabel = isIOSDevice ? 'iPhone' : isAndroid ? 'Android' : 'Desktop'
+  const { installed } = useInstallPrompt()
+  const showLoginOnly = installed || nativeAuth
+  const deviceKind = useMemo(() => detectDeviceKind(), [])
+  const [release, setRelease] = useState<AppRelease | null>(null)
+  const [checkingRelease, setCheckingRelease] = useState(
+    deviceKind === 'windows' || deviceKind === 'android'
+  )
+  const [releaseError, setReleaseError] = useState(false)
+  const [releaseAttempt, setReleaseAttempt] = useState(0)
+
+  useEffect(() => {
+    if (showLoginOnly || (deviceKind !== 'windows' && deviceKind !== 'android')) {
+      setCheckingRelease(false)
+      return
+    }
+    let active = true
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => controller.abort(), 10000)
+    setCheckingRelease(true)
+    setReleaseError(false)
+    void fetchLatestRelease(controller.signal)
+      .then((next) => {
+        if (!controller.signal.aborted) setRelease(next)
+      })
+      .catch(() => {
+        if (active) setReleaseError(true)
+      })
+      .finally(() => {
+        window.clearTimeout(timer)
+        if (active) setCheckingRelease(false)
+      })
+    return () => {
+      active = false
+      controller.abort()
+      window.clearTimeout(timer)
+    }
+  }, [showLoginOnly, deviceKind, releaseAttempt])
+
+  const downloadView = useMemo(
+    () => resolveDeviceDownload(deviceKind, release, { checking: checkingRelease, error: releaseError }),
+    [deviceKind, release, checkingRelease, releaseError]
+  )
 
   useEffect(() => {
     let frame: number | undefined
@@ -45,38 +85,6 @@ export function Landing() {
   const [busy, setBusy] = useState(false)
   const [googleBusy, setGoogleBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  const handleAutoInstall = async () => {
-    if (installed || installing) return
-    setInstalling(true)
-    setInstallFeedback(null)
-    try {
-      const result: unknown = await promptInstall()
-      switch (result) {
-        case 'accepted':
-          setInstallFeedback('Install request accepted. Your browser will confirm when installation is complete.')
-          break
-        case 'dismissed':
-          setInstallFeedback('Installation cancelled. Use your browser’s Install app menu to retry, or continue in browser.')
-          break
-        case 'unavailable':
-          setInstallFeedback('This browser has not offered an install prompt. Use its Install app / Add to Home Screen menu, or continue in browser.')
-          break
-        case 'installed':
-          setInstallFeedback('Katta is already installed. Continue by signing in.')
-          break
-        case 'error':
-          setInstallFeedback('Could not start installation. Please try again or continue in browser.')
-          break
-        default:
-          setInstallFeedback('Use the install prompt or instructions to continue, or continue in browser.')
-      }
-    } catch (err) {
-      setInstallFeedback(err instanceof Error ? err.message : 'Could not start installation. Please try again or continue in browser.')
-    } finally {
-      setInstalling(false)
-    }
-  }
 
   const handleGoogleLogin = async () => {
     setError(null)
@@ -129,36 +137,75 @@ export function Landing() {
             </p>
           </div>
 
-          {/* Browser Home Screen installation remains available until native downloads are published. */}
+          {/* Device-specific verified installer download (or iOS Home Screen instructions) */}
           <div className="vpp-download-box">
             <div className="vpp-download-box__head">
-              <strong>Add Katta to your device</strong>
-              <span className="small">Home Screen web app. APK and EXE downloads are not published yet.</span>
+              <strong>Get Katta on your device</strong>
+              <span className="small">{downloadView.note}</span>
             </div>
             <div className="vpp-download-actions">
-              <button
-                type="button"
-                className="dl-btn dl-btn--primary"
-                style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
-                onClick={() => void handleAutoInstall()}
-                disabled={installing || installed}
-              >
-                <Download size={16} aria-hidden="true" />
-                <span>
-                  {installing ? 'Opening install…' : `Install on ${detectedLabel}`}
-                </span>
-              </button>
-              <button
-                type="button"
-                className="dl-btn dl-btn--secondary"
-                style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
-                onClick={handleContinueInBrowser}
-                aria-controls="landing-auth"
-              >
-                Continue in browser
-              </button>
-              {installFeedback ? (
-                <p className="small" role="status">{installFeedback}</p>
+              {downloadView.state === 'ready' && downloadView.url ? (
+                <a
+                  href={downloadView.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="dl-btn dl-btn--primary"
+                  style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
+                >
+                  <Download size={16} aria-hidden="true" />
+                  <span>{downloadView.buttonLabel}</span>
+                </a>
+              ) : downloadView.state === 'ios' ? (
+                <button
+                  type="button"
+                  className="dl-btn dl-btn--primary"
+                  style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
+                  onClick={() => requestInstallPrompt('ios')}
+                >
+                  <Download size={16} aria-hidden="true" />
+                  <span>{downloadView.buttonLabel}</span>
+                </button>
+              ) : downloadView.state === 'error' ? (
+                <button
+                  type="button"
+                  className="dl-btn dl-btn--primary"
+                  style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
+                  onClick={() => setReleaseAttempt((n) => n + 1)}
+                >
+                  <span>{downloadView.buttonLabel}</span>
+                </button>
+              ) : downloadView.state === 'unsupported' ? (
+                <button
+                  type="button"
+                  className="dl-btn dl-btn--primary"
+                  style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
+                  onClick={handleContinueInBrowser}
+                  aria-controls="landing-auth"
+                >
+                  <span>{downloadView.buttonLabel}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="dl-btn dl-btn--primary"
+                  style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
+                  disabled
+                >
+                  <Download size={16} aria-hidden="true" />
+                  <span>{downloadView.buttonLabel}</span>
+                </button>
+              )}
+
+              {downloadView.state !== 'unsupported' ? (
+                <button
+                  type="button"
+                  className="dl-btn dl-btn--secondary"
+                  style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
+                  onClick={handleContinueInBrowser}
+                  aria-controls="landing-auth"
+                >
+                  Continue in browser
+                </button>
               ) : null}
             </div>
           </div>

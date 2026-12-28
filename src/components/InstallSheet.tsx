@@ -27,19 +27,20 @@ export function InstallSheet() {
     setOpen(false)
   }, [pathname])
 
-  // Open on explicit tap (e.g. Landing page download button).
+  // Open only for iPhone/iPad Home Screen instructions (never for Windows or Android).
   useEffect(() => {
     const onRequest = (e: Event) => {
       const detail = (e as CustomEvent<{ platform?: InstallPlatform }>).detail
       const platform = detail?.platform ?? null
       if (installed) return
+      if (platform !== 'ios' && !isIOSDevice) return
       setFeedback(null)
-      setForcedPlatform(platform)
+      setForcedPlatform('ios')
       setOpen(true)
     }
     window.addEventListener(INSTALL_PROMPT_EVENT, onRequest)
     return () => window.removeEventListener(INSTALL_PROMPT_EVENT, onRequest)
-  }, [installed])
+  }, [installed, isIOSDevice])
 
   // A native install prompt must be opened by a fresh button click, never an effect.
   useEffect(() => {
