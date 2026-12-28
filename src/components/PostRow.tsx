@@ -1,8 +1,6 @@
-import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Bookmark, Download, ExternalLink, Flag, Heart, MessageCircle, MoreHorizontal, Share2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { getCachedUserPhoto } from '../lib/firestore'
 import { Card, CardContent, CardFooter, CardHeader } from './ui/card-clean'
 import { IconButton } from './ui/icon-button-clean'
 import { Button } from './ui/button-clean'
@@ -44,27 +42,8 @@ export function PostRow({
 }: PostRowProps) {
   const { profile } = useAuth()
   const navigate = useNavigate()
-  const [resolvedPhoto, setResolvedPhoto] = useState<string | null>(
+  const authorPhoto =
     post.authorPhotoUrl || (profile?.uid === post.authorUid ? profile.photoUrl : null)
-  )
-
-  useEffect(() => {
-    const direct =
-      post.authorPhotoUrl || (profile?.uid === post.authorUid ? profile.photoUrl : null)
-    if (direct) {
-      setResolvedPhoto(direct)
-      return
-    }
-    let active = true
-    void getCachedUserPhoto(post.authorUid).then((url) => {
-      if (active && url) setResolvedPhoto(url)
-    })
-    return () => {
-      active = false
-    }
-  }, [post.authorPhotoUrl, post.authorUid, profile?.uid, profile?.photoUrl])
-
-  const authorPhoto = resolvedPhoto
   const downloadUrl = post.type === 'notes' ? notesDownloadUrl(post.link) : null
   const moreMenu = onReport ? (
     <DropdownMenu

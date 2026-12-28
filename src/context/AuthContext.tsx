@@ -8,15 +8,19 @@ import {
   type ReactNode
 } from 'react'
 import {
+  GoogleAuthProvider,
   createUserWithEmailAndPassword,
   deleteUser,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
+  signInWithCredential,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   type User
 } from 'firebase/auth'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { auth, isFirebaseConfigured } from '../firebase'
 import { validateCollegeEmail, codeFromError, authErrorMessage } from '../lib/authErrors'
 import {
@@ -39,6 +43,7 @@ interface AuthContextValue {
   error: string | null
   signUp: (email: string, password: string) => Promise<void>
   signIn: (email: string, password: string) => Promise<void>
+  signInWithGoogle: () => Promise<void>
   sendPasswordReset: (email: string) => Promise<void>
   resendVerification: () => Promise<void>
   reloadUser: () => Promise<boolean>
@@ -49,6 +54,31 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
+
+interface NativeOAuthResult {
+  idToken?: string
+  cancelled?: boolean
+  error?: string
+}
+
+interface KattaWindowBridge {
+  kattaNative?: {
+    platform?: string
+    signInWithGoogle?: (clientId: string) => Promise<NativeOAuthResult>
+  }
+}
+
+const KattaAuthPlugin = registerPlugin<{
+  signInWithGoogle: (opts: { serverClientId?: string; clientId?: string }) => Promise<NativeOAuthResult>
+}>('KattaAuth')
+
+export function isNativeAuthPlatform(): boolean {
+  return Capacitor.isNativePlatform() || window.location.protocol === 'katta:'
+}
+
+function emailActionOrigin(): string {
+  return isNativeAuthPlatform() ? 'https://www.vpp-katta.workers.dev' : window.location.origin
+}
 
 function profileErrorMessage(err: unknown): string {
   const code = codeFromError(err)
@@ -153,7 +183,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (password.length < 6) throw new Error('Use at least 6 characters for your password.')
     try {
       const cred = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password)
-      await sendEmailVerification(cred.user, { url: window.location.origin })
+      await sendEmailVerification(cred.user, { url: emailActionOrigin() })
     } catch (err) {
       const message = authErrorMessage(codeFromError(err))
       setError(message)
@@ -174,13 +204,83 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const signInWithGoogle = async () => {
+    setError(null)
+    if (isNativeAuthPlatform()) {
+      const bridge = (window as unknown as KattaWindowBridge).kattaNative
+      let res: NativeOAuthResult
+      if (bridge?.signInWithGoogle) {
+        const clientId = (import.meta.env.VITE_GOOGLE_DESKTOP_CLIENT_ID as string | undefined) ?? ''
+        res = await bridge.signInWithGoogle(clientId)
+      } else if (Capacitor.isNativePlatform()) {
+        const serverClientId =
+          (import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID as string | undefined) ??
+          (import.meta.env.VITE_GOOGLE_ANDROID_CLIENT_ID as string | undefined) ??
+          ''
+        res = await KattaAuthPlugin.signInWithGoogle({ serverClientId })
+      } else {
+        throw new Error('Native Google sign-in bridge is unavailable.')
+      }
+
+      if (res.cancelled) {
+        const msg = 'Google sign-in was cancelled.'
+        setError(msg)
+        throw new Error(msg)
+      }
+      if (res.error || !res.idToken) {
+        const msg = res.error || 'Could not complete native Google sign-in.'
+        setError(msg)
+        throw new Error(msg)
+      }
+
+      try {
+        const cred = await signInWithCredential(auth, GoogleAuthProvider.credential(res.idToken))
+        const email = cred.user.email ?? ''
+        const domainError = validateCollegeEmail(email)
+        if (domainError) {
+          await signOut(auth)
+          throw new Error(domainError)
+        }
+        return
+      } catch (err) {
+        if (err instanceof Error && err.message.includes('pvppcoe.ac.in')) {
+          setError(err.message)
+          throw err
+        }
+        const message = authErrorMessage(codeFromError(err))
+        setError(message)
+        throw new Error(message)
+      }
+    }
+
+    const provider = new GoogleAuthProvider()
+    provider.setCustomParameters({ hd: 'pvppcoe.ac.in', prompt: 'select_account' })
+    try {
+      const cred = await signInWithPopup(auth, provider)
+      const email = cred.user.email ?? ''
+      const domainError = validateCollegeEmail(email)
+      if (domainError) {
+        await signOut(auth)
+        throw new Error(domainError)
+      }
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('pvppcoe.ac.in')) {
+        setError(err.message)
+        throw err
+      }
+      const message = authErrorMessage(codeFromError(err))
+      setError(message)
+      throw new Error(message)
+    }
+  }
+
   const sendPasswordReset = async (email: string) => {
     setError(null)
     const domainError = validateCollegeEmail(email)
     if (domainError) throw new Error(domainError)
     try {
       await sendPasswordResetEmail(auth, email.trim().toLowerCase(), {
-        url: `${window.location.origin}/login`
+        url: `${emailActionOrigin()}/login`
       })
     } catch (err) {
       const message = authErrorMessage(codeFromError(err))
@@ -191,7 +291,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const resendVerification = async () => {
     if (!firebaseUser) return
-    await sendEmailVerification(firebaseUser, { url: window.location.origin })
+    await sendEmailVerification(firebaseUser, { url: emailActionOrigin() })
   }
 
   const reloadUser = useCallback(async (): Promise<boolean> => {
@@ -247,6 +347,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       error,
       signUp,
       signIn,
+      signInWithGoogle,
       sendPasswordReset,
       resendVerification,
       reloadUser,

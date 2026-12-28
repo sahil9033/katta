@@ -50,6 +50,7 @@ export function CreatePost() {
   const [teamSkills, setTeamSkills] = useState<string[]>([])
 
   const [uploading, setUploading] = useState(false)
+  const [uploadPct, setUploadPct] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -65,9 +66,10 @@ export function CreatePost() {
   const pickImage = async (file?: File) => {
     if (!file || !profile) return
     setUploading(true)
+    setUploadPct(0)
     setError(null)
     try {
-      setImageUrl(await uploadPoster(profile.uid, file))
+      setImageUrl(await uploadPoster(profile.uid, file, setUploadPct))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Image upload failed.')
     } finally {
@@ -85,7 +87,7 @@ export function CreatePost() {
       { role: 'Design', uid: null },
       { role: 'Female member', uid: null }
     ])
-    setTeamRule('At least one female member, everyone from our college')
+    setTeamRule('At least one female member, everyone from our college (verify current SIH eligibility guidelines before launch)')
   }
 
   const setSeatCount = (count: number) => {
@@ -361,7 +363,7 @@ export function CreatePost() {
                 icon={<ImagePlus size={18} aria-hidden="true" />}
                 onClick={() => fileRef.current?.click()}
               >
-                {uploading ? 'Uploading image…' : imageUrl ? 'Change image' : 'Add 1 image'}
+                {uploading ? `Uploading ${uploadPct}%…` : imageUrl ? 'Change image' : 'Add 1 image'}
               </Button>
             </>
           ) : null}

@@ -9,6 +9,9 @@ export interface BeforeInstallPromptEvent extends Event {
 export const INSTALL_PROMPT_EVENT = 'katta:install-prompt'
 
 let deferredPrompt: BeforeInstallPromptEvent | null = null
+export type InstallResult = 'accepted' | 'dismissed' | 'unavailable' | 'installed' | 'error'
+let lastInstallResult: InstallResult = 'unavailable'
+export function getInstallResult(): InstallResult { return lastInstallResult }
 let isAppInstalled = false
 const listeners = new Set<() => void>()
 
@@ -24,7 +27,9 @@ if (typeof window !== 'undefined') {
   })
   window.addEventListener('appinstalled', () => {
     isAppInstalled = true
+    lastInstallResult = 'installed'
     deferredPrompt = null
+    window.dispatchEvent(new Event('katta:continue-browser'))
     notifyListeners()
   })
 }
@@ -38,15 +43,23 @@ export function getIsAppInstalled(): boolean {
 }
 
 export async function triggerNativeInstall(): Promise<boolean> {
-  if (!deferredPrompt) return false
+  if (!deferredPrompt) {
+    lastInstallResult = isAppInstalled ? 'installed' : 'unavailable'
+    return false
+  }
   const promptEvent = deferredPrompt
   deferredPrompt = null
   notifyListeners()
   try {
     await promptEvent.prompt()
     const choice = await promptEvent.userChoice
+    if (!isAppInstalled) lastInstallResult = choice.outcome
+    notifyListeners()
     return choice.outcome === 'accepted'
   } catch {
+    lastInstallResult = 'error'
+    notifyListeners()
+    requestInstallPrompt(/Android/i.test(navigator.userAgent) ? 'android' : 'desktop')
     return false
   }
 }

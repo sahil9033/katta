@@ -115,12 +115,23 @@
   padding: calc(env(safe-area-inset-top) + 4px) 16px 4px;
 }
 
+/* topbar title: 32px large, inline 17px when scrolled — single definition */
 .topbar__title {
   overflow: hidden;
-  font-size: 17px;
-  font-weight: 600;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transform-origin: left center;
+  transition: font-size 220ms var(--ease-ios), transform 220ms var(--ease-ios);
+  will-change: font-size;
+}
+
+.topbar[data-scrolled="true"] .topbar__title {
+  font-size: 17px;
+  letter-spacing: -0.01em;
 }
 
 .topbar__actions {
@@ -141,7 +152,7 @@
   left: 12px;
   right: 12px;
   bottom: calc(12px + env(safe-area-inset-bottom));
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid var(--line);
@@ -165,6 +176,22 @@
   background: transparent;
   color: var(--muted);
   font-size: 11px;
+}
+
+.bottombar__post {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--yellow);
+  color: var(--yellow-ink);
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .bottombar__tab[aria-current="page"] {
@@ -314,10 +341,8 @@
   justify-content: space-between;
   margin: 14px 0 8px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .event-week .feed-list {
@@ -396,7 +421,7 @@
 .right-panel section {
   padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   background: var(--surface);
   box-shadow: var(--shadow-card);
 }
@@ -521,7 +546,7 @@
   margin-top: auto;
 }
 
-.suggest-card__action .ui-btnc {
+.suggest-card__action .ui-buttonc {
   width: 100%;
 }
 
@@ -649,7 +674,7 @@
   gap: 8px;
 }
 
-.ig-profile-actions > .ui-btnc {
+.ig-profile-actions > .ui-buttonc {
   flex: 1;
 }
 
@@ -952,7 +977,7 @@
 
   .app-workspace {
     display: grid;
-    grid-template-columns: var(--rail-tablet) minmax(0, 640px);
+    grid-template-columns: 220px minmax(0, 1fr);
     justify-content: center;
     gap: 16px;
     padding: 0 16px;
@@ -962,11 +987,11 @@
     display: flex;
     position: sticky;
     top: 0;
-    width: var(--rail-tablet);
+    width: 220px;
     height: 100dvh;
     flex-direction: column;
     gap: 4px;
-    padding: 12px 8px;
+    padding: 16px 10px;
     border-right: 1px solid var(--line);
     background: var(--glass);
     -webkit-backdrop-filter: blur(22px) saturate(180%);
@@ -986,23 +1011,20 @@
   .app-workspace .rail__label,
   .app-workspace .rail__brand-text,
   .app-workspace .rail__section-label,
-  .app-workspace .rail__cta {
-    display: none;
+  .app-workspace .rail__cta,
+  .app-workspace .rail__account-copy,
+  .app-workspace .rail__account > svg {
+    display: block;
   }
 
   .app-workspace .rail__item {
-    justify-content: center;
-    padding: 0;
+    justify-content: flex-start;
+    padding: 0 12px;
   }
 
   .app-workspace .rail__account {
-    justify-content: center;
-    padding: 8px 0;
-  }
-
-  .app-workspace .rail__account-copy,
-  .app-workspace .rail__account > svg {
-    display: none;
+    justify-content: flex-start;
+    padding: 8px;
   }
 
   .app-content .topbar {
@@ -1014,25 +1036,25 @@
   }
 
   .app-content .topbar__title {
-    font-size: 18px;
+    font-size: 24px;
   }
 }
 
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   .app-workspace[data-page="create"] {
-    grid-template-columns: 240px minmax(0, 960px);
+    grid-template-columns: 260px minmax(0, 960px);
     gap: 20px;
     padding: 0 16px;
   }
 
   .app-workspace[data-feed="true"] {
-    grid-template-columns: 240px minmax(0, 640px) 320px;
+    grid-template-columns: 260px minmax(0, 640px) 280px;
     gap: 16px;
     padding: 0 16px;
   }
 
   .app-workspace:not([data-feed="true"]):not([data-page="create"]) {
-    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-columns: 260px minmax(0, 1fr);
     gap: 20px;
     padding: 0 16px;
   }
@@ -1048,41 +1070,19 @@
   }
 
   .app-workspace .rail {
-    width: 240px;
+    width: 260px;
     padding: 20px 12px;
-  }
-
-  .app-workspace .rail__label,
-  .app-workspace .rail__brand-text,
-  .app-workspace .rail__section-label,
-  .app-workspace .rail__cta {
-    display: block;
   }
 
   .app-workspace .rail__brand {
     margin-bottom: 12px;
   }
 
-  .app-workspace .rail__item {
-    justify-content: flex-start;
-    padding: 0 12px;
-  }
-
-  .app-workspace .rail__account {
-    justify-content: flex-start;
-    padding: 8px;
-  }
-
-  .app-workspace .rail__account-copy,
-  .app-workspace .rail__account > svg {
-    display: block;
-  }
-
   .app-workspace[data-feed="true"] .right-panel {
     display: flex;
     position: sticky;
     top: 16px;
-    width: 320px;
+    width: 280px;
     max-height: calc(100dvh - 32px);
     flex-direction: column;
     overflow-y: auto;
@@ -1365,28 +1365,31 @@
 
 .next-up-card {
   background: var(--grad) !important;
-  color: #FFFFFF !important;
+  color: var(--ink) !important;
   border-color: transparent !important;
 }
 
-.next-up-card *,
+.next-up-card strong {
+  color: var(--strong) !important;
+}
+
 .next-up-card .small,
 .next-up-card .right-panel__row span {
-  color: #FFFFFF !important;
+  color: var(--muted) !important;
 }
 
 .rail__cta,
 .mobile-create,
-.ui-btnc[data-variant="primary"] {
-  background: var(--grad) !important;
-  color: #FFFFFF !important;
+.ui-buttonc[data-variant="primary"] {
+  background: var(--yellow) !important;
+  color: var(--yellow-ink) !important;
   border-color: transparent !important;
   transition: transform 160ms var(--ease-ios), opacity 140ms ease;
 }
 
 .rail__cta:active,
 .mobile-create:active,
-.ui-btnc:active {
+.ui-buttonc:active {
   transform: scale(0.97);
 }
 
@@ -1394,7 +1397,7 @@
   .topbar__title,
   .rail__cta,
   .mobile-create,
-  .ui-btnc {
+  .ui-buttonc {
     transition: none;
   }
 }
@@ -1465,7 +1468,7 @@
   line-height: 1;
 }
 
-.chat-bubble__footer .ui-ibc {
+.chat-bubble__footer .ui-icbc {
   width: 24px;
   height: 24px;
   min-width: 24px;
@@ -1491,7 +1494,7 @@
   background: var(--surface);
 }
 
-.chat-composer .ui-ibc {
+.chat-composer .ui-icbc {
   width: 44px;
   height: 44px;
   min-width: 44px;
@@ -1545,7 +1548,7 @@
     align-items: center;
   }
 
-  .topbar__actions .ui-btnc {
+  .topbar__actions .ui-buttonc {
     height: 40px;
     min-height: 40px;
   }
@@ -1699,40 +1702,54 @@
   }
 }
 
-/* Cards: solid surface, shadow, 20px radius, no gradient */
-.ui-cardc,
-.card,
-.card-clean {
-  background: var(--surface) !important;
-  box-shadow: var(--shadow-card) !important;
-  border: 1px solid var(--line) !important;
-  border-radius: 20px !important;
+/* Cards: solid surface, hairline edge, 16px radius */
+.ui-crdc {
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
 }
 
-/* Next-up card: gradient background, white text */
-.next-up-card,
-.next-up-card .small,
-.next-up-card .right-panel__row span,
-.next-up-card * {
-  background: var(--grad);
-  color: #FFFFFF !important;
-  border-color: transparent !important;
-}
+/* Next-up card: dawn gradient background, readable ink text */
 .next-up-card {
-  border-radius: 20px !important;
+  background: var(--grad) !important;
+  border-color: transparent !important;
+  border-radius: 16px !important;
 }
 
-/* Primary button and Create FAB: gradient */
-.ui-btnc[data-variant="primary"],
+.next-up-card,
+.next-up-card strong,
+.next-up-card p,
+.next-up-card a {
+  color: var(--strong) !important;
+}
+
+.next-up-card .small,
+.next-up-card .right-panel__row span {
+  color: var(--muted) !important;
+}
+
+/* Reset background on children so the gradient doesn't bleed */
+.next-up-card .right-panel__row,
+.next-up-card .ui-crdc__body,
+.next-up-card p,
+.next-up-card strong,
+.next-up-card span,
+.next-up-card a {
+  background: transparent !important;
+}
+
+/* Primary button and Create FAB: yellow main action */
+.ui-buttonc[data-variant="primary"],
 .rail__cta,
 .mobile-create {
-  background: var(--grad) !important;
-  color: #FFFFFF !important;
+  background: var(--yellow) !important;
+  color: var(--yellow-ink) !important;
   border-color: transparent !important;
 }
 
 /* Press scale — only transform and opacity */
-.ui-btnc:active,
+.ui-buttonc:active,
 .rail__cta:active,
 .mobile-create:active {
   transform: scale(0.97);
@@ -1740,7 +1757,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-btnc,
+  .ui-buttonc,
   .rail__cta,
   .mobile-create,
   .topbar__title {
@@ -1749,17 +1766,17 @@
   }
 }
 
-/* Sheet slide-up: 350ms --ease-ios */
+/* Sheet slide-up: 350ms --ease-ios (animation defined in global.css) */
 .sheet {
   animation: sheetSlideUp 350ms var(--ease-ios) both;
 }
 
-/* Large 32px screen title that collapses on scroll */
+/* Large 28px screen title that collapses on scroll */
 .topbar__title {
-  font-size: 32px;
+  font-size: 28px;
   line-height: 1.15;
   transform-origin: left center;
-  transition: transform 220ms var(--ease-ios), opacity 220ms var(--ease-ios);
+  transition: transform var(--dur) var(--ease-ios), opacity var(--dur) var(--ease-ios);
 }
 
 .topbar[data-scrolled="true"] .topbar__title {
@@ -1790,8 +1807,8 @@
 
 /* Yellow accent: unread badges only */
 .badge--unread {
-  background: var(--yellow, #FFCC14);
-  color: var(--yellow-ink, #161616);
+  background: var(--yellow);
+  color: var(--yellow-ink);
 }
 
 /* Department colours: dots only, never filled backgrounds */

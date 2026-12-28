@@ -1,14 +1,14 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { Plus } from 'lucide-react'
 import { useAuth } from './context/AuthContext'
+import { useOnlineStatus } from './hooks/useOnlineStatus'
 import { BottomBar } from './components/BottomBar'
 import { Sidebar } from './components/Sidebar'
 import { RightPanel } from './components/RightPanel'
 import { InstallSheet } from './components/InstallSheet'
+import { CommandPalette } from './components/CommandPalette'
 import { Spinner } from './components/EmptyState'
 import { Button } from './components/ui/button-clean'
-import { IconButton } from './components/ui/icon-button-clean'
 import { Landing } from './screens/Landing'
 import { Login } from './screens/Login'
 import { SignUp } from './screens/SignUp'
@@ -16,7 +16,7 @@ import { VerifyEmail } from './screens/VerifyEmail'
 import { Onboarding } from './screens/Onboarding'
 import { Home } from './screens/Home'
 import { FindPeople } from './screens/FindPeople'
-import { Chats } from './screens/Chats'
+import { Talk } from './screens/Talk'
 import type { PostType } from './data/types'
 
 const CreatePost = lazy(() => import('./screens/CreatePost').then((m) => ({ default: m.CreatePost })))
@@ -57,11 +57,18 @@ function Splash() {
 function Shell() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const online = useOnlineStatus()
   const [deptTab, setDeptTab] = useState<string | null>(null)
   const [feedFilter, setFeedFilter] = useState<FeedFilter>('all')
+  const [jumpOpen, setJumpOpen] = useState(false)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setJumpOpen((prev) => !prev)
+        return
+      }
       const target = e.target as HTMLElement | null
       if (
         target &&
@@ -90,6 +97,20 @@ function Shell() {
       >
         <Sidebar feedFilter={feedFilter} onFeedFilterChange={setFeedFilter} />
         <main className="shell__center app-content" data-page={pathname.split('/')[1] || 'home'}>
+          {!online ? (
+            <div
+              role="status"
+              style={{
+                padding: '8px 16px',
+                background: 'var(--aui-warning-soft)',
+                color: 'var(--aui-warning)',
+                fontSize: 13,
+                fontWeight: 600
+              }}
+            >
+              You are offline. Cached posts stay readable; reconnect to send messages or post.
+            </div>
+          ) : null}
           <Suspense fallback={<Spinner label="Loading…" />}>
             <Routes>
               <Route
@@ -107,8 +128,10 @@ function Shell() {
               <Route path="/teams/:teamId" element={<FindPeople />} />
               <Route path="/search" element={<FindPeople />} />
               <Route path="/create" element={<CreatePost />} />
-              <Route path="/chats" element={<Chats />} />
-              <Route path="/chats/:chatId" element={<Chats />} />
+              <Route path="/chats" element={<Talk />} />
+              <Route path="/chats/:chatId" element={<Talk />} />
+              <Route path="/talk" element={<Talk />} />
+              <Route path="/talk/:channelId" element={<Talk />} />
               <Route path="/post/:id" element={<PostDetail />} />
               <Route path="/me" element={<Profile />} />
               <Route path="/profile" element={<Profile />} />
@@ -122,27 +145,9 @@ function Shell() {
         </main>
         {pathname === '/' ? <RightPanel deptTab={deptTab} /> : null}
       </div>
-      {pathname !== '/create' && !pathname.startsWith('/chats') ? (
-        <IconButton
-          className="mobile-create"
-          icon={<Plus size={21} aria-hidden="true" />}
-          label="Create"
-          variant="primary"
-          onClick={() => navigate('/create')}
-        />
-      ) : null}
-      {pathname !== '/create' ? (
-        <BottomBar
-          value={feedFilter}
-          pathname={pathname}
-          onChange={(value) => {
-            setFeedFilter(value)
-            navigate('/')
-          }}
-          onNavigate={(path) => navigate(path)}
-        />
-      ) : null}
+      <BottomBar />
       <InstallSheet />
+      <CommandPalette open={jumpOpen} onClose={() => setJumpOpen(false)} />
     </div>
   )
 }

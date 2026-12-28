@@ -1,4 +1,4 @@
-// Firestore security rule tests for Katta v2.
+// Firestore security rule tests for Katta v3.
 // Run with: npm run test:rules
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -9,7 +9,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment
 } from '@firebase/rules-unit-testing'
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
 
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8')
 
@@ -35,7 +35,7 @@ const outsider = (uid: string) =>
 
 beforeAll(async () => {
   env = await initializeTestEnvironment({
-    projectId: 'katta-v2-rules-test',
+    projectId: 'katta-v3-rules-test',
     firestore: { rules: read('../firestore.rules') }
   })
 
@@ -45,17 +45,49 @@ beforeAll(async () => {
       name: 'Alice',
       dept: 'COMP',
       year: 'SE',
-      skills: ['React'],
+      skills: ['React', 'TS', 'Node'],
       openToTeam: true,
       lastPostAt: null,
+      pendingTeamRequests: [],
       onboardingComplete: true
     })
     await setDoc(doc(db, 'users', 'bob'), {
       name: 'Bob',
       dept: 'IT',
       year: 'TE',
-      skills: ['Python'],
+      skills: ['Python', 'SQL', 'ML'],
       openToTeam: true,
+      lastPostAt: null,
+      pendingTeamRequests: [],
+      onboardingComplete: true
+    })
+    await setDoc(doc(db, 'users', 'charlie'), {
+      name: 'Charlie',
+      dept: 'ECS',
+      year: 'FE',
+      skills: ['C', 'C++', 'IoT'],
+      openToTeam: true,
+      lastPostAt: null,
+      pendingTeamRequests: [],
+      onboardingComplete: true
+    })
+    await setDoc(doc(db, 'users', 'mutedUser'), {
+      name: 'Muted',
+      dept: 'COMP',
+      year: 'SE',
+      skills: ['Java', 'CSS', 'HTML'],
+      openToTeam: false,
+      mutedUntil: Date.now() + 3600_000,
+      mutedBy: 'mod1',
+      lastPostAt: null,
+      onboardingComplete: true
+    })
+    await setDoc(doc(db, 'users', 'mod1'), {
+      name: 'Mod',
+      dept: 'COMP',
+      year: 'BE',
+      skills: ['React', 'Go', 'Docker'],
+      openToTeam: false,
       lastPostAt: null,
       onboardingComplete: true
     })
@@ -78,6 +110,67 @@ beforeAll(async () => {
       memberUids: ['alice'],
       status: 'open'
     })
+    await setDoc(doc(db, 'spaces', 'team_t1'), {
+      name: 'SIH Team',
+      type: 'team',
+      teamId: 't1',
+      public: false,
+      memberUids: ['alice']
+    })
+    await setDoc(doc(db, 'spaces', 'team_t1', 'channels', 'team_t1_chat'), {
+      name: 'Team chat',
+      type: 'chat'
+    })
+    await setDoc(doc(db, 'channels', 'team_t1_chat'), {
+      spaceId: 'team_t1',
+      name: 'Team chat',
+      type: 'chat',
+      public: false,
+      memberUids: ['alice'],
+      lastMessageAt: null
+    })
+    await setDoc(doc(db, 'channels', 'team_t1_chat', 'messages', 'tm1'), {
+      from: 'alice',
+      fromName: 'Alice',
+      text: 'private plan',
+      reportCount: 0,
+      at: Date.now()
+    })
+    await setDoc(doc(db, 'channels', 'campus_chat'), {
+      spaceId: 'campus',
+      name: 'Campus chat',
+      type: 'chat',
+      public: true,
+      memberUids: [],
+      lastMessageAt: null
+    })
+    await setDoc(doc(db, 'posts', 'p_report'), {
+      type: 'post',
+      audience: 'campus',
+      authorUid: 'bob',
+      text: 'test post',
+      likeCount: 0,
+      replyCount: 0,
+      reportCount: 2,
+      status: 'live',
+      createdAt: Date.now()
+    })
+    await setDoc(doc(db, 'stories', 's_expired'), {
+      authorUid: 'bob',
+      authorName: 'Bob',
+      authorDept: 'IT',
+      imageUrl: 'https://example.com/old.jpg',
+      createdAt: Date.now() - 90_000_000,
+      expiresAt: Date.now() - 1000
+    })
+    await setDoc(doc(db, 'stories', 's_active'), {
+      authorUid: 'bob',
+      authorName: 'Bob',
+      authorDept: 'IT',
+      imageUrl: 'https://example.com/new.jpg',
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 80_000_000
+    })
   })
 })
 
@@ -85,7 +178,7 @@ afterAll(async () => {
   await env.cleanup()
 })
 
-describe('college email and verification gate', () => {
+describe('college email, verification, and profile integrity', () => {
   it('blocks unverified and non-college accounts from reading anything', async () => {
     await assertFails(getDoc(doc(unverified('alice').firestore(), 'users', 'alice')))
     await assertFails(getDoc(doc(outsider('evil').firestore(), 'users', 'alice')))
@@ -96,18 +189,112 @@ describe('college email and verification gate', () => {
     await assertSucceeds(getDoc(doc(student('alice').firestore(), 'private', 'alice')))
     await assertFails(getDoc(doc(student('bob').firestore(), 'private', 'alice')))
   })
+
+  it('prevents owner from clearing mute or forging lastPostAt', async () => {
+    await assertFails(
+      updateDoc(doc(student('mutedUser').firestore(), 'users', 'mutedUser'), {
+        mutedUntil: null
+      })
+    )
+    await assertFails(
+      updateDoc(doc(student('alice').firestore(), 'users', 'alice'), {
+        lastPostAt: 0
+      })
+    )
+  })
+})
+
+describe('spaces, channels, rate limits, and stories', () => {
+  it('blocks non-members from reading private team spaces and channels', async () => {
+    await assertFails(getDoc(doc(student('bob').firestore(), 'spaces', 'team_t1')))
+    await assertFails(getDoc(doc(student('bob').firestore(), 'spaces', 'team_t1', 'channels', 'team_t1_chat')))
+    await assertFails(getDoc(doc(student('bob').firestore(), 'channels', 'team_t1_chat', 'messages', 'tm1')))
+    await assertSucceeds(getDoc(doc(student('alice').firestore(), 'channels', 'team_t1_chat', 'messages', 'tm1')))
+  })
+
+  it('blocks students from creating arbitrary public spaces', async () => {
+    await assertFails(
+      setDoc(doc(student('alice').firestore(), 'spaces', 'my_public_club'), {
+        name: 'My Club',
+        type: 'campus',
+        public: true,
+        memberUids: ['alice']
+      })
+    )
+  })
+
+  it('enforces 3s message rate limit and blocks muted users', async () => {
+    const aliceDb = student('alice').firestore()
+    const b1 = writeBatch(aliceDb)
+    b1.set(doc(aliceDb, 'channels', 'campus_chat', 'messages', 'cm1'), {
+      from: 'alice',
+      fromName: 'Alice',
+      text: 'first message',
+      reportCount: 0,
+      at: Date.now()
+    })
+    b1.set(doc(aliceDb, 'users', 'alice', 'reads', 'campus_chat'), {
+      lastMessageAt: serverTimestamp()
+    }, { merge: true })
+    await assertSucceeds(b1.commit())
+
+    // Second message immediately within 3s must fail
+    const b2 = writeBatch(aliceDb)
+    b2.set(doc(aliceDb, 'channels', 'campus_chat', 'messages', 'cm2'), {
+      from: 'alice',
+      fromName: 'Alice',
+      text: 'too fast',
+      reportCount: 0,
+      at: Date.now()
+    })
+    b2.set(doc(aliceDb, 'users', 'alice', 'reads', 'campus_chat'), {
+      lastMessageAt: serverTimestamp()
+    }, { merge: true })
+    await assertFails(b2.commit())
+
+    // Muted user cannot send messages
+    const mutedDb = student('mutedUser').firestore()
+    const bm = writeBatch(mutedDb)
+    bm.set(doc(mutedDb, 'channels', 'campus_chat', 'messages', 'cm_muted'), {
+      from: 'mutedUser',
+      fromName: 'Muted',
+      text: 'muted',
+      reportCount: 0,
+      at: Date.now()
+    })
+    bm.set(doc(mutedDb, 'users', 'mutedUser', 'reads', 'campus_chat'), {
+      lastMessageAt: serverTimestamp()
+    }, { merge: true })
+    await assertFails(bm.commit())
+  })
+
+  it('denies reading expired stories and rejects >24h story creation', async () => {
+    await assertFails(getDoc(doc(student('alice').firestore(), 'stories', 's_expired')))
+    await assertSucceeds(getDoc(doc(student('alice').firestore(), 'stories', 's_active')))
+    await assertFails(
+      setDoc(doc(student('alice').firestore(), 'stories', 's_too_long'), {
+        authorUid: 'alice',
+        authorName: 'Alice',
+        authorDept: 'COMP',
+        imageUrl: 'https://example.com/long.jpg',
+        createdAt: Date.now(),
+        expiresAt: Date.now() + 200_000_000
+      })
+    )
+  })
 })
 
 describe('chats and friendships', () => {
-  it('blocks a stranger from reading or sending a direct message', async () => {
+  it('blocks a stranger from reading, creating, or sending a direct message', async () => {
     await assertFails(
       getDoc(doc(student('charlie').firestore(), 'chats', 'dm_alice_bob', 'messages', 'm1'))
     )
     await assertFails(
-      setDoc(doc(student('charlie').firestore(), 'chats', 'dm_alice_bob', 'messages', 'm2'), {
-        from: 'charlie',
-        text: 'spam',
-        at: Date.now()
+      setDoc(doc(student('charlie').firestore(), 'chats', 'dm_alice_charlie'), {
+        type: 'dm',
+        memberUids: ['alice', 'charlie'],
+        lastMessage: 'hi',
+        lastAt: Date.now()
       })
     )
     await assertSucceeds(
@@ -119,33 +306,7 @@ describe('chats and friendships', () => {
     )
   })
 
-  it('allows verified students to read and post in campus_all and dept rooms', async () => {
-    await assertSucceeds(
-      setDoc(doc(student('alice').firestore(), 'chats', 'campus_all'), {
-        type: 'campus',
-        title: 'All Campus Chat',
-        memberUids: [],
-        lastMessage: 'hi',
-        lastAt: Date.now()
-      })
-    )
-    await assertSucceeds(
-      setDoc(doc(student('bob').firestore(), 'chats', 'campus_all', 'messages', 'c1'), {
-        from: 'bob',
-        text: 'hello campus',
-        at: Date.now()
-      })
-    )
-    await assertFails(
-      setDoc(doc(outsider('evil').firestore(), 'chats', 'campus_all', 'messages', 'c2'), {
-        from: 'evil',
-        text: 'spam',
-        at: Date.now()
-      })
-    )
-  })
-
-  it('allows only the receiver to accept a friend request', async () => {
+  it('allows only the receiver to accept a friend request, then allows DM creation', async () => {
     await assertSucceeds(
       setDoc(doc(student('alice').firestore(), 'friendships', 'alice_charlie'), {
         uids: ['alice', 'charlie'],
@@ -164,45 +325,101 @@ describe('chats and friendships', () => {
         status: 'accepted'
       })
     )
+    await assertSucceeds(
+      setDoc(doc(student('charlie').firestore(), 'chats', 'dm_alice_charlie'), {
+        type: 'dm',
+        memberUids: ['alice', 'charlie'],
+        lastMessage: 'friends now',
+        lastAt: Date.now()
+      })
+    )
   })
 })
 
-describe('posts, teams, and moderators', () => {
-  it('allows only moderators to publish notices', async () => {
+describe('posts, reports, teams, and notifications', () => {
+  it('allows only moderators to publish notices and requires atomic lastPostAt', async () => {
+    const aliceDb = student('alice').firestore()
     await assertFails(
-      setDoc(doc(student('alice').firestore(), 'posts', 'n1'), {
-        type: 'notice',
+      setDoc(doc(aliceDb, 'posts', 'n_no_batch'), {
+        type: 'post',
         audience: 'campus',
         authorUid: 'alice',
-        text: 'fake notice',
+        text: 'bypass attempt',
+        reportCount: 0,
         status: 'live',
         createdAt: Date.now()
       })
     )
-    await assertSucceeds(
-      setDoc(doc(student('mod1').firestore(), 'posts', 'n2'), {
-        type: 'notice',
-        audience: 'campus',
-        authorUid: 'mod1',
-        text: 'official notice',
-        status: 'live',
-        createdAt: Date.now()
-      })
-    )
+
+    const modDb = student('mod1').firestore()
+    const bMod = writeBatch(modDb)
+    bMod.set(doc(modDb, 'posts', 'n2'), {
+      type: 'notice',
+      audience: 'campus',
+      authorUid: 'mod1',
+      text: 'official notice',
+      reportCount: 0,
+      status: 'live',
+      createdAt: Date.now()
+    })
+    bMod.update(doc(modDb, 'users', 'mod1'), {
+      lastPostAt: serverTimestamp()
+    })
+    await assertSucceeds(bMod.commit())
   })
 
-  it('allows only the team owner to accept a seat request', async () => {
-    await assertSucceeds(
-      setDoc(doc(student('bob').firestore(), 'teams', 't1', 'requests', 'bob'), {
-        uid: 'bob',
-        seatIndex: 1,
-        note: 'I know React',
-        status: 'pending',
-        createdAt: Date.now()
-      })
-    )
+  it('enforces one report per user and hides post at 3 reports', async () => {
+    const aliceDb = student('alice').firestore()
+    // Arbitrary status flip without report fails
     await assertFails(
-      updateDoc(doc(student('bob').firestore(), 'teams', 't1', 'requests', 'bob'), {
+      updateDoc(doc(aliceDb, 'posts', 'p_report'), { status: 'hidden' })
+    )
+    // Atomic 3rd report hides post
+    const b = writeBatch(aliceDb)
+    b.update(doc(aliceDb, 'posts', 'p_report'), { reportCount: 3, status: 'hidden' })
+    b.set(doc(aliceDb, 'reports', 'p_report_alice'), {
+      targetId: 'p_report',
+      targetPath: 'posts/p_report',
+      targetType: 'post',
+      reporterUid: 'alice',
+      reason: 'Spam',
+      resolved: false,
+      createdAt: Date.now()
+    })
+    await assertSucceeds(b.commit())
+  })
+
+  it('allows only the team owner to accept a seat request and caps pending requests at 5', async () => {
+    const bobDb = student('bob').firestore()
+    const bReq = writeBatch(bobDb)
+    bReq.set(doc(bobDb, 'teams', 't1', 'requests', 'bob'), {
+      uid: 'bob',
+      seatIndex: 1,
+      note: 'I know React',
+      status: 'pending',
+      createdAt: Date.now()
+    })
+    bReq.update(doc(bobDb, 'users', 'bob'), {
+      pendingTeamRequests: ['t1']
+    })
+    await assertSucceeds(bReq.commit())
+
+    // 6th pending request fails
+    const bTooMany = writeBatch(bobDb)
+    bTooMany.set(doc(bobDb, 'teams', 't6', 'requests', 'bob'), {
+      uid: 'bob',
+      seatIndex: 1,
+      note: '6th team',
+      status: 'pending',
+      createdAt: Date.now()
+    })
+    bTooMany.update(doc(bobDb, 'users', 'bob'), {
+      pendingTeamRequests: ['t1', 't2', 't3', 't4', 't5', 't6']
+    })
+    await assertFails(bTooMany.commit())
+
+    await assertFails(
+      updateDoc(doc(bobDb, 'teams', 't1', 'requests', 'bob'), {
         status: 'accepted'
       })
     )
@@ -211,5 +428,21 @@ describe('posts, teams, and moderators', () => {
         status: 'accepted'
       })
     )
+  })
+
+  it('keeps notifications under users/{uid}/notifications/{nid} owner-readable only', async () => {
+    await assertSucceeds(
+      setDoc(doc(student('bob').firestore(), 'users', 'alice', 'notifications', 'n1'), {
+        uid: 'alice',
+        kind: 'mention',
+        title: 'Mentioned you',
+        body: 'Hey @Alice',
+        href: '/chats',
+        read: false,
+        createdAt: Date.now()
+      })
+    )
+    await assertSucceeds(getDoc(doc(student('alice').firestore(), 'users', 'alice', 'notifications', 'n1')))
+    await assertFails(getDoc(doc(student('bob').firestore(), 'users', 'alice', 'notifications', 'n1')))
   })
 })

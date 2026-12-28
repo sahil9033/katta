@@ -13,7 +13,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons/*.png', 'icons/*.svg'],
+      includeAssets: ['vpp-logo.svg', 'icons/vpp-*.png'],
       manifest: {
         name: 'Katta',
         short_name: 'Katta',
@@ -26,11 +26,10 @@ export default defineConfig({
         theme_color: '#F5F5FA',
         categories: ['education', 'social'],
         icons: [
-          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-          { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-          { src: '/icons/maskable.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' }
+          { src: '/icons/vpp-icon-192.png?v=3', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/vpp-icon-512.png?v=3', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/vpp-maskable-512.png?v=3', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/vpp-logo.svg?v=3', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }
         ]
       },
       workbox: {
@@ -38,6 +37,7 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: ['**/favicon.svg', '**/icons/icon-*.png', '**/icons/maskable*'],
         navigateFallback: '/index.html',
         runtimeCaching: [
           {

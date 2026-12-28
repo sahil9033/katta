@@ -8,11 +8,15 @@ import {
   Flag,
   Heart,
   MessageCircle,
+  Search,
   Share2
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { DEPARTMENTS, POST_TYPES } from '../data/constants'
 import { TopBar } from '../components/TopBar'
+import { NotificationsStrip } from '../components/Notifications'
+import { ReleaseUpdateBanner } from '../components/ReleaseUpdateBanner'
+import { FirstVisitTip } from '../components/FirstVisitTip'
 import { PostRow } from '../components/PostRow'
 import { EmptyState, FeedSkeleton, Spinner } from '../components/EmptyState'
 import { Sheet } from '../components/Sheet'
@@ -252,7 +256,32 @@ export function Home({
 
   return (
     <div className="home-view">
-      <TopBar title={pageTitle} />
+      <TopBar
+        title={pageTitle}
+        actions={
+          <IconButton
+            icon={<Search size={19} aria-hidden="true" />}
+            label="Find friends"
+            onClick={() => navigate('/chats?tab=friends&find=1')}
+          />
+        }
+      />
+
+      <NotificationsStrip />
+      <ReleaseUpdateBanner />
+
+      <FirstVisitTip />
+
+      <div className="pad" style={{ paddingBottom: 0 }}>
+        <Button
+          variant="secondary"
+          icon={<Search size={16} aria-hidden="true" />}
+          onClick={() => navigate('/chats?tab=friends&find=1')}
+          style={{ width: '100%', justifyContent: 'flex-start' }}
+        >
+          Find friends on campus…
+        </Button>
+      </div>
 
       <div className="feed-filters">
         {feedFilter === 'notes' ? (
@@ -281,7 +310,7 @@ export function Home({
               options={deptOptions}
               value={deptTab ?? 'all'}
               onChange={(value) => selectTab(value === 'all' ? null : value)}
-              size="lg"
+              size="sm"
             />
             <Select
               aria-label="Filter by post type"
@@ -289,7 +318,7 @@ export function Home({
               options={typeOptions}
               value={feedFilter}
               onChange={(value) => onFeedFilterChange(value as PostType | 'all')}
-              size="lg"
+              size="sm"
             />
           </div>
         )}

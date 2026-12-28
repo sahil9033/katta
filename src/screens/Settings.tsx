@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Github, Instagram } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { TopBar } from '../components/TopBar'
+import { ReleaseUpdateBanner } from '../components/ReleaseUpdateBanner'
 import { Sheet } from '../components/Sheet'
 import { Button } from '../components/ui/button-clean'
 import { IconButton } from '../components/ui/icon-button-clean'
@@ -55,6 +56,7 @@ export function Settings() {
       />
 
       <div className="card-stack settings-groups">
+        <ReleaseUpdateBanner alwaysVisible />
         <Card>
           <CardContent>
             <div className="stack">
@@ -94,11 +96,46 @@ export function Settings() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="settings-developer-card">
           <CardContent>
-            <Link to="/about" className="settings-link">
-              About &amp; Privacy
-            </Link>
+            <div className="stack">
+              <div className="row between wrap" style={{ gap: 8 }}>
+                <div>
+                  <h2 className="heading" style={{ fontSize: 20, marginBottom: 4 }}>Developer Sahil</h2>
+                  <strong style={{ fontSize: 16 }}>Sahil Patil</strong>
+                  <p className="small">Founder &amp; Developer · Katta</p>
+                </div>
+                <Link to="/about" className="small settings-link" style={{ fontWeight: 600 }}>
+                  About &amp; Privacy →
+                </Link>
+              </div>
+              <div className="row wrap" style={{ gap: 8 }}>
+                <a
+                  href="https://www.instagram.com/sahiil.env?jplx=cW5yYnd2ZjNlM2hs"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Developer Sahil on Instagram (opens in a new tab)"
+                  className="feed-link"
+                  style={{ minHeight: 44 }}
+                >
+                  <Instagram size={18} aria-hidden="true" />
+                  <span>Instagram</span>
+                  <ExternalLink size={14} aria-hidden="true" />
+                </a>
+                <a
+                  href="https://github.com/sahil9033"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Developer Sahil on GitHub (opens in a new tab)"
+                  className="feed-link"
+                  style={{ minHeight: 44 }}
+                >
+                  <Github size={18} aria-hidden="true" />
+                  <span>GitHub</span>
+                  <ExternalLink size={14} aria-hidden="true" />
+                </a>
+              </div>
+            </div>
           </CardContent>
         </Card>
 
