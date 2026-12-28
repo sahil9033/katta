@@ -359,6 +359,28 @@ body { background: var(--page); }
 @media (min-width: 1280px) {
   .workspace-toolbar { padding-inline: max(24px, calc((100vw - 1200px) / 2)); }
 }
+/* One desktop shell geometry, independent of route and page length. */
+html { scrollbar-gutter: stable; }
+@media (min-width: 768px) {
+  .app-frame .app-workspace[data-page][data-feed] {
+    width: 100%; max-width: 1052px; margin-inline: auto; box-sizing: border-box;
+    grid-template-columns: 220px minmax(0, 760px); gap: 24px; padding: 20px 24px; align-items: start;
+  }
+  .app-frame .app-workspace[data-page][data-feed] > .rail {
+    width: 220px; min-width: 220px; flex-shrink: 0; box-sizing: border-box;
+    position: sticky; top: 20px; height: calc(100dvh - 112px); padding: 16px 12px;
+  }
+  .app-frame .app-workspace[data-page][data-feed] > .app-content {
+    width: 100%; max-width: 760px; min-width: 0; margin: 0; justify-self: stretch;
+  }
+  .rail__item { box-sizing: border-box; flex-shrink: 0; padding: 0 12px; border-width: 2px; font-weight: 600; }
+  .app-content:is([data-page="home"], [data-page="me"], [data-page="profile"]) .topbar { display: none; }
+  .app-content:is([data-page="talk"], [data-page="chats"], [data-page="teams"], [data-page="find"], [data-page="search"]) .topbar {
+    background: transparent; border: 0; border-radius: 0; min-height: 0; padding: 0 16px 8px; position: static; justify-content: flex-end;
+  }
+  .app-content:is([data-page="talk"], [data-page="chats"], [data-page="teams"], [data-page="find"], [data-page="search"]) .topbar > .row:first-child { display: none; }
+  .app-content:is([data-page="talk"], [data-page="chats"]) .topbar { display: none; }
+}
 /* Small, tactile motion: no looping animation and no layout-changing properties. */
 .ui-crdc, .rail__item, .bottombar__tab, .bottombar__post, .feed-link {
   transition: transform var(--dur) var(--ease-ios), box-shadow var(--dur) var(--ease-ios), background-color var(--dur) ease;

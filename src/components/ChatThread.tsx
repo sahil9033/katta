@@ -55,7 +55,10 @@ export function ChatThread({
     return subscribeChatMessages(chat.id, (list) => {
       setMessages(list)
       setMessagesLoading(false)
-      setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth' }), 60)
+      setTimeout(() => {
+        const panel = endRef.current?.closest('.chat-messages')
+        if (panel) panel.scrollTo({ top: panel.scrollHeight, behavior: 'smooth' })
+      }, 60)
     })
   }, [chat.id, chat.type, profile])
 
