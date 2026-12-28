@@ -16,7 +16,6 @@ function detectStandalone(): boolean {
   const iosStandalone = (window.navigator as unknown as { standalone?: boolean }).standalone
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
-    window.matchMedia('(display-mode: fullscreen)').matches ||
     window.matchMedia('(display-mode: minimal-ui)').matches ||
     iosStandalone === true
   )
@@ -87,7 +86,11 @@ export function useInstallPrompt(): InstallState {
     if (detectStandalone() || getIsAppInstalled()) return 'installed' as const
     if (getDeferredInstallPrompt() && !detectInApp() && !detectIOSDevice()) {
       await triggerNativeInstall()
-      return getInstallResult()
+      const result = getInstallResult()
+      if (result === 'dismissed' || result === 'error' || result === 'unavailable') {
+        requestInstallPrompt(detectAndroid() ? 'android' : 'desktop')
+      }
+      return result
     }
     requestInstallPrompt(detectIOSDevice() ? 'ios' : detectAndroid() ? 'android' : 'desktop')
     return 'unavailable' as const

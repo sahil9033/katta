@@ -1,5 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Bell, Search, Settings as SettingsIcon } from 'lucide-react'
+import { Sheet } from './components/Sheet'
+import { NotificationsStrip } from './components/Notifications'
+import { ReleaseUpdateBanner } from './components/ReleaseUpdateBanner'
 import { useAuth } from './context/AuthContext'
 import { useOnlineStatus } from './hooks/useOnlineStatus'
 import { BottomBar } from './components/BottomBar'
@@ -61,6 +65,14 @@ function Shell() {
   const [deptTab, setDeptTab] = useState<string | null>(null)
   const [feedFilter, setFeedFilter] = useState<FeedFilter>('all')
   const [jumpOpen, setJumpOpen] = useState(false)
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [webUpdate, setWebUpdate] = useState(Boolean(window.kattaWebUpdateAvailable))
+
+  useEffect(() => {
+    const onUpdate = () => setWebUpdate(true)
+    window.addEventListener('katta:web-update', onUpdate)
+    return () => window.removeEventListener('katta:web-update', onUpdate)
+  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -90,6 +102,21 @@ function Shell() {
 
   return (
     <div className="app-frame">
+      <header className="workspace-toolbar" aria-label="Quick navigation">
+        <img src="/vpp-logo.svg?v=3" alt="Katta" width="40" height="40" />
+        <button className="workspace-search" type="button" onClick={() => setJumpOpen(true)}>
+          <Search size={22} aria-hidden="true" />
+          <span>Search Katta</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+        <button className="workspace-settings workspace-notifications" type="button" aria-label={webUpdate ? 'Notifications: update available' : 'Notifications'} aria-haspopup="dialog" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(true)}>
+          <Bell size={24} aria-hidden="true" />
+          {webUpdate && <span className="notification-dot" aria-hidden="true" />}
+        </button>
+        <button className="workspace-settings" type="button" aria-label="Settings" onClick={() => navigate('/settings')}>
+          <SettingsIcon size={24} aria-hidden="true" />
+        </button>
+      </header>
       <div
         className="app-workspace"
         data-feed={pathname === '/' ? 'true' : 'false'}
@@ -146,6 +173,10 @@ function Shell() {
         {pathname === '/' ? <RightPanel deptTab={deptTab} /> : null}
       </div>
       <BottomBar />
+      <Sheet open={notificationsOpen} onClose={() => setNotificationsOpen(false)} title="Notifications">
+        <ReleaseUpdateBanner alwaysVisible />
+        <NotificationsStrip />
+      </Sheet>
       <InstallSheet />
       <CommandPalette open={jumpOpen} onClose={() => setJumpOpen(false)} />
     </div>

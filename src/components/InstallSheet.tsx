@@ -99,7 +99,7 @@ export function InstallSheet() {
             ) : showIOS ? (
               <>
                 <p>
-                  {isIOSDevice && !isIOS && !forcedPlatform
+                  {isIOSDevice && !isIOS
                     ? 'Open Katta in Safari on your iPhone, then add it to your Home Screen:'
                     : 'Install Katta directly to your iPhone Home Screen:'}
                 </p>
@@ -123,7 +123,7 @@ export function InstallSheet() {
                     <strong>Add to Home Screen</strong>.
                   </li>
                   <li>
-                    Keep <strong>Open as Web App</strong> switched on.
+                    If shown, keep <strong>Open as Web App</strong> switched on.
                   </li>
                   <li>
                     Tap <strong>Add</strong>.
@@ -148,7 +148,7 @@ export function InstallSheet() {
                   </>
                 ) : (
                   <p>
-                    Install directly from your browser&apos;s address bar or menu (<strong>Install Katta</strong>).
+                    In Chrome or Edge, choose <strong>Install Katta</strong> from the address bar or menu. On supported macOS Safari, choose <strong>File → Add to Dock</strong>. If your browser has no installation option, open this site in Chrome or Edge, or continue in the browser.
                   </p>
                 )}
                 <Button variant="secondary" onClick={continueInBrowser}>

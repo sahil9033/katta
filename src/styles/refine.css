@@ -334,17 +334,43 @@ body { background: var(--page); }
   .about-page > .card-stack { padding-inline: 16px; }
   .about-page > .topbar { margin-inline: 16px; }
 }
+/* Shared desktop search bar inspired by the approved layout sketch. */
+.workspace-toolbar { display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: var(--neo-mint); border-bottom: 2px solid var(--neo-edge); }
+.workspace-toolbar > img { object-fit: contain; }
+.workspace-settings { position: relative; display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: 10px; background: transparent; color: var(--ink); }
+.workspace-search { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 8px; border: 2px solid var(--neo-edge); border-radius: 12px; background: var(--neo-lilac); color: var(--ink); margin-left: auto; }
+.notification-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+@media (max-width: 767px) {
+  .workspace-search span, .workspace-search kbd { display: none; }
+  .app-content[data-page="talk"]:has(.chats-shell), .app-content[data-page="chats"]:has(.chats-shell) { height: calc(100dvh - 62px); }
+}
+@media (min-width: 768px) {
+  .workspace-toolbar { display: flex; align-items: center; gap: 20px; padding: 12px 24px; background: var(--neo-mint); border-bottom: 2px solid var(--neo-edge); }
+  .workspace-toolbar > img { flex: none; object-fit: contain; }
+  .workspace-search { display: flex; align-items: center; gap: 12px; min-height: 44px; width: min(640px, 100%); margin-inline: auto; padding: 10px 16px; border: 2px solid var(--neo-edge); border-radius: 12px; background: var(--neo-lilac); color: var(--ink); text-align: left; box-shadow: var(--shadow); }
+  .workspace-search kbd { margin-left: auto; font: inherit; font-size: 12px; }
+  .workspace-settings { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; background: transparent; color: var(--ink); border-radius: 10px; }
+  .app-workspace .rail { height: calc(100dvh - 112px); }
+  .app-workspace[data-feed="true"] { grid-template-columns: 220px minmax(0, 760px); justify-content: center; }
+  .app-workspace[data-feed="true"] .rail { width: 220px; }
+  .app-workspace[data-feed="true"] .right-panel { display: none; }
+  .app-workspace .app-content { min-height: calc(100dvh - 112px); }
+  .chats-shell, .find-friends-screen { height: calc(100dvh - 112px); }
+}
+@media (min-width: 1280px) {
+  .workspace-toolbar { padding-inline: max(24px, calc((100vw - 1200px) / 2)); }
+}
 /* Small, tactile motion: no looping animation and no layout-changing properties. */
 .ui-crdc, .rail__item, .bottombar__tab, .bottombar__post, .feed-link {
   transition: transform var(--dur) var(--ease-ios), box-shadow var(--dur) var(--ease-ios), background-color var(--dur) ease;
 }
 @keyframes neo-panel-in {
-  from { opacity: 0; transform: translateY(5px); }
+  from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .settings-groups, .talk-friends-panel, .find-friends-content, .compose-form, .about-page > .card-stack, .profile-identity-card {
-    animation: neo-panel-in 220ms var(--ease-ios) both;
+  .settings-groups, .talk-friends-panel, .find-friends-content, .compose-form, .about-page > .card-stack, .profile-identity-card, .feed-list > .ui-crdc, .workspace-toolbar {
+    animation: neo-panel-in 320ms var(--ease-ios) both;
   }
   .rail__item:not(.is-active):active, .bottombar__tab:active, .bottombar__post:active, .feed-link:active {
     transform: translate(2px, 2px); box-shadow: none;
