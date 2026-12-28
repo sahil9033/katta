@@ -84,7 +84,7 @@ body { background: var(--page); }
 .ui-segc__opt { padding: 8px 12px !important; border-radius: 10px; font-size: 13px; }
 .ui-segc__opt[data-active] { background: var(--neo-lilac); color: var(--ink); box-shadow: inset 0 0 0 2px var(--neo-edge); font-weight: 700; }
 .ui-segc__pill { visibility: hidden; }
-.ui-segc--underline { border-bottom: 0 !important; }
+.ui-segc[data-variant="underline"] { border-bottom: 0 !important; }
 .profile-tabs, .chats-tabs { padding: 12px 16px 4px; }
 .ui-bdgc, .badge-pill { border: 1px solid var(--line-strong); border-radius: 6px; }
 .topbar, .app-content .topbar, .home-view .topbar {
@@ -201,7 +201,7 @@ body { background: var(--page); }
 .chat-bubble { color: var(--ink); }
 .post-actions { align-items: center; gap: 4px; }
 .ui-crdc__title { overflow-wrap: anywhere; }
-.ui-crdc__description .feed-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.ui-crdc__desc .feed-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .chat-messages { padding: 16px; }
 .chat-bubble__footer .ui-icbc { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
 .chat-messages :is(img, a), .chat-bubble__text { overflow-wrap: anywhere; }
@@ -270,6 +270,55 @@ body { background: var(--page); }
   .topbar { gap: 6px; }
   .topbar__title, .app-content .topbar__title { font-size: 22px; }
   .ig-profile-top { gap: 12px; }
+}
+/* Keep bounded conversations scrollable without compressing navigation. */
+.chats-shell > :is(.topbar, .chats-tabs, .talk-department-selector),
+.find-friends-screen > .topbar, .chat-reply-bar, .chat-error { flex: none; }
+.talk-friends-panel { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 24px; }
+.find-friends-screen { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.find-friends-content { min-width: 0; }
+.friend-request-row { gap: 12px; }
+.friend-request-identity, .friend-request-identity > div { min-width: 0; }
+.friend-request-identity .avatar { flex: none; }
+.friend-request-identity a { overflow-wrap: anywhere; }
+.friend-request-actions { flex: none; }
+.settings-developer-card { background: var(--neo-lilac); }
+.topbar__actions { flex: none; }
+.chat-bubble { min-width: 0; }
+.chat-composer { position: static; }
+@media (min-width: 768px) {
+  .find-friends-screen { height: calc(100dvh - 64px); }
+  .find-friends-content { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 24px; }
+  .app-workspace:not([data-feed="true"]) .app-content { width: 100%; justify-self: center; }
+}
+@media (max-width: 767px) {
+  .app-content[data-page="chats"]:not(:has(.chats-shell)) {
+    height: auto; min-height: 100dvh; overflow: visible;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  .topbar > .row:first-child { flex: 1; }
+  .topbar__actions .ui-buttonc { padding-inline: 10px; }
+}
+@media (max-width: 420px) {
+  .friend-request-row { flex-wrap: wrap; }
+  .friend-request-identity { flex: 1 1 100%; }
+  .friend-request-actions { margin-inline-start: auto; }
+}
+/* Small, tactile motion: no looping animation and no layout-changing properties. */
+.ui-crdc, .rail__item, .bottombar__tab, .bottombar__post, .feed-link {
+  transition: transform var(--dur) var(--ease-ios), box-shadow var(--dur) var(--ease-ios), background-color var(--dur) ease;
+}
+@keyframes neo-panel-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .settings-groups, .talk-friends-panel, .find-friends-content, .compose-form {
+    animation: neo-panel-in 220ms var(--ease-ios) both;
+  }
+  .rail__item:not(.is-active):active, .bottombar__tab:active, .bottombar__post:active, .feed-link:active {
+    transform: translate(2px, 2px); box-shadow: none;
+  }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .ui-buttonc:not(:disabled):not([data-loading]):not([data-variant="ghost"]):hover, .dl-btn:not(:disabled):hover, .vpp-google-btn:not(:disabled):hover { transform: translate(-1px,-1px); box-shadow: var(--shadow-brand); }

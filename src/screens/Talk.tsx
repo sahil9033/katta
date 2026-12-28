@@ -26,7 +26,7 @@ export function Talk() {
   const { profile } = useAuth()
   const navigate = useNavigate()
 
-  const initialTab = searchParams.get('tab') === 'friends' ? 'friends' : 'campus'
+  const initialTab: TalkSlide = searchParams.get('tab') === 'friends' ? 'friends' : searchParams.get('tab') === 'dept' ? 'dept' : 'campus'
   const [slide, setSlide] = useState<TalkSlide>(initialTab)
   const [findFriendsOpen, setFindFriendsOpen] = useState(searchParams.get('find') === '1')
   const [selectedDept, setSelectedDept] = useState<string>(profile?.dept || 'COMP')
@@ -184,7 +184,7 @@ export function Talk() {
         )
       ) : slide === 'dept' ? (
         <>
-          <div className="pad" style={{ paddingBottom: 8 }}>
+          <div className="pad talk-department-selector" style={{ paddingBottom: 8 }}>
             <Select
               label="Department"
               size="sm"
@@ -210,7 +210,7 @@ export function Talk() {
           )}
         </>
       ) : (
-        <div className="pad stack">
+        <div className="pad stack talk-friends-panel">
           <Button onClick={() => setFindFriendsOpen(true)}>Find friends</Button>
           {loadingChats ? (
             <Spinner />

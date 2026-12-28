@@ -4,7 +4,6 @@ import { CheckCircle2, Download } from 'lucide-react'
 import { isNativeAuthPlatform, useAuth } from '../context/AuthContext'
 import { EMAIL_DOMAIN } from '../data/constants'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
-import { ReleaseUpdateBanner } from '../components/ReleaseUpdateBanner'
 import { Button } from '../components/ui/button-clean'
 import { TextField } from '../components/ui/text-field-clean'
 import '../styles/landing.css'
@@ -111,7 +110,7 @@ export function Landing() {
       <section className="vpp-split__hero" aria-label="VPP Katta overview">
         <div className="vpp-split__hero-inner">
           <div className="vpp-brand">
-            <img className="dl-brand__mark vpp-site-logo" src="/vpp-logo.svg" alt="" width="44" height="44" />
+            <img className="dl-brand__mark vpp-site-logo" src="/vpp-logo.svg?v=3" alt="" width="44" height="44" />
             <span className="vpp-brand__name">VPP Katta</span>
           </div>
 
@@ -130,13 +129,11 @@ export function Landing() {
             </p>
           </div>
 
-          <ReleaseUpdateBanner alwaysVisible />
-
           {/* Browser Home Screen installation remains available until native downloads are published. */}
           <div className="vpp-download-box">
             <div className="vpp-download-box__head">
-              <strong>Install Katta App</strong>
-              <span className="small">Supports Android, iPhone, Windows and Mac.</span>
+              <strong>Add Katta to your device</strong>
+              <span className="small">Home Screen web app. APK and EXE downloads are not published yet.</span>
             </div>
             <div className="vpp-download-actions">
               <button
@@ -173,7 +170,7 @@ export function Landing() {
       <section id="landing-auth" className="vpp-split__auth" aria-label="Sign in">
         <div className="vpp-auth-card">
           <div className="vpp-auth-brand">
-            <img className="dl-brand__mark vpp-site-logo" src="/vpp-logo.svg" alt="" width="44" height="44" />
+            <img className="dl-brand__mark vpp-site-logo" src="/vpp-logo.svg?v=3" alt="" width="44" height="44" />
             <span>VPP Katta</span>
           </div>
 

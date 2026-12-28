@@ -65,7 +65,7 @@ export function Sidebar({
   return (
     <aside className="rail" aria-label="Navigation">
       <Link to="/" className="rail__brand" onClick={scrollToTop}>
-        <img className="rail__mark vpp-site-logo" src="/vpp-logo.svg" alt="" width="44" height="44" />
+        <img className="rail__mark vpp-site-logo" src="/vpp-logo.svg?v=3" alt="" width="44" height="44" />
         <span className="rail__brand-text">Katta <small>Campus community</small></span>
       </Link>
 

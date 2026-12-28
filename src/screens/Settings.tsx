@@ -96,7 +96,7 @@ export function Settings() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="settings-developer-card">
           <CardContent>
             <div className="stack">
               <div className="row between wrap" style={{ gap: 8 }}>

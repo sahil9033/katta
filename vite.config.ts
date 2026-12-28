@@ -26,10 +26,10 @@ export default defineConfig({
         theme_color: '#F5F5FA',
         categories: ['education', 'social'],
         icons: [
-          { src: '/icons/vpp-icon-192.png?v=2', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icons/vpp-icon-512.png?v=2', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/icons/vpp-maskable-512.png?v=2', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-          { src: '/vpp-logo.svg?v=2', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }
+          { src: '/icons/vpp-icon-192.png?v=3', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/vpp-icon-512.png?v=3', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/vpp-maskable-512.png?v=3', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/vpp-logo.svg?v=3', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }
         ]
       },
       workbox: {

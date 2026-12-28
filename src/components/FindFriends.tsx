@@ -111,7 +111,7 @@ export function FindFriends({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <div>
+    <div className="find-friends-screen">
       <TopBar
         title="Find friends"
         left={
@@ -123,7 +123,7 @@ export function FindFriends({ onBack }: { onBack: () => void }) {
         }
       />
 
-      <div className="pad stack">
+      <div className="pad stack find-friends-content">
         <Card>
           <CardContent>
             <div className="stack">
@@ -186,8 +186,8 @@ export function FindFriends({ onBack }: { onBack: () => void }) {
                   const otherName = req.names?.[otherUid] ?? 'Student'
                   const otherDept = req.depts?.[otherUid] ?? ''
                   return (
-                    <div key={req.id} className="row between" style={{ padding: '6px 0' }}>
-                      <div className="row" style={{ gap: 10 }}>
+                    <div key={req.id} className="row between friend-request-row" style={{ padding: '6px 0' }}>
+                      <div className="row friend-request-identity" style={{ gap: 10 }}>
                         <Avatar name={otherName} dept={otherDept} />
                         <div>
                           <Link to={`/user/${otherUid}`} style={{ fontWeight: 600 }}>
@@ -196,7 +196,7 @@ export function FindFriends({ onBack }: { onBack: () => void }) {
                           <p className="small">{otherDept || 'PVPPCOE'}</p>
                         </div>
                       </div>
-                      <div className="row" style={{ gap: 6 }}>
+                      <div className="row friend-request-actions" style={{ gap: 6 }}>
                         <Button
                           size="sm"
                           icon={<Check size={15} aria-hidden="true" />}
