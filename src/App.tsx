@@ -104,10 +104,9 @@ function Shell() {
     <div className="app-frame">
       <header className="workspace-toolbar" aria-label="Quick navigation">
         <img src="/vpp-logo.svg?v=3" alt="Katta" width="40" height="40" />
-        <button className="workspace-search" type="button" onClick={() => setJumpOpen(true)}>
+        <button className="workspace-search" type="button" aria-label="Find friends" onClick={() => navigate('/chats?tab=friends&find=1')}>
           <Search size={22} aria-hidden="true" />
-          <span>Search Katta</span>
-          <kbd>Ctrl K</kbd>
+          <span>Find friends on campus</span>
         </button>
         <button className="workspace-settings workspace-notifications" type="button" aria-label={webUpdate ? 'Notifications: update available' : 'Notifications'} aria-haspopup="dialog" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(true)}>
           <Bell size={24} aria-hidden="true" />

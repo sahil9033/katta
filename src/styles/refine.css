@@ -350,9 +350,8 @@ body { background: var(--page); }
   .workspace-search { display: flex; align-items: center; gap: 12px; min-height: 44px; width: min(640px, 100%); margin-inline: auto; padding: 10px 16px; border: 2px solid var(--neo-edge); border-radius: 12px; background: var(--neo-lilac); color: var(--ink); text-align: left; box-shadow: var(--shadow); }
   .workspace-search kbd { margin-left: auto; font: inherit; font-size: 12px; }
   .workspace-settings { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; background: transparent; color: var(--ink); border-radius: 10px; }
-  .app-workspace .rail { height: calc(100dvh - 112px); }
-  .app-workspace[data-feed="true"] { grid-template-columns: 220px minmax(0, 760px); justify-content: center; }
-  .app-workspace[data-feed="true"] .rail { width: 220px; }
+  .app-workspace .rail { width: 220px; min-width: 220px; height: calc(100dvh - 112px); padding: 16px 12px; box-sizing: border-box; }
+  .app-workspace[data-feed], .app-workspace[data-page="create"] { grid-template-columns: 220px minmax(0, 760px); justify-content: center; }
   .app-workspace[data-feed="true"] .right-panel { display: none; }
   .app-workspace .app-content { min-height: calc(100dvh - 112px); }
   .chats-shell, .find-friends-screen { height: calc(100dvh - 112px); }
