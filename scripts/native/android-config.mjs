@@ -40,6 +40,12 @@ if (kattaSigningCount == kattaSigning.size()) {
     kattaRelease.keyPassword = kattaSigning[3]
     android.buildTypes.release.signingConfig = kattaRelease
 }
+
+dependencies {
+    implementation "androidx.credentials:credentials:1.3.0"
+    implementation "androidx.credentials:credentials-play-services-auth:1.3.0"
+    implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
+}
 `;
 
 export function configureGradle(source) {

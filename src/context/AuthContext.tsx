@@ -69,7 +69,7 @@ interface KattaWindowBridge {
 }
 
 const KattaAuthPlugin = registerPlugin<{
-  signInWithGoogle: (opts: { clientId: string }) => Promise<NativeOAuthResult>
+  signInWithGoogle: (opts: { serverClientId?: string; clientId?: string }) => Promise<NativeOAuthResult>
 }>('KattaAuth')
 
 export function isNativeAuthPlatform(): boolean {
@@ -213,8 +213,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const clientId = (import.meta.env.VITE_GOOGLE_DESKTOP_CLIENT_ID as string | undefined) ?? ''
         res = await bridge.signInWithGoogle(clientId)
       } else if (Capacitor.isNativePlatform()) {
-        const clientId = (import.meta.env.VITE_GOOGLE_ANDROID_CLIENT_ID as string | undefined) ?? ''
-        res = await KattaAuthPlugin.signInWithGoogle({ clientId })
+        const serverClientId =
+          (import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID as string | undefined) ??
+          (import.meta.env.VITE_GOOGLE_ANDROID_CLIENT_ID as string | undefined) ??
+          ''
+        res = await KattaAuthPlugin.signInWithGoogle({ serverClientId })
       } else {
         throw new Error('Native Google sign-in bridge is unavailable.')
       }
