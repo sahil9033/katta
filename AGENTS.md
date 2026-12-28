@@ -19,7 +19,7 @@ The current working-tree application is the approved Katta product baseline. Do 
 - `main` is the canonical product branch. Start from current `origin/main`, not an old local branch, old `dist/`, generated preview or historical screenshot.
 - The only approved active design is the soft neo-brutalist system in `src/styles/tokens.css` and `src/styles/refine.css`, imported after `global.css` and `responsive.css`. These base files support the same design; do not remove them as alternate themes.
 - All brand marks and install icons must derive from `public/vpp-logo.svg`. Legacy favicon/icon URLs are compatibility copies of that artwork, not alternative logos.
-- Android uses published signed APK downloads. Desktop and iOS use browser web-app installation. Keep native releases draft-only and gated until explicitly approved and tested; never enable the gate or push a release tag as part of a UI change.
+- All platforms use browser web-app installation, including Android. Do not restore APK/EXE download actions. Open the native browser prompt directly from a click when available; otherwise show accurate Home Screen/desktop instructions. Keep any retained native packaging inactive, draft-only and gated; never enable the gate or push a release tag as part of a UI change.
 - Never restore Stories, old text-K branding, glass/gradient redesigns or old navigation from historical branches. Do not delete recovery history or branches to enforce this rule.
 - A preview must be rebuilt from this branch before review. Check Settings for version and confirm the loaded CSS includes `--neo-edge`; a stale preview is not the current design.
 

@@ -92,10 +92,10 @@ export function Sidebar({
         <button
           className="rail__item"
           style={{ marginTop: 'auto' }}
-          onClick={() => isAndroid ? navigate('/settings') : void promptInstall()}
+          onClick={() => void promptInstall()}
         >
           <Download size={19} aria-hidden="true" />
-          <span className="rail__label">{isIOSDevice ? 'Add to Home Screen' : isAndroid ? 'App downloads' : 'Install web app'}</span>
+          <span className="rail__label">{isIOSDevice ? 'Add to Home Screen' : isAndroid ? 'Install to Home Screen' : 'Install web app'}</span>
         </button>
       ) : null}
       {profile ? (

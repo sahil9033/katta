@@ -27,15 +27,14 @@ export function InstallSheet() {
     setOpen(false)
   }, [pathname])
 
-  // Android uses APK downloads; iOS and desktop use browser installation.
+  // All devices use browser installation; iOS requires Home Screen instructions.
   useEffect(() => {
     const onRequest = (e: Event) => {
       const detail = (e as CustomEvent<{ platform?: InstallPlatform }>).detail
       const platform = detail?.platform ?? null
       if (installed) return
-      if (platform === 'android' || (isAndroid && platform !== 'ios')) return
       setFeedback(null)
-      setForcedPlatform(platform === 'ios' || isIOSDevice ? 'ios' : 'desktop')
+      setForcedPlatform(platform ?? (isIOSDevice ? 'ios' : isAndroid ? 'android' : 'desktop'))
       setOpen(true)
     }
     window.addEventListener(INSTALL_PROMPT_EVENT, onRequest)

@@ -6,7 +6,6 @@ import { EMAIL_DOMAIN } from '../data/constants'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { detectDeviceKind, resolveDeviceDownload } from '../lib/deviceDownload'
 import { requestInstallPrompt } from '../lib/installPrompt'
-import { fetchLatestRelease, type AppRelease } from '../lib/releases'
 import { Button } from '../components/ui/button-clean'
 import { TextField } from '../components/ui/text-field-clean'
 import '../styles/landing.css'
@@ -19,43 +18,7 @@ export function Landing() {
   const { installed, promptInstall } = useInstallPrompt()
   const showLoginOnly = installed || nativeAuth
   const deviceKind = useMemo(() => detectDeviceKind(), [])
-  const [release, setRelease] = useState<AppRelease | null>(null)
-  const [checkingRelease, setCheckingRelease] = useState(deviceKind === 'android')
-  const [releaseError, setReleaseError] = useState(false)
-  const [releaseAttempt, setReleaseAttempt] = useState(0)
-
-  useEffect(() => {
-    if (showLoginOnly || deviceKind !== 'android') {
-      setCheckingRelease(false)
-      return
-    }
-    let active = true
-    const controller = new AbortController()
-    const timer = window.setTimeout(() => controller.abort(), 10000)
-    setCheckingRelease(true)
-    setReleaseError(false)
-    void fetchLatestRelease(controller.signal)
-      .then((next) => {
-        if (!controller.signal.aborted) setRelease(next)
-      })
-      .catch(() => {
-        if (active) setReleaseError(true)
-      })
-      .finally(() => {
-        window.clearTimeout(timer)
-        if (active) setCheckingRelease(false)
-      })
-    return () => {
-      active = false
-      controller.abort()
-      window.clearTimeout(timer)
-    }
-  }, [showLoginOnly, deviceKind, releaseAttempt])
-
-  const downloadView = useMemo(
-    () => resolveDeviceDownload(deviceKind, release, { checking: checkingRelease, error: releaseError }),
-    [deviceKind, release, checkingRelease, releaseError]
-  )
+  const downloadView = useMemo(() => resolveDeviceDownload(deviceKind), [deviceKind])
 
   useEffect(() => {
     let frame: number | undefined
@@ -135,25 +98,14 @@ export function Landing() {
             </p>
           </div>
 
-          {/* Device-specific verified installer download (or iOS Home Screen instructions) */}
+          {/* Browser web-app installation on every platform */}
           <div className="vpp-download-box">
             <div className="vpp-download-box__head">
               <strong>Get Katta on your device</strong>
               <span className="small">{downloadView.note}</span>
             </div>
             <div className="vpp-download-actions">
-              {downloadView.state === 'ready' && downloadView.url ? (
-                <a
-                  href={downloadView.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="dl-btn dl-btn--primary"
-                  style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
-                >
-                  <Download size={16} aria-hidden="true" />
-                  <span>{downloadView.buttonLabel}</span>
-                </a>
-              ) : downloadView.state === 'ios' ? (
+              {downloadView.state === 'ios' ? (
                 <button
                   type="button"
                   className="dl-btn dl-btn--primary"
@@ -163,31 +115,12 @@ export function Landing() {
                   <Download size={16} aria-hidden="true" />
                   <span>{downloadView.buttonLabel}</span>
                 </button>
-              ) : downloadView.state === 'error' ? (
-                <button
-                  type="button"
-                  className="dl-btn dl-btn--primary"
-                  style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
-                  onClick={() => setReleaseAttempt((n) => n + 1)}
-                >
-                  <span>{downloadView.buttonLabel}</span>
-                </button>
-              ) : downloadView.state === 'pwa' ? (
-                <button
-                  type="button"
-                  className="dl-btn dl-btn--primary"
-                  style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
-                  onClick={() => void promptInstall()}
-                >
-                  <Download size={16} aria-hidden="true" />
-                  <span>{downloadView.buttonLabel}</span>
-                </button>
               ) : (
                 <button
                   type="button"
                   className="dl-btn dl-btn--primary"
                   style={{ minHeight: 44, width: '100%', justifyContent: 'center' }}
-                  disabled
+                  onClick={() => void promptInstall()}
                 >
                   <Download size={16} aria-hidden="true" />
                   <span>{downloadView.buttonLabel}</span>
