@@ -72,7 +72,10 @@ export function Sidebar({
       <Button
         className="rail__cta"
         icon={<Plus size={17} aria-hidden="true" />}
-        onClick={() => navigate('/create')}
+        onClick={() => {
+          if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.(8)
+          navigate('/create')
+        }}
         title="Create post"
       >
         Create post
@@ -90,8 +93,7 @@ export function Sidebar({
 
       {!installed ? (
         <button
-          className="rail__item"
-          style={{ marginTop: 'auto' }}
+          className="rail__item rail__install"
           onClick={() => void promptInstall()}
         >
           <Download size={19} aria-hidden="true" />

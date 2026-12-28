@@ -247,10 +247,10 @@ function MyProfile() {
       />
 
       <div className="card-stack">
-        <Card>
+        <Card className="profile-identity-card">
           <CardContent>
             <div className="stack">
-              <div className="row" style={{ gap: 14 }}>
+              <div className="profile-identity">
                 <label className="ig-profile-avatar-btn" style={{ cursor: 'pointer' }}>
                   <Avatar name={profile?.name} src={profile?.photoUrl} dept={profile?.dept} large />
                   <input
@@ -269,7 +269,7 @@ function MyProfile() {
                   <h2 className="heading" style={{ fontSize: 20 }}>
                     {profile?.name}
                   </h2>
-                  <div className="row wrap">
+                  <div className="row wrap profile-identity-meta">
                     <DepartmentTag id={profile?.dept} />
                     <span className="small">{YEARS.find((year) => year.id === profile?.year)?.name ?? profile?.year}</span>
                   </div>
@@ -277,6 +277,19 @@ function MyProfile() {
                   <p className="small">{photoBusy ? 'Uploading photo…' : 'Tap photo to change'}</p>
                   {photoError ? <p className="error-text">{photoError}</p> : null}
                 </div>
+              </div>
+
+              <div className="ig-profile-stats profile-summary" aria-label="Your activity counts" aria-busy={loading}>
+                {[
+                  ['Posts', posts.length],
+                  ['Photos', photoPosts.length],
+                  ['Skills', profile?.skills.length ?? 0]
+                ].map(([label, count]) => (
+                  <div className="ig-profile-stat" key={label}>
+                    <strong>{loading && label !== 'Skills' ? '—' : count}</strong>
+                    <span>{label}</span>
+                  </div>
+                ))}
               </div>
 
               <div className="stack--1">
@@ -511,7 +524,7 @@ function OtherProfile({ uid }: { uid: string }) {
       />
 
       <div className="card-stack">
-        <Card className="ig-profile-card">
+        <Card className="ig-profile-card profile-identity-card">
           <CardContent>
             <div className="stack">
               {/* Instagram-style top row: Avatar + 3 stat columns */}

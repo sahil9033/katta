@@ -304,6 +304,36 @@ body { background: var(--page); }
   .friend-request-identity { flex: 1 1 100%; }
   .friend-request-actions { margin-inline-start: auto; }
 }
+/* About shares one aligned column; retain the existing visual tokens. */
+.about-page { width: 100%; max-width: 760px; margin-inline: auto; min-width: 0; }
+.about-page > .card-stack { padding: 16px 0 24px; }
+.about-page .ui-crdc__title { font-size: 18px; font-weight: 700; line-height: 1.35; }
+.about-page .ui-crdc__head { margin-bottom: 8px; }
+.about-team-row { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-block: 12px; }
+.about-team-row:not(:has(+ .about-team-row)) { border-bottom: 0; }
+.about-founder-label { margin: 12px 0 0; }
+.rail__cta.ui-buttonc { display: inline-flex !important; flex-direction: row !important; align-items: center !important; justify-content: center !important; gap: 8px !important; }
+.rail__cta .ui-buttonc__icon { position: static !important; display: inline-flex; flex: none; }
+.rail__cta .ui-buttonc__label { flex: 0 1 auto; text-align: center; }
+@media (min-width: 768px) { .app-workspace .rail { display: flex; flex-direction: column; } }
+.rail__install { margin-top: auto; flex-shrink: 0; }
+.rail__account { flex-shrink: 0; }
+.profile-identity { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.profile-identity > .grow { width: 100%; min-width: 0; }
+.profile-identity-meta { justify-content: center; }
+.profile-summary { width: 100%; flex: none; padding-block: 12px; }
+.profile-identity-card .ig-profile-top { flex-direction: column; align-items: center; }
+.profile-identity-card .ig-profile-stats { width: 100%; flex: none; }
+.profile-identity-card .ig-profile-bio { text-align: center; align-items: center; }
+.profile-identity-card .ig-profile-bio > .row, .profile-identity-card .ig-profile-skills { justify-content: center; }
+@media (min-width: 768px) {
+  .topbar__avatar { display: none; }
+  .about-page > .topbar { top: 20px; }
+}
+@media (max-width: 767px) {
+  .about-page > .card-stack { padding-inline: 16px; }
+  .about-page > .topbar { margin-inline: 16px; }
+}
 /* Small, tactile motion: no looping animation and no layout-changing properties. */
 .ui-crdc, .rail__item, .bottombar__tab, .bottombar__post, .feed-link {
   transition: transform var(--dur) var(--ease-ios), box-shadow var(--dur) var(--ease-ios), background-color var(--dur) ease;
@@ -313,7 +343,7 @@ body { background: var(--page); }
   to { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .settings-groups, .talk-friends-panel, .find-friends-content, .compose-form {
+  .settings-groups, .talk-friends-panel, .find-friends-content, .compose-form, .about-page > .card-stack, .profile-identity-card {
     animation: neo-panel-in 220ms var(--ease-ios) both;
   }
   .rail__item:not(.is-active):active, .bottombar__tab:active, .bottombar__post:active, .feed-link:active {

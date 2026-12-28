@@ -16,7 +16,7 @@ export function About() {
   const navigate = useNavigate()
 
   return (
-    <div>
+    <div className="about-page">
       <TopBar
         title="About"
         left={
@@ -44,12 +44,13 @@ export function About() {
           <CardContent>
             <div className="stack--1">
               {TEAM_MEMBERS.map((m) => (
-                <div key={m.name} className="row between about-team-row">
+                <div key={m.name} className="about-team-row">
                   <span style={{ fontWeight: 600 }}>{m.name}</span>
                   <span className="small">{m.role}</span>
                 </div>
               ))}
-              <div className="row wrap" style={{ gap: 8, paddingTop: 8 }}>
+              <p className="small about-founder-label">Contact the founder</p>
+              <div className="row wrap" style={{ gap: 8 }}>
                 <a
                   href="https://www.instagram.com/sahiil.env?jplx=cW5yYnd2ZjNlM2hs"
                   target="_blank"
