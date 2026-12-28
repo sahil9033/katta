@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { androidGradle, configureGradle, configureManifest } from './android-config.mjs';
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { androidGradle, androidOverlay, configureAndroid, configureBrowser, configureCallback, configureGradle, configureManifest } from './android-config.mjs';
 
 const build = `apply plugin: 'com.android.application'
 android {
@@ -87,6 +90,66 @@ test('manifest refuses missing, multiple or duplicate security attributes', () =
     '<application android:allowBackup="true" android:allowBackup="false" />',
     '<application android:usesCleartextTraffic="true" android:usesCleartextTraffic="false" />'
   ]) assert.throws(() => configureManifest(source), /application|Duplicate/);
+});
+
+test('browser dependency is added once and preserves existing declarations and CRLF', () => {
+  for (const source of [build, build.replaceAll('\n', '\r\n')]) {
+    const result = configureBrowser(source);
+    assert.ok(result.startsWith(source));
+    assert.match(result, /implementation "androidx\.browser:browser:1\.8\.0"/);
+    assert.equal(configureBrowser(result), result);
+    if (source.includes('\r\n')) assert.equal(result.replaceAll('\r\n', '').includes('\n'), false);
+  }
+  const existing = build + "dependencies {\n    implementation('androidx.browser:browser:1.8.0')\n}\n";
+  assert.equal(configureBrowser(existing), existing);
+  assert.throws(() => configureBrowser(existing + 'implementation "androidx.browser:browser:1.8.0"\n'), /Duplicate/);
+});
+
+test('callback filter targets MainActivity once and preserves unrelated filters', () => {
+  const launcher = '<intent-filter><action android:name="android.intent.action.MAIN" /></intent-filter>';
+  for (const source of [manifest, manifest.replace(' />\n    </application>', `>${launcher}</activity>\n    </application>`),
+    manifest.replaceAll('\n', '\r\n')]) {
+    const result = configureCallback(source);
+    assert.match(result, /android:scheme="dev\.vppkatta\.app" android:host="oauth" android:pathPrefix="\/callback"/);
+    assert.match(result, /android.intent.category.BROWSABLE/);
+    assert.equal(configureCallback(result), result);
+    if (source.includes(launcher)) assert.ok(result.includes(launcher));
+    if (source.includes('\r\n')) assert.equal(result.replaceAll('\r\n', '').includes('\n'), false);
+  }
+  const configured = configureCallback(manifest);
+  assert.throws(() => configureCallback(configured.replace('android:host="oauth"', 'android:host="other"')), /malformed/);
+  assert.throws(() => configureCallback(manifest.replace('.MainActivity', '.OtherActivity')), /MainActivity/);
+  const filter = configured.match(/<intent-filter>[\s\S]*?<\/intent-filter>/)[0];
+  assert.throws(() => configureCallback(configured.replace('</activity>', `${filter}</activity>`)), /Duplicate/);
+});
+
+test('fresh Android generation restores every overlay file and is repeatable after sync', (t) => {
+  const android = mkdtempSync(path.join(os.tmpdir(), 'katta-android-'));
+  // Keep isolated generated fixtures for inspection; no deletion of host files.
+  const app = path.join(android, 'app');
+  const main = path.join(app, 'src/main');
+  mkdirSync(main, { recursive: true });
+  writeFileSync(path.join(app, 'build.gradle'), build);
+  writeFileSync(path.join(main, 'AndroidManifest.xml'), manifest);
+  configureAndroid(android);
+  const nextBuild = readFileSync(path.join(app, 'build.gradle'), 'utf8');
+  const nextManifest = readFileSync(path.join(main, 'AndroidManifest.xml'), 'utf8');
+  assert.equal(nextBuild, configureGradle(configureBrowser(build)));
+  assert.equal(nextManifest, configureCallback(configureManifest(manifest)));
+  assert.equal(readFileSync(path.join(app, 'katta.gradle'), 'utf8'), androidGradle);
+  const files = readdirSync(androidOverlay, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+  assert.equal(files.length, 21);
+  for (const entry of files) {
+    const relative = path.relative(androidOverlay, path.join(entry.parentPath, entry.name));
+    assert.deepEqual(readFileSync(path.join(main, relative)), readFileSync(path.join(androidOverlay, relative)));
+  }
+  const activity = path.join(main, 'java/dev/vppkatta/app/MainActivity.java');
+  writeFileSync(activity, '// Simulate cap sync replacing native sources.\n');
+  configureAndroid(android);
+  assert.equal(readFileSync(path.join(app, 'build.gradle'), 'utf8'), nextBuild);
+  assert.equal(readFileSync(path.join(main, 'AndroidManifest.xml'), 'utf8'), nextManifest);
+  assert.deepEqual(readFileSync(activity), readFileSync(path.join(androidOverlay, 'java/dev/vppkatta/app/MainActivity.java')));
+  assert.match(readFileSync(activity, 'utf8'), /registerPlugin\(KattaAuthPlugin.class\)/);
 });
 
 test('generated Gradle consumes version properties and runtime signing environment only', () => {

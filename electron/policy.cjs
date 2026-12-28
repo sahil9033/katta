@@ -1,5 +1,18 @@
 const path = require('node:path');
 const APP_ORIGIN = 'katta://app';
+const CSP_POLICY = [
+  "default-src 'self' katta:",
+  "script-src 'self' katta:",
+  "style-src 'self' 'unsafe-inline' katta:",
+  "font-src 'self' katta: data:",
+  "img-src 'self' katta: https://res.cloudinary.com https://lh3.googleusercontent.com data: blob:",
+  "connect-src 'self' katta: https://*.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://oauth2.googleapis.com https://api.cloudinary.com https://www.vpp-katta.workers.dev wss://*.firebaseio.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+  "form-action 'self'"
+].join('; ');
+
 function isLocal(url) {
   try {
     const parsed = new URL(url);
@@ -30,4 +43,4 @@ function assetPath(root, url) {
     return resolved;
   } catch { return null; }
 }
-module.exports = { APP_ORIGIN, isLocal, externalHttps, assetPath };
+module.exports = { APP_ORIGIN, CSP_POLICY, isLocal, externalHttps, assetPath };

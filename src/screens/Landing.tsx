@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CheckCircle2, Download } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { isNativeAuthPlatform, useAuth } from '../context/AuthContext'
 import { EMAIL_DOMAIN } from '../data/constants'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { ReleaseUpdateBanner } from '../components/ReleaseUpdateBanner'
@@ -11,6 +11,7 @@ import '../styles/landing.css'
 
 export function Landing() {
   const { signIn, signInWithGoogle } = useAuth()
+  const nativeAuth = isNativeAuthPlatform()
   const navigate = useNavigate()
 
   const { installed, isIOSDevice, isAndroid, promptInstall } = useInstallPrompt()
@@ -190,6 +191,7 @@ export function Landing() {
             className="vpp-google-btn"
             onClick={() => void handleGoogleLogin()}
             disabled={googleBusy}
+            aria-describedby={nativeAuth ? 'native-google-notice' : undefined}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -211,6 +213,11 @@ export function Landing() {
             </svg>
             <span>{googleBusy ? 'Signing in…' : `Sign in with Google (@${EMAIL_DOMAIN})`}</span>
           </button>
+          {nativeAuth ? (
+            <p id="native-google-notice" className="small">
+              Opens your system browser for secure VPP Google sign-in.
+            </p>
+          ) : null}
 
           <div className="vpp-divider" role="separator">
             <span>Or continue with college email</span>

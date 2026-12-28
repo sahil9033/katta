@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { checkEnvironment, checkSigning, checkTag, versionCode, root } from './check.mjs';
 const require = createRequire(import.meta.url);
-const { isLocal, externalHttps, assetPath } = require('../../electron/policy.cjs');
+const { isLocal, externalHttps, assetPath, CSP_POLICY } = require('../../electron/policy.cjs');
+const { createPkcePair, buildGoogleAuthUrl, runDesktopGoogleOAuth } = require('../../electron/oauth.cjs');
 
 test('native versions and exact tags', () => {
   assert.equal(versionCode('1.2.3'), 1002003);
@@ -40,6 +41,10 @@ test('workflow stays tag-gated with manual artifacts only and minimal permission
   assert.equal(workflow.jobs.release.permissions.contents, 'write');
   assert.ok(workflow.jobs.release.if.includes("github.event_name == 'push'"));
   assert.ok(workflow.jobs.release.if.includes("needs.android.outputs.signed == 'true'"));
+  assert.ok(workflow.jobs.release.if.includes("needs.windows.outputs.signed == 'true'"));
+  assert.ok(workflow.jobs.release.if.includes("vars.KATTA_NATIVE_RELEASE_READY == 'true'"));
+  const releaseScript = readFileSync(path.join(root, 'scripts/native/release.mjs'), 'utf8');
+  assert.ok(releaseScript.includes("'--draft'"));
   assert.equal(workflow.jobs.android['runs-on'], 'ubuntu-latest');
   assert.equal(workflow.jobs.windows['runs-on'], 'windows-latest');
   for (const job of Object.values(workflow.jobs)) {
@@ -57,4 +62,78 @@ test('release script refuses to publish outside the authorized tag workflow', ()
 });
 test('required Firebase build configuration fails safely without disclosing values', () => {
   assert.throws(() => checkEnvironment({}), /Missing build configuration: VITE_FIREBASE_API_KEY/);
+});
+
+test('Electron CSP blocks unsafe-eval, wildcards, plugins and framing', () => {
+  assert.ok(CSP_POLICY.includes("object-src 'none'"));
+  assert.ok(CSP_POLICY.includes("frame-ancestors 'none'"));
+  assert.ok(CSP_POLICY.includes("form-action 'self'"));
+  assert.ok(!CSP_POLICY.includes('unsafe-eval'));
+  assert.ok(!CSP_POLICY.includes('* '));
+  assert.ok(CSP_POLICY.includes('https://identitytoolkit.googleapis.com'));
+  assert.ok(CSP_POLICY.includes('https://www.vpp-katta.workers.dev'));
+});
+
+test('native desktop Google OAuth PKCE & state handling', async () => {
+  const { verifier, challenge } = createPkcePair();
+  assert.ok(verifier.length >= 43);
+  assert.notEqual(verifier, challenge);
+
+  const authUrl = new URL(buildGoogleAuthUrl({
+    clientId: 'test-client.apps.googleusercontent.com',
+    redirectUri: 'http://127.0.0.1:54321/oauth/callback',
+    state: 'state123',
+    codeChallenge: challenge
+  }));
+  assert.equal(authUrl.searchParams.get('hd'), 'pvppcoe.ac.in');
+  assert.equal(authUrl.searchParams.get('code_challenge_method'), 'S256');
+  assert.equal(authUrl.searchParams.get('state'), 'state123');
+
+  const missing = await runDesktopGoogleOAuth({ clientId: '', openExternal: () => {} });
+  assert.match(missing.error, /VITE_GOOGLE_DESKTOP_CLIENT_ID/);
+
+  // Cancellation flow
+  const cancelRes = await runDesktopGoogleOAuth({
+    clientId: 'test-client',
+    openExternal: async (url) => {
+      const u = new URL(url);
+      const cb = new URL(u.searchParams.get('redirect_uri'));
+      cb.searchParams.set('error', 'access_denied');
+      cb.searchParams.set('state', u.searchParams.get('state'));
+      await fetch(cb.href);
+    }
+  });
+  assert.equal(cancelRes.cancelled, true);
+
+  // State mismatch rejection
+  const badStateRes = await runDesktopGoogleOAuth({
+    clientId: 'test-client',
+    openExternal: async (url) => {
+      const u = new URL(url);
+      const cb = new URL(u.searchParams.get('redirect_uri'));
+      cb.searchParams.set('code', 'abc');
+      cb.searchParams.set('state', 'wrong-state');
+      await fetch(cb.href);
+    }
+  });
+  assert.match(badStateRes.error, /state validation failed/i);
+});
+
+test('VPP native branding icons exist for Windows and Android', () => {
+  const { existsSync, statSync } = require('node:fs');
+  for (const rel of [
+    'electron/icon.ico',
+    'electron/icon.png',
+    'scripts/native/android-overlay/res/mipmap-mdpi/ic_launcher.png',
+    'scripts/native/android-overlay/res/mipmap-hdpi/ic_launcher.png',
+    'scripts/native/android-overlay/res/mipmap-xhdpi/ic_launcher.png',
+    'scripts/native/android-overlay/res/mipmap-xxhdpi/ic_launcher.png',
+    'scripts/native/android-overlay/res/mipmap-xxxhdpi/ic_launcher.png',
+    'scripts/native/android-overlay/res/mipmap-xxxhdpi/ic_launcher_round.png',
+    'scripts/native/android-overlay/res/mipmap-xxxhdpi/ic_launcher_foreground.png'
+  ]) {
+    const full = path.join(root, rel);
+    assert.ok(existsSync(full), `Missing icon: ${rel}`);
+    assert.ok(statSync(full).size > 500, `Icon too small: ${rel}`);
+  }
 });

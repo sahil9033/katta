@@ -101,6 +101,14 @@ Home shows a dismissible notice when GitHub reports a newer stable release than 
 
 Android/Windows users explicitly download and confirm installation of each update. No silent updater is configured. iPhone/PWA users reopen while online after a separate web deployment; a GitHub tag alone does not update Cloudflare.
 
+### Local build verification
+- Android Studio's bundled JDK 21 can be used without a new Java installation: set `JAVA_HOME` to `C:\Program Files\Android\Android Studio\jbr` and `ANDROID_HOME` to `C:\Users\dell\AppData\Local\Android\Sdk` for the build process. Do not change global machine settings unnecessarily.
+- Local unsigned APK compilation passed; verified application ID `dev.vppkatta.app`, version `1.0.0`, code `1000000`, and target SDK 36.
+- Electron runtime download and unsigned NSIS installer build passed. For the Electron smoke mode, clear `ELECTRON_RUN_AS_NODE`, set `KATTA_SMOKE_TEST=1`, and launch Electron. Local bundle, SPA routing, missing-asset rejection, sandbox and isolation checks passed.
+- Native VPP icons and the Android plugin/activity/resources are tracked in `scripts/native/android-overlay`; Android sync restores them deterministically instead of depending on ignored local build files. Windows branding is tracked in `electron/icon.ico` and `electron/icon.png`.
+- Native verification/reset links use the public HTTPS site. System-browser OAuth bridges are implemented, but real provider acceptance and email flows remain unverified.
+- Configure `VITE_GOOGLE_DESKTOP_CLIENT_ID` and `VITE_GOOGLE_ANDROID_CLIENT_ID` securely in GitHub Actions Secrets; the workflow passes them into builds. Android custom-scheme OAuth support must be validated against the provider before release.
+
 ### Remaining release gates
 - Native Google popup sign-in is not supported by these wrappers yet. Configure and test system-browser/native OAuth before presenting native apps as production-ready. Email/password flows still require native Firebase integration testing.
 - Test actual APK/EXE installation, upgrades, Firebase login, downloads and navigation on physical targets.

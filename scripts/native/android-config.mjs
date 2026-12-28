@@ -1,5 +1,8 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const androidOverlay = fileURLToPath(new URL('./android-overlay/', import.meta.url));
 
 const begin = '// BEGIN KATTA ANDROID CONFIG';
 const end = '// END KATTA ANDROID CONFIG';
@@ -76,6 +79,47 @@ export function configureManifest(source) {
   return source.slice(0, index) + tag + source.slice(index + original.length);
 }
 
+export function configureBrowser(source) {
+  const dependencies = [...source.matchAll(/^[ \t]*implementation\s*(?:\(\s*)?["']androidx\.browser:browser:[^"']+["']/gm)];
+  if (dependencies.length > 1) throw new Error('Duplicate Android browser dependency.');
+  if (dependencies.length) return source;
+  const eol = source.includes('\r\n') ? '\r\n' : '\n';
+  return source + (source.endsWith('\n') ? '' : eol) + eol
+    + ['dependencies {', '    implementation "androidx.browser:browser:1.8.0"', '}', ''].join(eol);
+}
+
+export function configureCallback(source) {
+  const activities = [...source.matchAll(/<!--[\s\S]*?-->|<activity\b[^>]*(?:\/>|>[\s\S]*?<\/activity\s*>)/g)]
+    .filter(([tag]) => /^<activity\b/.test(tag) && /android:name\s*=\s*(["'])(?:\.MainActivity|dev\.vppkatta\.app\.MainActivity)\1/.test(tag));
+  if (activities.length !== 1) throw new Error('Expected one Android MainActivity element.');
+  const [{ 0: activity, index }] = activities;
+  const filters = [...activity.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<intent-filter\b[^>]*>[\s\S]*?<\/intent-filter\s*>/g)]
+    .filter(([filter]) => /android:scheme\s*=\s*(["'])dev\.vppkatta\.app\1/.test(filter));
+  if (filters.length > 1) throw new Error('Duplicate Android callback filter.');
+  if (filters.length) {
+    for (const [attribute, value] of [['name', 'android.intent.action.VIEW'], ['name', 'android.intent.category.DEFAULT'],
+      ['name', 'android.intent.category.BROWSABLE'], ['host', 'oauth'], ['pathPrefix', '/callback']]) {
+      if (!new RegExp(`android:${attribute}\\s*=\\s*(["'])${value.replaceAll('.', '\\.')}\\1`).test(filters[0][0])) {
+        throw new Error('Android callback filter is malformed or modified.');
+      }
+    }
+    return source;
+  }
+  const eol = source.includes('\r\n') ? '\r\n' : '\n';
+  const filter = [
+    '            <intent-filter>',
+    '                <action android:name="android.intent.action.VIEW" />',
+    '                <category android:name="android.intent.category.DEFAULT" />',
+    '                <category android:name="android.intent.category.BROWSABLE" />',
+    '                <data android:scheme="dev.vppkatta.app" android:host="oauth" android:pathPrefix="/callback" />',
+    '            </intent-filter>'
+  ].join(eol);
+  const next = activity.endsWith('/>')
+    ? activity.slice(0, -2) + '>' + eol + filter + eol + '        </activity>'
+    : activity.replace(/<\/activity\s*>$/, `${eol}${filter}${eol}        </activity>`);
+  return source.slice(0, index) + next + source.slice(index + activity.length);
+}
+
 export function configureAndroid(android) {
   const app = path.join(android, 'app');
   const buildPath = path.join(app, 'build.gradle');
@@ -88,8 +132,9 @@ export function configureAndroid(android) {
     throw new Error('Refusing to overwrite unmanaged Android katta.gradle.');
   }
   // Validate all transforms before changing any project file.
-  const nextBuild = configureGradle(build);
-  const nextManifest = configureManifest(manifest);
+  const nextBuild = configureGradle(configureBrowser(build));
+  const nextManifest = configureCallback(configureManifest(manifest));
+  cpSync(androidOverlay, path.join(app, 'src/main'), { recursive: true });
   if (generated !== androidGradle) writeFileSync(generatedPath, androidGradle);
   if (nextBuild !== build) writeFileSync(buildPath, nextBuild);
   if (nextManifest !== manifest) writeFileSync(manifestPath, nextManifest);
