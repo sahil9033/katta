@@ -432,12 +432,18 @@ body { background: var(--page); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .me-profile-hero, .feed-list > .ui-crdc, .card-stack > .ui-crdc {
-    animation: neo-depth-in 380ms var(--ease-ios) backwards;
+    animation: neo-depth-in 460ms cubic-bezier(.22, 1, .36, 1) backwards;
     transform-origin: center bottom;
   }
   .feed-list > .ui-crdc:nth-child(2), .card-stack > .ui-crdc:nth-child(2) { animation-delay: 45ms; }
   .feed-list > .ui-crdc:nth-child(3), .card-stack > .ui-crdc:nth-child(3) { animation-delay: 90ms; }
-  .me-profile-avatar, .photo-grid__item { transition: transform 220ms var(--ease-ios), box-shadow 220ms var(--ease-ios); }
+  .me-profile-avatar, .photo-grid__item,
+  .ui-buttonc, .dl-btn, .vpp-google-btn, .feed-list > .ui-crdc, .card-stack > .ui-crdc {
+    transition: transform 320ms cubic-bezier(.22, 1, .36, 1), box-shadow 320ms cubic-bezier(.22, 1, .36, 1), background-color 220ms ease;
+    backface-visibility: hidden;
+  }
+  .me-profile-avatar:active, .photo-grid__item:active,
+  .ui-buttonc:not(:disabled):active, .dl-btn:not(:disabled):active { transition-duration: 120ms; }
   .me-profile-avatar:active, .photo-grid__item:active { transform: perspective(800px) translateZ(-4px) scale(.98); }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -460,7 +466,7 @@ body { background: var(--page); }
 }
 /* Small, tactile motion: no looping animation and no layout-changing properties. */
 .ui-crdc, .rail__item, .bottombar__tab, .bottombar__post, .feed-link {
-  transition: transform var(--dur) var(--ease-ios), box-shadow var(--dur) var(--ease-ios), background-color var(--dur) ease;
+  transition: transform 320ms cubic-bezier(.22, 1, .36, 1), box-shadow 320ms cubic-bezier(.22, 1, .36, 1), background-color var(--dur) ease;
 }
 @keyframes neo-panel-in {
   from { opacity: 0; transform: translateY(12px); }
