@@ -174,6 +174,7 @@ function MyProfile() {
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [skillsOpen, setSkillsOpen] = useState(false)
   const [editSkills, setEditSkills] = useState<string[]>([])
+  const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false)
   const [editProfileOpen, setEditProfileOpen] = useState(false)
   const [editName, setEditName] = useState('')
   const [editError, setEditError] = useState<string | null>(null)
@@ -262,9 +263,12 @@ function MyProfile() {
             </details>
             <div className="stack">
               <div className="profile-identity">
-                <label className="ig-profile-avatar-btn me-profile-avatar" style={{ cursor: 'pointer' }}>
-                  <span className="me-profile-camera" title="Tap photo to change"><Camera size={16} aria-hidden="true" /></span>
-                  <Avatar name={profile?.name} src={profile?.photoUrl} dept={profile?.dept} large />
+                <div className="me-profile-avatar-wrap">
+                  <button type="button" className="ig-profile-avatar-btn me-profile-avatar" aria-label="View profile photo" disabled={!profile?.photoUrl} onClick={() => setPhotoPreviewOpen(true)}>
+                    <Avatar name={profile?.name} src={profile?.photoUrl} dept={profile?.dept} large />
+                  </button>
+                  <label className="me-profile-camera" title="Tap photo to change">
+                    <Camera size={20} aria-hidden="true" />
                   <input
                     type="file"
                     accept="image/*"
@@ -276,7 +280,8 @@ function MyProfile() {
                       e.target.value = ''
                     }}
                   />
-                </label>
+                  </label>
+                </div>
                 <div className="grow">
                   <h2 className="heading" style={{ fontSize: 20 }}>
                     {profile?.name}
@@ -418,6 +423,9 @@ function MyProfile() {
       )}
       </div>
 
+      <Sheet open={photoPreviewOpen && Boolean(profile?.photoUrl)} onClose={() => setPhotoPreviewOpen(false)} title="Profile photo">
+        {profile?.photoUrl ? <img src={profile.photoUrl} alt={`${profile.name} profile photo`} style={{ display: 'block', width: '100%', maxHeight: '70dvh', objectFit: 'contain', borderRadius: 16 }} /> : null}
+      </Sheet>
       <Sheet open={editProfileOpen} onClose={() => setEditProfileOpen(false)} title="Edit profile">
         <form className="stack" onSubmit={async (e) => {
           e.preventDefault()

@@ -406,7 +406,11 @@ body { background: var(--page); }
 .me-profile-hero .ui-crdc__body { padding: 44px 20px 28px; }
 .me-profile-hero .small { color: var(--yellow-ink); }
 .me-profile-avatar { position: relative; display: inline-flex; border-radius: 50%; border: 2px solid var(--neo-edge); }
-.me-profile-avatar .avatar, .me-profile-avatar .ui-avc { border-radius: 50% !important; width: 96px; height: 96px; overflow: hidden; }
+.me-profile-avatar-wrap { position: relative; width: 124px; height: 124px; }
+.me-profile-avatar { width: 124px; height: 124px; padding: 0; background: var(--neo-lilac); justify-content: center; align-items: center; }
+.me-profile-avatar .ui-avtc { --s: 120px; --fs: 36px; width: 120px; height: 120px; }
+.me-profile-avatar .ui-avtc__face { border-radius: 50% !important; }
+.me-profile-avatar-wrap .me-profile-camera { width: 44px; height: 44px; cursor: pointer; }
 .me-profile-camera { position: absolute; bottom: 0; right: 0; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--neo-edge); border-radius: 50%; background: var(--neo-lilac); color: var(--ink); }
 .me-profile-menu { position: absolute; top: 10px; right: 10px; z-index: 2; }
 .me-profile-menu summary { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; list-style: none; border-radius: 10px; }
@@ -421,6 +425,39 @@ body { background: var(--page); }
 .me-photo-collage .photo-grid__item:nth-child(3n+1):not(:last-child):not(:nth-last-child(2)) { grid-row: span 2; }
 .me-photo-collage .photo-grid__item:last-child:nth-child(3n+1) { grid-column: 1 / -1; }
 .me-photo-collage img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Tactile depth: transform-only motion, without moving the shared navigation. */
+@keyframes neo-depth-in {
+  from { opacity: 0; transform: perspective(1000px) translate3d(0, 14px, -16px) rotateX(3deg); }
+  to { opacity: 1; transform: perspective(1000px) translate3d(0, 0, 0) rotateX(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .me-profile-hero, .feed-list > .ui-crdc, .card-stack > .ui-crdc {
+    animation: neo-depth-in 380ms var(--ease-ios) backwards;
+    transform-origin: center bottom;
+  }
+  .feed-list > .ui-crdc:nth-child(2), .card-stack > .ui-crdc:nth-child(2) { animation-delay: 45ms; }
+  .feed-list > .ui-crdc:nth-child(3), .card-stack > .ui-crdc:nth-child(3) { animation-delay: 90ms; }
+  .me-profile-avatar, .photo-grid__item { transition: transform 220ms var(--ease-ios), box-shadow 220ms var(--ease-ios); }
+  .me-profile-avatar:active, .photo-grid__item:active { transform: perspective(800px) translateZ(-4px) scale(.98); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .feed-list > .ui-crdc:hover, .card-stack > .ui-crdc[data-interactive]:hover {
+    transform: perspective(1000px) translate3d(-2px, -3px, 6px) rotateX(1deg) rotateY(-1deg) !important;
+    box-shadow: var(--shadow-card-hover) !important;
+  }
+  .ui-buttonc:not(:disabled):not([data-loading]):not([data-variant="ghost"]):hover,
+  .dl-btn:not(:disabled):hover, .vpp-google-btn:not(:disabled):hover {
+    transform: perspective(800px) translate3d(-2px, -2px, 4px) rotateX(3deg);
+  }
+  .ui-buttonc:not(:disabled):not([data-loading]):active, .dl-btn:not(:disabled):active {
+    transform: perspective(800px) translate3d(2px, 2px, -2px) rotateX(-2deg) !important;
+    box-shadow: none;
+  }
+  .me-profile-avatar:hover, .photo-grid__item:hover {
+    transform: perspective(800px) translate3d(0, -2px, 6px) rotateY(-3deg);
+    box-shadow: var(--shadow);
+  }
+}
 /* Small, tactile motion: no looping animation and no layout-changing properties. */
 .ui-crdc, .rail__item, .bottombar__tab, .bottombar__post, .feed-link {
   transition: transform var(--dur) var(--ease-ios), box-shadow var(--dur) var(--ease-ios), background-color var(--dur) ease;
@@ -430,16 +467,12 @@ body { background: var(--page); }
   to { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .settings-groups, .talk-friends-panel, .find-friends-content, .compose-form, .about-page > .card-stack, .profile-identity-card, .feed-list > .ui-crdc, .workspace-toolbar {
+  .settings-groups, .talk-friends-panel, .find-friends-content, .compose-form, .about-page > .card-stack, .profile-identity-card, .workspace-toolbar {
     animation: neo-panel-in 320ms var(--ease-ios) both;
   }
   .rail__item:not(.is-active):active, .bottombar__tab:active, .bottombar__post:active, .feed-link:active {
     transform: translate(2px, 2px); box-shadow: none;
   }
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .ui-buttonc:not(:disabled):not([data-loading]):not([data-variant="ghost"]):hover, .dl-btn:not(:disabled):hover, .vpp-google-btn:not(:disabled):hover { transform: translate(-1px,-1px); box-shadow: var(--shadow-brand); }
-  .feed-list .ui-crdc:hover, .card-stack .ui-crdc[data-interactive]:hover { transform: translate(-1px,-1px); box-shadow: var(--shadow-card-hover) !important; }
 }
 .ui-buttonc:not(:disabled):active, .dl-btn:not(:disabled):active { transform: translate(2px,2px); box-shadow: none; }
 @media (prefers-reduced-motion: reduce) {
