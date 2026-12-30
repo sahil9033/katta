@@ -9,7 +9,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment
 } from '@firebase/rules-unit-testing'
-import { doc, getDoc, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch } from 'firebase/firestore'
+import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch } from 'firebase/firestore'
 
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8')
 
@@ -434,6 +434,15 @@ describe('posts, reports, teams, and notifications', () => {
     })
     bMuted.update(doc(mutedDb, 'users', 'mutedUser'), { lastPostAt: serverTimestamp() })
     await assertFails(bMuted.commit())
+
+    // Only the author or a moderator can delete a post
+    const aliceDb = student('alice').firestore()
+    await assertFails(deleteDoc(doc(aliceDb, 'posts', 'p_bob_1')))
+    await assertFails(deleteDoc(doc(unverified('bob').firestore(), 'posts', 'p_bob_1')))
+    await assertFails(deleteDoc(doc(outsider('bob').firestore(), 'posts', 'p_bob_1')))
+    await assertSucceeds(deleteDoc(doc(bobDb, 'posts', 'p_bob_1')))
+    await assertSucceeds(getDoc(doc(aliceDb, 'posts', 'p_bob_1')))
+    await assertSucceeds(deleteDoc(doc(student('mod1').firestore(), 'posts', 'p_bob_2')))
   })
 
   it('enforces one report per user and hides post at 3 reports', async () => {

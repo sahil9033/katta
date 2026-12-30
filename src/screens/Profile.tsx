@@ -69,11 +69,13 @@ export function Profile() {
 function ProfilePostList({
   posts,
   onPostsChange,
-  onSavedChange
+  onSavedChange,
+  onPostDeleted
 }: {
   posts: Post[]
   onPostsChange: (posts: Post[]) => void
   onSavedChange?: (post: Post, saved: boolean) => void
+  onPostDeleted?: (postId: string) => void
 }) {
   const { profile, isModerator } = useAuth()
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set())
@@ -152,7 +154,9 @@ function ProfilePostList({
     setFeedback(null)
     try {
       await deletePost(deleteTarget.id)
-      onPostsChange(posts.filter((item) => item.id !== deleteTarget.id))
+      const deletedId = deleteTarget.id
+      onPostsChange(posts.filter((item) => item.id !== deletedId))
+      onPostDeleted?.(deletedId)
       setDeleteTarget(null)
       setFeedback('Post deleted.')
     } catch (err) {
@@ -452,12 +456,17 @@ function MyProfile() {
           posts={list}
           onPostsChange={(updated) => {
             const byId = new Map(updated.map((post) => [post.id, post]))
-            setPosts((prev) => prev.map((post) => byId.get(post.id) ?? post))
-            setSaved((prev) => prev.map((post) => byId.get(post.id) ?? post))
+            const removedIds = new Set(list.filter((post) => !byId.has(post.id)).map((post) => post.id))
+            setPosts((prev) => prev.filter((post) => !removedIds.has(post.id)).map((post) => byId.get(post.id) ?? post))
+            setSaved((prev) => prev.filter((post) => !removedIds.has(post.id)).map((post) => byId.get(post.id) ?? post))
           }}
           onSavedChange={(post, isSaved) => setSaved((prev) => isSaved
             ? prev.some((item) => item.id === post.id) ? prev : [...prev, post]
             : prev.filter((item) => item.id !== post.id))}
+          onPostDeleted={(deletedId) => {
+            setPosts((prev) => prev.filter((post) => post.id !== deletedId))
+            setSaved((prev) => prev.filter((post) => post.id !== deletedId))
+          }}
         />
       )}
       </div>
