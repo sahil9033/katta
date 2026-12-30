@@ -445,6 +445,55 @@ describe('posts, reports, teams, and notifications', () => {
     await assertSucceeds(deleteDoc(doc(student('mod1').firestore(), 'posts', 'p_bob_2')))
   })
 
+  it('allows creating a team with its team chat and team post atomically', async () => {
+    const charlieDb = student('charlie').firestore()
+    const bTeam = writeBatch(charlieDb)
+    bTeam.set(doc(charlieDb, 'teams', 't_atomic_1'), {
+      title: 'Official Dev Team',
+      kind: 'event',
+      ownerUid: 'charlie',
+      memberUids: ['charlie'],
+      seats: [{ role: 'Lead', uid: 'charlie' }, { role: 'Anyone', uid: null }],
+      openCount: 1,
+      status: 'open',
+      chatId: 'c_atomic_1',
+      createdAt: Date.now()
+    })
+    bTeam.set(doc(charlieDb, 'chats', 'c_atomic_1'), {
+      type: 'team',
+      title: 'Official Dev Team',
+      teamId: 't_atomic_1',
+      memberUids: ['charlie'],
+      lastMessage: 'Charlie started the team',
+      lastAt: Date.now()
+    })
+    bTeam.set(doc(charlieDb, 'posts', 'p_atomic_1'), {
+      type: 'team',
+      audience: 'campus',
+      authorUid: 'charlie',
+      title: 'Official Dev Team',
+      text: 'Join us',
+      teamId: 't_atomic_1',
+      likeCount: 0,
+      replyCount: 0,
+      reportCount: 0,
+      status: 'live',
+      createdAt: Date.now()
+    })
+    bTeam.update(doc(charlieDb, 'users', 'charlie'), { lastPostAt: serverTimestamp() })
+    await assertSucceeds(bTeam.commit())
+
+    // Stranger cannot create a team chat for a non-existent team
+    await assertFails(
+      setDoc(doc(student('alice').firestore(), 'chats', 'c_fake_team'), {
+        type: 'team',
+        teamId: 'non_existent_team',
+        memberUids: ['alice'],
+        lastAt: Date.now()
+      })
+    )
+  })
+
   it('enforces one report per user and hides post at 3 reports', async () => {
     const aliceDb = student('alice').firestore()
     // Arbitrary status flip without report fails

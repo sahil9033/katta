@@ -23,7 +23,7 @@ import {
   type Timestamp,
   type Unsubscribe
 } from 'firebase/firestore'
-import { db } from '../firebase'
+import { auth, db } from '../firebase'
 import type {
   AppNotification,
   Chat,
@@ -370,11 +370,35 @@ export interface CreatePostInput {
   teamId?: string | null
 }
 
+async function assertCanPublishPost(author: UserProfile): Promise<void> {
+  const user = auth.currentUser
+  if (!user || user.uid !== author.uid) {
+    throw new Error('Your session has expired. Sign in again before posting.')
+  }
+  const token = await user.getIdTokenResult(true)
+  if (token.claims.email_verified !== true || !String(token.claims.email ?? '').endsWith('@pvppcoe.ac.in')) {
+    throw new Error('Verify your @pvppcoe.ac.in email before posting, then refresh your verification status.')
+  }
+  const profileSnap = await getDoc(doc(db, 'users', author.uid))
+  if (!profileSnap.exists()) {
+    throw new Error('Complete your student profile before posting.')
+  }
+  const currentProfile = profileSnap.data()
+  if (currentProfile.mutedUntil != null && toMs(currentProfile.mutedUntil) > Date.now()) {
+    throw new Error('Posting is temporarily restricted by a moderator. Try again after your mute expires.')
+  }
+  if (currentProfile.lastPostAt != null) {
+    const remaining = Math.ceil((60000 - (Date.now() - toMs(currentProfile.lastPostAt))) / 1000)
+    if (remaining > 0) throw new Error(`Please wait ${remaining} seconds before publishing another post.`)
+  }
+}
+
 export async function createPost(
   input: CreatePostInput,
   author: UserProfile,
   isMod: boolean
 ): Promise<string> {
+  await assertCanPublishPost(author)
   const postRef = doc(collection(db, 'posts'))
   const status: PostStatus = input.type === 'event' && !isMod ? 'pending' : 'live'
   const now = Date.now()
@@ -520,6 +544,7 @@ export async function createTeam(
   owner: UserProfile,
   audience: PostAudience = 'campus'
 ): Promise<string> {
+  await assertCanPublishPost(owner)
   const teamRef = doc(collection(db, 'teams'))
   const chatRef = doc(collection(db, 'chats'))
   const postRef = doc(collection(db, 'posts'))
@@ -585,11 +610,25 @@ export async function createTeam(
   })
   batch.update(doc(db, 'users', owner.uid), { lastPostAt: serverTimestamp() })
 
-  await batch.commit()
+  try {
+    await batch.commit()
+  } catch (error) {
+    if ((error as { code?: string }).code === 'permission-denied') {
+      throw new Error('Firestore denied this team post. Wait one minute after your last post and try again.')
+    }
+    throw error
+  }
   return teamRef.id
 
   batch.update(doc(db, 'users', owner.uid), { lastPostAt: now })
-  await batch.commit()
+  try {
+    await batch.commit()
+  } catch (error) {
+    if ((error as { code?: string }).code === 'permission-denied') {
+      throw new Error('Firestore denied this team post. Wait one minute after your last post and try again.')
+    }
+    throw error
+  }
   return teamRef.id
 }
 
