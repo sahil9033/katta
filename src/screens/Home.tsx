@@ -25,6 +25,7 @@ import { Badge } from '../components/ui/badge-clean'
 import { IconButton } from '../components/ui/icon-button-clean'
 import { FilterMenu, type FilterValue } from '../components/ui/filter-menu-clean'
 import {
+  deletePost,
   fetchFeedPage,
   fetchLiveEvents,
   fetchThisWeek,
@@ -53,7 +54,7 @@ export function Home({
   onFeedFilterChange: (filter: FeedFilter) => void
   onDeptChange?: (dept: string | null) => void
 }) {
-  const { profile } = useAuth()
+  const { profile, isModerator } = useAuth()
   const navigate = useNavigate()
   const [deptTab, setDeptTab] = useState<string | null>(null)
   const [noteDepartments, setNoteDepartments] = useState<string[]>([])
@@ -68,6 +69,8 @@ export function Home({
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set())
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
   const [reportTarget, setReportTarget] = useState<Post | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Post | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
 
   const showToast = (msg: string) => {
@@ -185,6 +188,23 @@ export function Home({
     } else {
       await navigator.clipboard.writeText(url)
       showToast('Link copied')
+    }
+  }
+
+  const handleDeletePost = async () => {
+    if (!deleteTarget || deleteBusy) return
+    setDeleteBusy(true)
+    try {
+      await deletePost(deleteTarget.id)
+      const deletedId = deleteTarget.id
+      setPosts((prev) => prev.filter((item) => item.id !== deletedId))
+      setWeekPosts((prev) => prev.filter((item) => item.id !== deletedId))
+      setDeleteTarget(null)
+      showToast('Post deleted.')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not delete post.')
+    } finally {
+      setDeleteBusy(false)
     }
   }
 
@@ -397,6 +417,11 @@ export function Home({
                       onSave={() => void handleSave(post)}
                       onShare={() => void handleShare(post)}
                       onReport={() => setReportTarget(post)}
+                      onDelete={
+                        profile && (post.authorUid === profile.uid || isModerator)
+                          ? () => setDeleteTarget(post)
+                          : undefined
+                      }
                     />
                   ))}
                 </div>
@@ -498,6 +523,11 @@ export function Home({
                   onSave={() => void handleSave(post)}
                   onShare={() => void handleShare(post)}
                   onReport={() => setReportTarget(post)}
+                  onDelete={
+                    profile && (post.authorUid === profile.uid || isModerator)
+                      ? () => setDeleteTarget(post)
+                      : undefined
+                  }
                 />
               ))}
             </div>
@@ -518,6 +548,20 @@ export function Home({
           ) : null}
         </>
       )}
+
+      <Sheet open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} title="Delete post">
+        <div className="stack">
+          <p className="small">Delete this post permanently? This cannot be undone.</p>
+          <div className="row">
+            <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleteBusy}>
+              Cancel
+            </Button>
+            <Button variant="destructive" loading={deleteBusy} onClick={() => void handleDeletePost()}>
+              Delete post
+            </Button>
+          </div>
+        </div>
+      </Sheet>
 
       <Sheet open={Boolean(reportTarget)} onClose={() => setReportTarget(null)} title="Report post">
         <div className="stack">

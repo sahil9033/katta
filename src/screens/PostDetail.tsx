@@ -7,12 +7,14 @@ import { PostRow } from '../components/PostRow'
 import { Bench } from '../components/Bench'
 import { Avatar } from '../components/Avatar'
 import { EmptyState, Spinner } from '../components/EmptyState'
+import { Sheet } from '../components/Sheet'
 import { IconButton } from '../components/ui/icon-button-clean'
 import { Button } from '../components/ui/button-clean'
 import { Card, CardContent, CardHeader } from '../components/ui/card-clean'
 import { TextArea } from '../components/ui/text-area-clean'
 import {
   addReply,
+  deletePost,
   fetchPostById,
   fetchTeamById,
   markAcceptedReply,
@@ -24,7 +26,7 @@ import type { Post, Reply, Team } from '../data/types'
 
 export function PostDetail() {
   const { id } = useParams<{ id: string }>()
-  const { profile } = useAuth()
+  const { profile, isModerator } = useAuth()
   const navigate = useNavigate()
   const [post, setPost] = useState<Post | null>(null)
   const [team, setTeam] = useState<Team | null>(null)
@@ -35,6 +37,8 @@ export function PostDetail() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [retry, setRetry] = useState(0)
   const [busy, setBusy] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleteBusy, setDeleteBusy] = useState(false)
   const [replyError, setReplyError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -98,6 +102,20 @@ export function PostDetail() {
 
   const isAuthor = profile?.uid === post.authorUid
 
+  const handleDelete = async () => {
+    if (!post || deleteBusy) return
+    setDeleteBusy(true)
+    try {
+      await deletePost(post.id)
+      navigate('/', { replace: true })
+    } catch (err) {
+      setReplyError(err instanceof Error ? err.message : 'Could not delete post.')
+      setConfirmDelete(false)
+    } finally {
+      setDeleteBusy(false)
+    }
+  }
+
   return (
     <div>
       <TopBar
@@ -121,8 +139,23 @@ export function PostDetail() {
               prev ? { ...prev, likeCount: Math.max(0, prev.likeCount + (nowLiked ? 1 : -1)) } : prev
             )
           }}
+          onDelete={isAuthor || isModerator ? () => setConfirmDelete(true) : undefined}
         />
       </div>
+
+      <Sheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete post">
+        <div className="stack">
+          <p className="small">Delete this post permanently? This cannot be undone.</p>
+          <div className="row">
+            <Button variant="secondary" onClick={() => setConfirmDelete(false)} disabled={deleteBusy}>
+              Cancel
+            </Button>
+            <Button variant="destructive" loading={deleteBusy} onClick={() => void handleDelete()}>
+              Delete post
+            </Button>
+          </div>
+        </div>
+      </Sheet>
 
       {team ? (
         <div className="feed-list">
