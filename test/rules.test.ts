@@ -9,7 +9,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment
 } from '@firebase/rules-unit-testing'
-import { doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
+import { doc, getDoc, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch } from 'firebase/firestore'
 
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8')
 
@@ -366,6 +366,74 @@ describe('posts, reports, teams, and notifications', () => {
       lastPostAt: serverTimestamp()
     })
     await assertSucceeds(bMod.commit())
+  })
+
+  it('allows post after >60s Timestamp lastPostAt, enforces 60s limit, blocks muted, and allows author readback', async () => {
+    const bobDb = student('bob').firestore()
+
+    // First post with lastPostAt: null succeeds and is immediately readable
+    const b1 = writeBatch(bobDb)
+    b1.set(doc(bobDb, 'posts', 'p_bob_1'), {
+      type: 'post',
+      audience: 'campus',
+      authorUid: 'bob',
+      text: 'first post',
+      reportCount: 0,
+      status: 'live',
+      createdAt: Date.now()
+    })
+    b1.update(doc(bobDb, 'users', 'bob'), { lastPostAt: serverTimestamp() })
+    await assertSucceeds(b1.commit())
+    await assertSucceeds(getDoc(doc(bobDb, 'posts', 'p_bob_1')))
+
+    // Second post within 60s is denied
+    const bTooSoon = writeBatch(bobDb)
+    bTooSoon.set(doc(bobDb, 'posts', 'p_bob_too_soon'), {
+      type: 'post',
+      audience: 'campus',
+      authorUid: 'bob',
+      text: 'too soon',
+      reportCount: 0,
+      status: 'live',
+      createdAt: Date.now()
+    })
+    bTooSoon.update(doc(bobDb, 'users', 'bob'), { lastPostAt: serverTimestamp() })
+    await assertFails(bTooSoon.commit())
+
+    // Regression: after 60s with Firestore Timestamp lastPostAt, posting succeeds
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), 'users', 'bob'), {
+        lastPostAt: Timestamp.fromMillis(Date.now() - 120_000)
+      })
+    })
+    const bAfter60s = writeBatch(bobDb)
+    bAfter60s.set(doc(bobDb, 'posts', 'p_bob_2'), {
+      type: 'event',
+      audience: 'campus',
+      authorUid: 'bob',
+      text: 'pending event after 60s',
+      reportCount: 0,
+      status: 'pending',
+      createdAt: Date.now()
+    })
+    bAfter60s.update(doc(bobDb, 'users', 'bob'), { lastPostAt: serverTimestamp() })
+    await assertSucceeds(bAfter60s.commit())
+    await assertSucceeds(getDoc(doc(bobDb, 'posts', 'p_bob_2')))
+
+    // Muted student cannot publish
+    const mutedDb = student('mutedUser').firestore()
+    const bMuted = writeBatch(mutedDb)
+    bMuted.set(doc(mutedDb, 'posts', 'p_muted'), {
+      type: 'post',
+      audience: 'campus',
+      authorUid: 'mutedUser',
+      text: 'muted post',
+      reportCount: 0,
+      status: 'live',
+      createdAt: Date.now()
+    })
+    bMuted.update(doc(mutedDb, 'users', 'mutedUser'), { lastPostAt: serverTimestamp() })
+    await assertFails(bMuted.commit())
   })
 
   it('enforces one report per user and hides post at 3 reports', async () => {

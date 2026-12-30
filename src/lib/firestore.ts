@@ -409,6 +409,17 @@ export async function createPost(
   return postRef.id
 }
 
+export async function deletePost(postId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'posts', postId))
+  } catch (error) {
+    if ((error as { code?: string }).code === 'permission-denied') {
+      throw new Error('Only the post author or a moderator can delete this post.')
+    }
+    throw error
+  }
+}
+
 export async function togglePostLike(postId: string, uid: string): Promise<boolean> {
   const likeRef = doc(db, 'posts', postId, 'likes', uid)
   const postRef = doc(db, 'posts', postId)

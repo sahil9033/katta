@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { Bookmark, Download, ExternalLink, Flag, Heart, MessageCircle, MoreHorizontal, Share2 } from 'lucide-react'
+import { Bookmark, Download, ExternalLink, Flag, Heart, MessageCircle, MoreHorizontal, Share2, Trash2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { Card, CardContent, CardFooter, CardHeader } from './ui/card-clean'
 import { IconButton } from './ui/icon-button-clean'
@@ -20,6 +20,7 @@ interface PostRowProps {
   onSave?: () => void
   onShare?: () => void
   onReport?: () => void
+  onDelete?: () => void
 }
 
 const TYPE_LABEL: Record<Post['type'], string> = {
@@ -38,18 +39,27 @@ export function PostRow({
   onLike,
   onSave,
   onShare,
-  onReport
+  onReport,
+  onDelete
 }: PostRowProps) {
   const { profile } = useAuth()
   const navigate = useNavigate()
   const authorPhoto =
     post.authorPhotoUrl || (profile?.uid === post.authorUid ? profile.photoUrl : null)
   const downloadUrl = post.type === 'notes' ? notesDownloadUrl(post.link) : null
-  const moreMenu = onReport ? (
+  const menuItems = [
+    ...(onDelete
+      ? [{ label: 'Delete post', icon: <Trash2 size={16} aria-hidden="true" />, danger: true, onSelect: onDelete }]
+      : []),
+    ...(onReport
+      ? [{ label: 'Report post', icon: <Flag size={16} aria-hidden="true" />, onSelect: onReport }]
+      : [])
+  ]
+  const moreMenu = menuItems.length > 0 ? (
     <DropdownMenu
       align="end"
       title="Post actions"
-      items={[{ label: 'Report post', icon: <Flag size={16} aria-hidden="true" />, onSelect: onReport }]}
+      items={menuItems}
       trigger={({ triggerProps }) => (
         <IconButton
           icon={<MoreHorizontal size={17} aria-hidden="true" />}

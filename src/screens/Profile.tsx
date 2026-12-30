@@ -20,6 +20,7 @@ import { TagInput } from '../components/ui/tag-input-clean'
 import { TextField } from '../components/ui/text-field-clean'
 import {
   blockUser,
+  deletePost,
   fetchMyTeams,
   fetchSavedPosts,
   fetchUserPosts,
@@ -74,10 +75,12 @@ function ProfilePostList({
   onPostsChange: (posts: Post[]) => void
   onSavedChange?: (post: Post, saved: boolean) => void
 }) {
-  const { profile } = useAuth()
+  const { profile, isModerator } = useAuth()
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set())
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<Post | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -142,6 +145,24 @@ function ProfilePostList({
     }
   }
 
+  const handleDelete = async () => {
+    if (!deleteTarget || deleteBusy) return
+    setDeleteBusy(true)
+    setError(null)
+    setFeedback(null)
+    try {
+      await deletePost(deleteTarget.id)
+      onPostsChange(posts.filter((item) => item.id !== deleteTarget.id))
+      setDeleteTarget(null)
+      setFeedback('Post deleted.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete post.')
+      setDeleteTarget(null)
+    } finally {
+      setDeleteBusy(false)
+    }
+  }
+
   return (
     <div className="feed-list" aria-busy={busy}>
       {error ? <p className="error-text" role="alert">{error}</p> : null}
@@ -155,8 +176,26 @@ function ProfilePostList({
           onLike={() => void act(post, 'like')}
           onSave={() => void act(post, 'save')}
           onShare={() => void act(post, 'share')}
+          onDelete={
+            profile && (post.authorUid === profile.uid || isModerator)
+              ? () => setDeleteTarget(post)
+              : undefined
+          }
         />
       ))}
+      <Sheet open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} title="Delete post">
+        <div className="stack">
+          <p className="small">Delete this post permanently? This cannot be undone.</p>
+          <div className="row">
+            <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleteBusy}>
+              Cancel
+            </Button>
+            <Button variant="destructive" loading={deleteBusy} onClick={() => void handleDelete()}>
+              Delete post
+            </Button>
+          </div>
+        </div>
+      </Sheet>
     </div>
   )
 }
