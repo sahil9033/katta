@@ -77,14 +77,16 @@ export function Sidebar({
       </Button>
 
       <span className="rail__section-label">Menu</span>
-      {item(onHome, '/', <House size={19} aria-hidden="true" />, 'Home', 'all')}
-      {item(onTalk, '/chats', <MessageSquare size={19} aria-hidden="true" />, 'Talk')}
-      {item(onTeams, '/teams', <UsersRound size={19} aria-hidden="true" />, 'Teams')}
-      {item(onMe, '/me', <UserRound size={19} aria-hidden="true" />, 'Me')}
+      <div className="rail__nav">
+        {item(onHome, '/', <House size={19} aria-hidden="true" className="rail__icon" />, 'Home', 'all')}
+        {item(onTalk, '/chats', <MessageSquare size={19} aria-hidden="true" className="rail__icon" />, 'Talk')}
+        {item(onTeams, '/teams', <UsersRound size={19} aria-hidden="true" className="rail__icon" />, 'Teams')}
+        {item(onMe, '/me', <UserRound size={19} aria-hidden="true" className="rail__icon" />, 'Me')}
 
-      {isModerator
-        ? item(pathname === '/moderation', '/moderation', <ShieldCheck size={19} aria-hidden="true" />, 'Moderation')
-        : null}
+        {isModerator
+          ? item(pathname === '/moderation', '/moderation', <ShieldCheck size={19} aria-hidden="true" className="rail__icon" />, 'Moderation')
+          : null}
+      </div>
 
       {!installed ? (
         <button

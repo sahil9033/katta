@@ -36,7 +36,7 @@ export function BottomBar() {
         aria-current={onHome ? 'page' : undefined}
         onClick={() => go('/', onHome)}
       >
-        <House size={18} aria-hidden="true" />
+        <House size={18} aria-hidden="true" className="bottombar__icon" />
         <span>Home</span>
       </button>
       <button
@@ -45,7 +45,7 @@ export function BottomBar() {
         aria-current={onTalk ? 'page' : undefined}
         onClick={() => go('/chats', onTalk)}
       >
-        <MessageSquare size={18} aria-hidden="true" />
+        <MessageSquare size={18} aria-hidden="true" className="bottombar__icon" />
         <span>Talk</span>
       </button>
       <button
@@ -55,7 +55,7 @@ export function BottomBar() {
         aria-label="Post"
         onClick={() => go('/create', onPost)}
       >
-        <Plus size={18} aria-hidden="true" />
+        <Plus size={18} aria-hidden="true" className="bottombar__icon" />
         <span>Post</span>
       </button>
       <button
@@ -64,7 +64,7 @@ export function BottomBar() {
         aria-current={onTeams ? 'page' : undefined}
         onClick={() => go('/teams', onTeams)}
       >
-        <UsersRound size={18} aria-hidden="true" />
+        <UsersRound size={18} aria-hidden="true" className="bottombar__icon" />
         <span>Teams</span>
       </button>
       <button
@@ -73,7 +73,7 @@ export function BottomBar() {
         aria-current={onMe ? 'page' : undefined}
         onClick={() => go('/me', onMe)}
       >
-        <UserRound size={18} aria-hidden="true" />
+        <UserRound size={18} aria-hidden="true" className="bottombar__icon" />
         <span>Me</span>
       </button>
     </nav>
