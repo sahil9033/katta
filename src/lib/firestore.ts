@@ -454,7 +454,7 @@ export async function toggleSavedPost(uid: string, postId: string, save: boolean
 
 export async function fetchSavedPosts(uid: string): Promise<Post[]> {
   const ids = await getSavedPostIds(uid)
-  const results = await Promise.all(ids.map((id) => fetchPostById(id)))
+  const results = await Promise.all(ids.map((id) => fetchPostById(id).catch(() => null)))
   return results.filter((p): p is Post => p !== null)
 }
 
