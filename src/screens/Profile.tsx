@@ -606,7 +606,7 @@ function OtherProfile({ uid }: { uid: string }) {
   }
 
   return (
-    <div className="profile-screen">
+    <div className="profile-screen me-profile other-profile">
       <TopBar
         title={other.name}
         left={
@@ -615,61 +615,55 @@ function OtherProfile({ uid }: { uid: string }) {
       />
 
       <div className="card-stack">
-        <Card className="ig-profile-card profile-identity-card">
-          <CardContent>
-            <div className="stack">
-              {/* Instagram-style top row: Avatar + 3 stat columns */}
-              <div className="ig-profile-top">
+        <Card className="me-profile-hero me-profile-banner">
+          <CardContent className="me-profile-banner-content">
+            <div className="profile-identity">
+              <div className="me-profile-avatar-wrap">
                 {other.photoUrl ? (
                   <button
                     type="button"
-                    className="ig-profile-avatar-btn"
+                    className="ig-profile-avatar-btn me-profile-avatar"
                     onClick={() => setPhotoPreviewOpen(true)}
                     aria-label={`View ${other.name} profile photo`}
                   >
                     <Avatar name={other.name} src={other.photoUrl} dept={other.dept} large />
                   </button>
                 ) : (
-                  <Avatar name={other.name} src={other.photoUrl} dept={other.dept} large />
+                  <div className="me-profile-avatar">
+                    <Avatar name={other.name} dept={other.dept} large />
+                  </div>
                 )}
-                <div className="ig-profile-stats" aria-label="Profile stats">
-                  <div className="ig-profile-stat">
-                    <strong>{posts.length}</strong>
-                    <span>Posts</span>
-                  </div>
-                  <div className="ig-profile-stat">
-                    <strong>{other.skills.length}</strong>
-                    <span>Skills</span>
-                  </div>
-                  <div className="ig-profile-stat">
-                    <strong>{teams.length}</strong>
-                    <span>Teams</span>
-                  </div>
-                </div>
               </div>
-
-              {/* Bio block */}
-              <div className="ig-profile-bio">
-                <h2 className="heading" style={{ fontSize: 18 }}>
-                  {other.name}
-                </h2>
-                <div className="row wrap" style={{ marginTop: 4 }}>
+              <div className="grow">
+                <h2 className="heading">{other.name}</h2>
+                <div className="row wrap profile-identity-meta">
                   <DepartmentTag id={other.dept} />
-                  <span className="small">{other.year}</span>
-                  {other.openToTeam ? <Badge tone="neutral">Looking for a team</Badge> : null}
+                  <span className="small">{YEARS.find((year) => year.id === other.year)?.name ?? other.year}</span>
                 </div>
-                {other.skills.length > 0 ? (
-                  <div className="ig-profile-skills">
-                    {other.skills.map((skill) => (
-                      <Badge key={skill} tone="neutral">
-                        {skill}
-                      </Badge>
-                    ))}
-                  </div>
-                ) : null}
               </div>
+            </div>
+          </CardContent>
+        </Card>
 
-              {/* Full-width action row */}
+        <Card className="me-profile-stats-card" aria-label="Student activity counts">
+          <CardContent className="me-profile-stats">
+            {[
+              ['Posts', posts.length],
+              ['Skills', other.skills.length],
+              ['Teams', teams.length]
+            ].map(([label, count]) => (
+              <div className="ig-profile-stat me-profile-stat" key={label}>
+                <span>{label}</span>
+                <strong>{count}</strong>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card className="other-profile-actions-card">
+          <CardContent>
+            <div className="stack">
+              {other.openToTeam ? <p className="small">Open to joining a team</p> : null}
               <div className="ig-profile-actions">
                 {friendship?.status === 'accepted' ? (
                   <>
@@ -760,6 +754,19 @@ function OtherProfile({ uid }: { uid: string }) {
             </div>
           </CardContent>
         </Card>
+
+        {other.skills.length > 0 ? (
+          <Card className="other-profile-skills-card">
+            <CardContent>
+              <div className="stack--1">
+                <h2 className="heading" style={{ fontSize: 18 }}>Skills</h2>
+                <div className="row wrap" aria-label={`${other.name} skills`}>
+                  {other.skills.map((skill) => <Badge key={skill} tone="neutral">{skill}</Badge>)}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
       </div>
 
       <div className="profile-tabs">
