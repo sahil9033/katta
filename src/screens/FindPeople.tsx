@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Plus, Share2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { DEPARTMENTS, TEAM_KINDS, YEARS } from '../data/constants'
-import { TopBar } from '../components/TopBar'
 import { Bench } from '../components/Bench'
 import { EmptyState, Spinner } from '../components/EmptyState'
 import { Sheet } from '../components/Sheet'
@@ -88,6 +87,7 @@ function FindAndTeams() {
 
   const activeFilterCount = [deptFilter, yearFilter, kindFilter, skillFilter.trim()].filter(Boolean).length
   const hasFilters = Boolean(queryText.trim()) || activeFilterCount > 0
+  const showEmptyState = !loading && !loadError && filteredTeams.length === 0
   const clearFilters = () => {
     setQueryText('')
     setDeptFilter('')
@@ -128,36 +128,35 @@ function FindAndTeams() {
 
   return (
     <div className="people-screen">
-      <TopBar
-        title="Teams"
-        actions={
-          <Button size="sm" icon={<Plus size={16} strokeWidth={2} aria-hidden="true" />} onClick={() => navigate('/create?type=team')}>
-            Create team
-          </Button>
-        }
-      />
+      <header className="people-header">
+        <h1 className="visually-hidden">Teams</h1>
+        <div className="people-toolbar">
+          <div className="profile-tabs people-tabs">
+            <SegmentedControl<FindTab>
+              variant="underline"
+              kind="tabs"
+              aria-label="Teams"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: 'teams', label: 'Find teams', controls: 'people-panel' },
+                { value: 'mine', label: 'My teams', controls: 'people-panel' }
+              ]}
+            />
+          </div>
+          {!showEmptyState ? (
+            <Button className="people-create" size="sm" icon={<Plus size={16} strokeWidth={2} aria-hidden="true" />} onClick={() => navigate('/create?type=team')}>
+              Create team
+            </Button>
+          ) : null}
+        </div>
+      </header>
 
-      <div className="profile-tabs people-tabs">
-        <SegmentedControl<FindTab>
-          variant="underline"
-          kind="tabs"
-          aria-label="Teams"
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'teams', label: 'Find teams', controls: 'people-panel' },
-            { value: 'mine', label: 'My teams', controls: 'people-panel' }
-          ]}
-        />
-      </div>
-
-      <div style={{ padding: '12px 16px' }} className="stack--1">
+      <div className="people-helper stack--1">
         <p className="small">
-          {tab === 'teams' ? 'Find a team with open seats. Choose a seat to ask to join.' : 'Teams you created or joined. Open a team to see its members and activity.'}
+          {tab === 'teams' ? 'Find open seats and ask to join.' : 'Teams you created or joined.'}
         </p>
-        <p className="small">
-          Looking for classmates? <Link to="/chats?tab=friends&find=1" className="link-action">Find people in Talk</Link>. Events are in Home and Talk.
-        </p>
+        <Link to="/chats?tab=friends&find=1" className="link-action people-talk-link">Find people in Talk</Link>
       </div>
 
       <Card className="people-filters">
@@ -241,11 +240,15 @@ function FindAndTeams() {
         ) : loadError ? (
           <EmptyState title="Could not load teams." actionLabel="Retry" onAction={() => setRetry((value) => value + 1)} extra={<p className="small">{loadError}</p>} />
         ) : filteredTeams.length === 0 ? (
-          <EmptyState
-            title={hasFilters ? 'No teams match your search or filters.' : tab === 'mine' ? 'You have not joined or created a team yet.' : 'No teams with open seats yet.'}
-            actionLabel={hasFilters ? 'Clear search and filters' : tab === 'mine' ? 'Find teams' : 'Create team'}
-            onAction={hasFilters ? clearFilters : tab === 'mine' ? () => setTab('teams') : () => navigate('/create?type=team')}
-          />
+          <Card className="people-empty-state">
+            <CardContent>
+              <EmptyState
+                title={hasFilters ? 'No matching teams.' : tab === 'mine' ? 'No teams yet.' : 'No open teams yet.'}
+                actionLabel="Create team"
+                onAction={() => navigate('/create?type=team')}
+              />
+            </CardContent>
+          </Card>
         ) : (
           <div className="card-stack">
             {filteredTeams.map((team) => {

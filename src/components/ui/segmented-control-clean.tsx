@@ -142,13 +142,16 @@ export function SegmentedControl<T extends string = string>({
       w = content.offsetWidth;
     }
     const instant = !p.dataset.ready || (!animate && !gliding.current);
-    const prev = parseFloat(p.style.left) || 0;
+    const prev = Number(p.dataset.x) || 0;
     // The edge facing the target leads, the other one trails – the stretch
     if (!instant && x !== prev) p.dataset.dir = x > prev ? "right" : "left";
     if (instant) p.style.transition = "none";
     p.style.opacity = "1";
-    p.style.left = `${x}px`;
-    p.style.right = `${t.clientWidth - x - w}px`;
+    p.dataset.x = String(x);
+    p.style.left = '0';
+    p.style.right = 'auto';
+    p.style.width = `${w}px`;
+    p.style.transform = `translateX(${x}px)`;
     if (instant) {
       p.dataset.ready = "1";
       void p.offsetWidth;

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Bookmark, Download, ExternalLink, Flag, Heart, MessageCircle, MoreHorizontal, Share2, Trash2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -44,6 +45,18 @@ export function PostRow({
 }: PostRowProps) {
   const { profile } = useAuth()
   const navigate = useNavigate()
+  const textRef = useRef<HTMLParagraphElement>(null)
+  const [truncated, setTruncated] = useState(false)
+  useEffect(() => {
+    const element = textRef.current
+    if (!element) return
+    const measure = () => setTruncated(element.scrollHeight > element.clientHeight + 1)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    void document.fonts.ready.then(measure)
+    return () => observer.disconnect()
+  }, [post.text])
   const authorPhoto =
     post.authorPhotoUrl || (profile?.uid === post.authorUid ? profile.photoUrl : null)
   const downloadUrl = post.type === 'notes' ? notesDownloadUrl(post.link) : null
@@ -72,7 +85,7 @@ export function PostRow({
   ) : null
 
   return (
-    <Card as="article">
+    <Card as="article" className="feed-post">
       <CardHeader
         icon={
           <Link to={`/user/${post.authorUid}`} aria-label={`Open ${post.authorName || 'student'} profile`}>
@@ -94,7 +107,7 @@ export function PostRow({
       <CardContent>
         <Link to={`/post/${post.id}`} className="feed-body">
           {post.title ? <h3 className="feed-title">{post.title}</h3> : null}
-          {post.text ? <p className="feed-text">{post.text}</p> : null}
+          {post.text ? <p ref={textRef} className="feed-text">{post.text}</p> : null}
           {post.subject ? (
             <p className="small">
               Subject: {post.subject}
@@ -109,6 +122,7 @@ export function PostRow({
             </p>
           ) : null}
         </Link>
+        {truncated ? <Link className="feed-read-more" to={`/post/${post.id}`}>Read more</Link> : null}
 
         {post.imageUrl ? (
           <Link to={`/post/${post.id}`}>

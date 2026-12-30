@@ -60,18 +60,49 @@ function Splash() {
 
 function Shell() {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, state, key: locationKey } = useLocation()
   const online = useOnlineStatus()
   const [deptTab, setDeptTab] = useState<string | null>(null)
   const [feedFilter, setFeedFilter] = useState<FeedFilter>('all')
   const [jumpOpen, setJumpOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [webUpdate, setWebUpdate] = useState(Boolean(window.kattaWebUpdateAvailable))
+  const [bellShake, setBellShake] = useState(false)
+  const [keyboardOpen, setKeyboardOpen] = useState(false)
+  const [successToast, setSuccessToast] = useState<string | null>(null)
 
   useEffect(() => {
-    const onUpdate = () => setWebUpdate(true)
+    const message = state?.successToast
+    if (typeof message !== 'string') return
+    setSuccessToast(message)
+    const timer = window.setTimeout(() => setSuccessToast(null), 2600)
+    return () => window.clearTimeout(timer)
+  }, [locationKey, state])
+
+  useEffect(() => {
+    const onUpdate = () => { setWebUpdate(true); setBellShake(true) }
     window.addEventListener('katta:web-update', onUpdate)
     return () => window.removeEventListener('katta:web-update', onUpdate)
+  }, [])
+
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!viewport) return
+    const sync = () => {
+      const editing = document.activeElement?.matches('input, textarea, [contenteditable="true"]')
+      setKeyboardOpen(Boolean(editing && window.innerHeight - viewport.height > 100))
+      document.documentElement.style.setProperty('--visual-height', `${viewport.height}px`)
+    }
+    sync()
+    viewport.addEventListener('resize', sync)
+    document.addEventListener('focusin', sync)
+    document.addEventListener('focusout', sync)
+    return () => {
+      viewport.removeEventListener('resize', sync)
+      document.removeEventListener('focusin', sync)
+      document.removeEventListener('focusout', sync)
+      document.documentElement.style.removeProperty('--visual-height')
+    }
   }, [])
 
   useEffect(() => {
@@ -101,7 +132,7 @@ function Shell() {
   }, [navigate])
 
   return (
-    <div className="app-frame">
+    <div className="app-frame" data-keyboard={keyboardOpen || undefined}>
       <header className="workspace-toolbar" aria-label="Quick navigation">
         <img src="/vpp-logo.svg?v=3" alt="Katta" width="40" height="40" />
         <button className="workspace-search" type="button" aria-label="Find friends" onClick={() => navigate('/chats?tab=friends&find=1')}>
@@ -109,7 +140,7 @@ function Shell() {
           <span>Find friends on campus</span>
         </button>
         <button className="workspace-settings workspace-notifications" type="button" aria-label={webUpdate ? 'Notifications: update available' : 'Notifications'} aria-haspopup="dialog" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(true)}>
-          <Bell size={24} aria-hidden="true" />
+          <Bell className={bellShake ? 'bell-arrival' : undefined} onAnimationEnd={() => setBellShake(false)} size={24} aria-hidden="true" />
           {webUpdate && <span className="notification-dot" aria-hidden="true" />}
         </button>
         <button className="workspace-settings" type="button" aria-label="Settings" onClick={() => navigate('/settings')}>
@@ -138,6 +169,7 @@ function Shell() {
             </div>
           ) : null}
           <Suspense fallback={<Spinner label="Loading…" />}>
+            <div className="page-transition" key={pathname}>
             <Routes>
               <Route
                 path="/"
@@ -167,11 +199,13 @@ function Shell() {
               <Route path="/moderation" element={<Moderation />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            </div>
           </Suspense>
         </main>
         {pathname === '/' ? <RightPanel deptTab={deptTab} /> : null}
       </div>
       <BottomBar />
+      {successToast ? <div className="toast" role="status">{successToast}</div> : null}
       <Sheet open={notificationsOpen} onClose={() => setNotificationsOpen(false)} title="Notifications">
         <ReleaseUpdateBanner alwaysVisible />
         <NotificationsStrip />

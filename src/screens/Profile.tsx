@@ -295,8 +295,8 @@ function MyProfile() {
       />
 
       <div className="card-stack">
-        <Card className="me-profile-hero">
-          <CardContent>
+        <Card className="me-profile-hero me-profile-banner">
+          <CardContent className="me-profile-banner-content">
             <details className="me-profile-menu">
               <summary aria-label="Profile options"><MoreHorizontal size={24} aria-hidden="true" /></summary>
               <div className="me-profile-menu-actions">
@@ -310,7 +310,7 @@ function MyProfile() {
                   <button type="button" className="ig-profile-avatar-btn me-profile-avatar" aria-label="View profile photo" disabled={!profile?.photoUrl} onClick={() => setPhotoPreviewOpen(true)}>
                     <Avatar name={profile?.name} src={profile?.photoUrl} dept={profile?.dept} large />
                   </button>
-                  <label className="me-profile-camera" title="Tap photo to change">
+                  <label className="me-profile-camera" title="Change profile photo">
                     <Camera size={20} aria-hidden="true" />
                   <input
                     type="file"
@@ -333,8 +333,7 @@ function MyProfile() {
                     <DepartmentTag id={profile?.dept} />
                     <span className="small">{YEARS.find((year) => year.id === profile?.year)?.name ?? profile?.year}</span>
                   </div>
-                  <p className="small">Your student profile</p>
-                  <p className="small" role="status">{photoBusy ? 'Uploading photo…' : 'Tap photo to change'}</p>
+                  {photoBusy ? <p className="small" role="status">Uploading photo…</p> : null}
                   {photoError ? <p className="error-text">{photoError}</p> : null}
                 </div>
               </div>
@@ -342,18 +341,20 @@ function MyProfile() {
             </div>
           </CardContent>
         </Card>
-              <div className="me-profile-stats" aria-label="Your activity counts" aria-busy={loading}>
-                {[
-                  ['Posts', posts.length],
-                  ['Photos', photoPosts.length],
-                  ['Skills', profile?.skills.length ?? 0]
-                ].map(([label, count]) => (
-                  <div className="ig-profile-stat" key={label}>
-                    <span>{label}</span>
-                    <strong>{(loading || loadError) && label !== 'Skills' ? '—' : count}</strong>
-                  </div>
-                ))}
+        <Card className="me-profile-stats-card" aria-label="Your activity counts" aria-busy={loading}>
+          <CardContent className="me-profile-stats">
+            {[
+              ['Posts', posts.length],
+              ['Photos', photoPosts.length],
+              ['Skills', profile?.skills.length ?? 0]
+            ].map(([label, count]) => (
+              <div className="ig-profile-stat me-profile-stat" key={label}>
+                <span>{label}</span>
+                <strong>{(loading || loadError) && label !== 'Skills' ? '—' : count}</strong>
               </div>
+            ))}
+          </CardContent>
+        </Card>
 
         <Card className="me-profile-team"><CardContent>
               <div className="stack--1">
@@ -364,7 +365,7 @@ function MyProfile() {
                   label="Open to joining a team"
                 />
                 <p className="small">Show classmates that you are looking for teammates.</p>
-                <Button variant="secondary" onClick={() => navigate('/teams')}>Find and manage teams</Button>
+                <Button className="me-profile-team-action" variant="secondary" onClick={() => navigate('/teams')}>Find and manage teams</Button>
               </div>
         </CardContent></Card>
         <Card className="me-profile-skills"><CardContent>

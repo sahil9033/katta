@@ -107,7 +107,7 @@ export function Talk() {
           }
         />
         {active ? (
-          <ChatThread chat={active} title={chatTitle(active)} hideHeader />
+          <ChatThread key={active.id} chat={active} title={chatTitle(active)} hideHeader />
         ) : loadingChats ? (
           <Spinner label="Opening chat…" />
         ) : (
@@ -154,22 +154,22 @@ export function Talk() {
         }
       />
 
-      <div className="chats-tabs">
+      <div className="chats-tabs talk-tabs">
         <SegmentedControl<TalkSlide>
-          aria-label="Talk slides"
+          aria-label="Talk"
           options={[
-            { value: 'campus', label: 'Campus' },
-            { value: 'dept', label: 'Department' },
-            { value: 'friends', label: 'Friends' }
+            { value: 'campus', label: 'Campus', controls: 'talk-panel' },
+            { value: 'dept', label: 'Department', controls: 'talk-panel' },
+            { value: 'friends', label: 'Friends', controls: 'talk-panel' }
           ]}
           value={slide}
           onChange={setSlide}
           variant="underline"
           kind="tabs"
-          size="lg"
         />
       </div>
 
+      <div id="talk-panel" className="talk-panel" role="tabpanel" aria-label={slide === 'campus' ? 'Campus' : slide === 'dept' ? 'Department' : 'Friends'} tabIndex={0}>
       {slide === 'campus' ? (
         roomError ? (
           <EmptyState
@@ -178,7 +178,7 @@ export function Talk() {
             onAction={() => setRoomRetry((n) => n + 1)}
           />
         ) : campusRoom ? (
-          <ChatThread chat={campusRoom} title="All Campus Chat" hideHeader />
+          <ChatThread key={campusRoom.id} chat={campusRoom} title="All Campus Chat" hideHeader />
         ) : (
           <Spinner label="Opening All Campus Chat…" />
         )
@@ -201,6 +201,7 @@ export function Talk() {
             />
           ) : deptRoom ? (
             <ChatThread
+              key={deptRoom.id}
               chat={deptRoom}
               title={deptRoom.title || `${selectedDept} Chat`}
               hideHeader
@@ -246,6 +247,7 @@ export function Talk() {
           )}
         </div>
       )}
+      </div>
     </div>
   )
 }

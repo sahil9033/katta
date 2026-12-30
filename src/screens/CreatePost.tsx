@@ -125,7 +125,7 @@ export function CreatePost() {
           profile,
           audience
         )
-        navigate(`/teams/${teamId}`, { replace: true })
+        navigate(`/teams/${teamId}`, { replace: true, state: { successToast: 'Team created' } })
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Could not create team.')
       } finally {
@@ -156,7 +156,7 @@ export function CreatePost() {
         profile,
         isModerator
       )
-      navigate(type === 'event' && !isModerator ? '/' : `/post/${id}`, { replace: true })
+      navigate(type === 'event' && !isModerator ? '/' : `/post/${id}`, { replace: true, state: { successToast: type === 'event' && !isModerator ? 'Event submitted for review' : 'Post created' } })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not publish.')
     } finally {

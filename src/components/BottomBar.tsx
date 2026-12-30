@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom'
-import { CalendarPlus, House, MessageSquare, UserRound, UsersRound } from 'lucide-react'
+import { Plus, House, MessageSquare, UserRound, UsersRound } from 'lucide-react'
 
 function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -10,7 +10,7 @@ export function BottomBar() {
   const { pathname } = useLocation()
 
   const onHome = pathname === '/'
-  const onTalk = pathname === '/chats' || pathname.startsWith('/chats/')
+  const onTalk = pathname === '/chats' || pathname.startsWith('/chats/') || pathname === '/talk' || pathname.startsWith('/talk/')
   const onPost = pathname === '/create'
   const onTeams =
     pathname === '/teams' ||
@@ -55,7 +55,7 @@ export function BottomBar() {
         aria-label="Post"
         onClick={() => go('/create', onPost)}
       >
-        <CalendarPlus size={18} aria-hidden="true" />
+        <Plus size={18} aria-hidden="true" />
         <span>Post</span>
       </button>
       <button
