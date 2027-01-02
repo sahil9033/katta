@@ -320,19 +320,20 @@ describe('chats and friendships', () => {
         status: 'accepted'
       })
     )
-    await assertSucceeds(
-      updateDoc(doc(student('charlie').firestore(), 'friendships', 'alice_charlie'), {
-        status: 'accepted'
-      })
-    )
-    await assertSucceeds(
-      setDoc(doc(student('charlie').firestore(), 'chats', 'dm_alice_charlie'), {
-        type: 'dm',
-        memberUids: ['alice', 'charlie'],
-        lastMessage: 'friends now',
-        lastAt: Date.now()
-      })
-    )
+    // Atomic accept + DM chat creation in a single writeBatch (matches respondFriendRequest)
+    const charlieDb = student('charlie').firestore()
+    const acceptBatch = writeBatch(charlieDb)
+    acceptBatch.update(doc(charlieDb, 'friendships', 'alice_charlie'), {
+      status: 'accepted',
+      updatedAt: Date.now()
+    })
+    acceptBatch.set(doc(charlieDb, 'chats', 'dm_alice_charlie'), {
+      type: 'dm',
+      memberUids: ['alice', 'charlie'],
+      lastMessage: 'You are now friends',
+      lastAt: Date.now()
+    })
+    await assertSucceeds(acceptBatch.commit())
   })
 })
 
@@ -496,7 +497,8 @@ describe('posts, reports, teams, and notifications', () => {
 
   it('enforces one report per user and hides post at 3 reports', async () => {
     const aliceDb = student('alice').firestore()
-    // Arbitrary status flip without report fails
+    // Non-moderator student can check non-existent report doc before submitting
+    await assertSucceeds(getDoc(doc(aliceDb, 'reports', 'p_report_alice')))
     await assertFails(
       updateDoc(doc(aliceDb, 'posts', 'p_report'), { status: 'hidden' })
     )
@@ -513,6 +515,8 @@ describe('posts, reports, teams, and notifications', () => {
       createdAt: Date.now()
     })
     await assertSucceeds(b.commit())
+    // Other students cannot read someone else's existing report
+    await assertFails(getDoc(doc(student('bob').firestore(), 'reports', 'p_report_alice')))
   })
 
   it('allows only the team owner to accept a seat request and caps pending requests at 5', async () => {

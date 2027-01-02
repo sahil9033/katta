@@ -295,8 +295,8 @@ service cloud.firestore {
         return uids.size() == 2
           && uids[0] < uids[1]
           && chatId == 'dm_' + uids[0] + '_' + uids[1]
-          && exists(/databases/$(database)/documents/friendships/$(uids[0] + '_' + uids[1]))
-          && get(/databases/$(database)/documents/friendships/$(uids[0] + '_' + uids[1])).data.status == 'accepted'
+          && existsAfter(/databases/$(database)/documents/friendships/$(uids[0] + '_' + uids[1]))
+          && getAfter(/databases/$(database)/documents/friendships/$(uids[0] + '_' + uids[1])).data.status == 'accepted'
           && notBlockedBy(uids[0] == request.auth.uid ? uids[1] : uids[0]);
       }
 
@@ -341,7 +341,12 @@ service cloud.firestore {
         && request.resource.data.reporterUid == request.auth.uid
         && request.resource.data.targetId is string
         && reportId == request.resource.data.targetId + '_' + request.auth.uid;
-      allow read, update: if isModerator();
+      allow read: if isVerified() && (
+        resource == null
+        || resource.data.reporterUid == request.auth.uid
+        || isModerator()
+      );
+      allow update: if isModerator();
       allow delete: if false;
     }
 
@@ -349,7 +354,7 @@ service cloud.firestore {
 
     match /spaces/{sid} {
       allow read: if isVerified() && (
-        resource.data.public == true || request.auth.uid in resource.data.memberUids || isModerator()
+        resource == null || resource.data.public == true || request.auth.uid in resource.data.memberUids || isModerator()
       );
       allow create: if isVerified() && (
         isAdmin()
